@@ -170,6 +170,18 @@ test('card: одна головна дія за статусом, решта в 
   await page.click('#modal .bmenu summary'); await page.waitForTimeout(100);
   assert.ok(await page.isVisible('#modal .bmlist [data-action="edit-book"]'));
 });
+test('me: без теплокарти й відзнак, налаштування одним пунктом; План без «Полиці місяця»', async ({ page }) => {
+  await tab(page, 'me');
+  assert.strictEqual((await page.$$('#app .phm, #app .phseg')).length, 0);
+  assert.ok(!(await txt(page, '#app')).includes('Вигляд'));
+  await page.click('[data-action="me-set"][data-v="set"]'); await page.waitForTimeout(150);
+  const t = await txt(page, '#app');
+  assert.ok(t.includes('Вигляд') && t.includes('Сповіщення') && t.includes('Мої місця'), t.slice(0, 200));
+  await page.click('[data-action="me-set"][data-v=""]'); await page.waitForTimeout(150);
+  assert.ok(!(await txt(page, '#app')).includes('Вигляд'));
+  await tab(page, 'plan');
+  assert.ok(!(await txt(page, '#app')).includes('Полиця грудня'));
+});
 test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
   await tab(page, 'shelves');
   const mv = await page.$('[data-action="move-open"]');

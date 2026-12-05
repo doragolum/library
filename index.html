@@ -738,6 +738,8 @@ h1,h2,h3,h4{letter-spacing:0}
 .bmlist{position:absolute;right:0;top:calc(100% + 6px);z-index:6;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;min-width:230px;display:flex;flex-direction:column}
 .bmlist button{border:0;background:none;text-align:left;font:inherit;font-size:15px;color:var(--ink);padding:0 12px;min-height:44px;border-radius:10px;cursor:pointer}.bmlist button:hover{background:var(--bg)}
 .bmrate .stars button{font-size:26px;min-width:40px;min-height:44px}
+
+.prow.solo{display:block}
 </style>
 </head>
 <body>
@@ -1443,7 +1445,7 @@ h1,h2,h3,h4{letter-spacing:0}
       av.innerHTML = P.photo ? '<img src="' + esc(P.photo) + '" alt="">' : '<span>' + esc(nm.slice(0, 1).toUpperCase()) + '</span>';
     }
   }
-  function goTab(t) { closeModalRaw(); selReset(); view.tab = t; histTab(view.tab); try { localStorage.setItem('lb.tab', view.tab); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); }
+  function goTab(t) { closeModalRaw(); selReset(); view.meSet = ''; view.tab = t; histTab(view.tab); try { localStorage.setItem('lb.tab', view.tab); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); }
   function subTabs() {
     var g = groupOf(view.tab);
     if (g.id === 'me') return view.tab === 'me' ? '' : '<button class="backme" data-tab="me">‹ Я</button>';
@@ -4294,7 +4296,7 @@ h1,h2,h3,h4{letter-spacing:0}
     return '<div class="card stb"><div class="row" style="justify-content:space-between;margin-bottom:12px"><b>Відзнаки</b><span class="muted small">найдовша серія: ' + I.best + ' ' + dayWord(I.best) + '</span></div><div class="sbdg">' + B + '</div></div>';
   }
   function streakDialog() {
-    openModal('<button class="close" data-action="close">×</button><h2>Серія читання</h2>' + streakBlock() + streakBadges() +
+    openModal('<button class="close" data-action="close">×</button><h2>Серія читання</h2>' + streakBlock() +
       '<p class="muted small" style="margin:10px 0 0">Рахується день, коли ти поставила закладку, натиснула «Читала» тут чи в боті або дочитала книгу. 2 пропуски на місяць списуються самі, серія не рветься.</p>', false, 'mid');
   }
   function streakSetDialog() {
@@ -4638,7 +4640,7 @@ h1,h2,h3,h4{letter-spacing:0}
     var ym = curYm();
     var readM = readsIn(ym);
     var h = '<div class="plaques one"><div class="plq read" style="cursor:default"><small>Прочитано в ' + MONTHS_IN[mIdx(ym)] + '</small><b>' + readM.length + ' ' + bookWord(readM.length) + (sumPages(readM) ? ' · ' + sumPages(readM).toLocaleString('uk-UA') + ' стор.' : '') + '</b>' + yearGoalLine(ym) + '</div></div>';
-    h += '<div class="cols"><div>' + (stCfg().on ? streakBlock() : '') + deskHtml() + '<div style="margin:14px 0">' + monthShelfHtml(ym) + '</div></div><div>' + pileHtml(ym) + '</div></div>';
+    h += '<div class="cols"><div>' + (stCfg().on ? streakBlock() : '') + deskHtml() + '</div><div>' + pileHtml(ym) + '</div></div>';
     h += '<div class="cols"><div>' + threadHtml(ym) + '</div><div>' + calendarCard() + '</div></div>';
     return h;
   };
@@ -4944,22 +4946,9 @@ h1,h2,h3,h4{letter-spacing:0}
       '<div class="pchs"><span>' + S.inLib.length + ' у бібліотеці</span><span>' + D.wish.filter(function (w) { return w.status !== 'В бібліотеці'; }).length + ' бажанок</span>' + (WIDE ? '<span>' + [HOMEP(), AWAYP()].filter(function (k) { return k && place[k]; }).join(' · ') + '</span>' : '') + '</div></div><button class="lnk" data-action="me-name">Змінити</button></div>';
     // 16.11: кожна плитка відкривається (списки прочитаного й купленого, серія читання)
     h += '<div class="pyr"><button data-list="' + esc('year|' + y) + '"><b>' + readY.length + (D.goals && D.goals.year ? ' / ' + D.goals.year : '') + '</b><small>прочитано за ' + y + (D.goals && D.goals.year ? ' · мета року' : '') + '</small></button><button data-list="' + esc('month|' + ym) + '"><b>' + readM.length + (goal ? ' / ' + goal : '') + '</b><small>у ' + MONTHS_IN[mIdx(ym)] + '</small></button><button data-list="' + esc('boughty|' + y) + '"><b>' + boughtY.length + '</b><small>куплено за рік · ' + money(sumPrice(boughtY)) + '</small></button><button data-action="streak-open"><b>' + streak + ' ' + dayWord(streak) + '</b><small>читаєш поспіль</small></button></div>';
-    // дні читання: стовпчик = тиждень (пн–нд), темніше — день, коли дочитала книгу; перемикач періоду (lb.hmr)
-    var HMR = { y: [53, 'Рік', 'за рік', 9, 2], h: [26, 'Пів року', 'за пів року', 11, 3], q: [13, '3 місяці', 'за 3 місяці', 16, 4], m: [5, 'Місяць', 'за місяць', 22, 4] };
-    var hk = (function () { try { return localStorage.getItem('lb.hmr') || 'h'; } catch (e) { return 'h'; } })(); if (!HMR[hk]) hk = 'h';
-    var W = HMR[hk][0], cs = HMR[hk][3], gp = HMR[hk][4];
-    var set = readingDays(), fin = {}; D.books.forEach(function (b) { if (b.readOn) fin[b.readOn] = 1; });
-    var dow = (new Date(D.today + 'T12:00:00Z').getUTCDay() + 6) % 7, start = addDays(D.today, -((W - 1) * 7 + dow)), cells = '', n = 0, tot = 0;
-    for (var i = 0; i < W * 7; i++) {
-      var d = addDays(start, i), fut = d > D.today;
-      if (!fut) { tot++; if (set[d]) n++; }
-      cells += '<i class="' + (fut ? 'f' : fin[d] ? 'b' : set[d] ? 'a' : '') + '" title="' + dmy(d) + '"></i>';
-    }
     var fg = mostCommon(readY.length >= 5 ? readY : D.books.filter(function (b) { return b.readOn; }), function (b) { return b.genre; }) || '—';
     var fa = mostCommon(S.inLib, function (b) { return b.author; }) || '—';
-    h += '<div class="prow"><div><div class="wseg phseg" role="group" aria-label="Період">' + Object.keys(HMR).map(function (k) { return '<button data-action="hmr" data-v="' + k + '" class="' + (k === hk ? 'on' : '') + '">' + HMR[k][1] + '</button>'; }).join('') + '</div>' +
-      '<div class="phm" style="--c:' + W + ';--cs:' + cs + 'px;--gp:' + gp + 'px">' + cells + '</div><div class="muted small" style="margin-top:6px">дні читання ' + HMR[hk][2] + ': ' + n + ' з ' + tot + '</div>' +
-      '<div class="phl muted small"><span><i></i>не читала</span><span><i class="a"></i>читала</span><span><i class="b"></i>дочитала книгу</span></div></div>' +
+    h += '<div class="prow solo">' +
       '<div class="pfacts"><div><span class="muted">Улюблений жанр</span><b>' + esc(fg) + '</b></div><div><span class="muted">Найчастіший автор</span><b>' + esc(fa) + '</b></div><div><span class="muted">Найдовша серія днів</span><b>' + bestStreak() + '</b></div></div></div></div>';
     return h;
   }
@@ -4991,7 +4980,11 @@ h1,h2,h3,h4{letter-spacing:0}
     var gCon = grp('Підключено', [pushRow, tgRow, info('Нова пошта', 'щогодини', 'np', ME.role === 'owner' ? 'статуси ТТН' : 'статуси ТТН: впиши номер у замовленні, далі стежу сама')].concat(ME.role === 'owner' ? [info('Копія в Google-таблицю', 'щоночі', 'tbl')] : []));
     var gPeople = ME.role === 'owner' ? grp('Друзі', [row('data-action="invites"', 'Запросити друзів', 'посилання', 'people', 'вхід через Телеграм або пошту, у кожного свої книги')]) : grp('Акаунт', [row('data-action="logout"', 'Вийти', '', 'out', 'на цьому пристрої')]);
     var gData = grp('Дані', [row('data-action="gr-import"', 'Імпорт з Goodreads', 'CSV', 'dl', 'прочитані, читаю, хочу прочитати'), row('data-action="me-log"', 'Журнал змін', 'останні ' + (D.log || []).length, 'log'), row('data-action="me-csv"', 'Завантажити копію', 'CSV', 'dl')]);
-    return '<div class="mewrap">' + profileCard() + (SI.on ? '<div class="stcols">' + streakBlock() + streakBadges() + '</div>' : '') + '<div class="mecols"><div>' + gOff + gMore + gRead + gPlace + '</div><div>' + gLook + gCon + gPeople + gData + '</div></div></div>';
+    // 05.12 (аудит): на «Я» — профіль, книги поза полицями, гроші й статистика; усі налаштування — одним пунктом (окрема сторінка «‹ Я»)
+    if (view.meSet === 'set') return '<button class="backme" data-action="me-set" data-v="">‹ Я</button><h2>Налаштування</h2><div class="mecols"><div>' + gRead + gPlace + '</div><div>' + gLook + gCon + '</div></div>';
+    if (view.meSet === 'more') return '<button class="backme" data-action="me-set" data-v="">‹ Я</button><h2>Друзі й дані</h2><div class="mecols"><div>' + gPeople + '</div><div>' + gData + '</div></div>';
+    var gSet = grp('Налаштування', [row('data-action="me-set" data-v="set"', 'Налаштування', '', 'paint', 'мета, серія читання, місця, вигляд, сповіщення'), row('data-action="me-set" data-v="more"', ME.role === 'owner' ? 'Друзі й дані' : 'Акаунт і дані', '', 'people', 'запросити друзів, імпорт з Goodreads, журнал змін, копія')]);
+    return '<div class="mewrap">' + profileCard() + '<div class="mecols"><div>' + gOff + gMore + '</div><div>' + gSet + '</div></div></div>';
   };
   function meNameDialog() {
     var P = D.profile || {};
@@ -5775,6 +5768,7 @@ h1,h2,h3,h4{letter-spacing:0}
     if (a === 'close-force') { closeModal(); return; }
     if (a === 'close-stay') { var ca = document.querySelector('#modal .closeask'); if (ca) ca.remove(); return; }
     if (a === 'plus-shot') { closeModal(); openOrder('wish'); document.getElementById('orderfile').click(); return; }
+    if (a === 'me-set') { view.meSet = act.getAttribute('data-v') || ''; render(); window.scrollTo(0, 0); return; }
     if (a === 'wish-soon') { view.wishFx = '_soon'; view.wishFxOpen = true; return goTab('wish'); }
     if (a === 'me-name') return meNameDialog();
     if (a === 'me-name-save') return meSave({ name: fval('me-n') }, 'Збережено ✓');
