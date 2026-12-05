@@ -79,6 +79,59 @@ test('refresh: повернення в додаток через 5+ хв оно�
   assert.ok(calls.filter((c) => c.fn === 'lbApiData').length > before, 'дані не оновились');
 });
 
+/* ---------- 3. Полиці ---------- */
+const saves = (calls) => calls.filter((c) => c.fn === 'lbApiSave');
+test('shelves: один вигляд, натиск на полицю відкриває її списком', async ({ page }) => {
+  await tab(page, 'shelves');
+  assert.strictEqual((await page.$$('[data-shm]')).length, 0, 'лишився перемикач виглядів');
+  await page.click('.shtile[data-shjump="Полиця 2"]'); await page.waitForTimeout(200);
+  assert.strictEqual(await txt(page, '#modal h2'), 'Полиця 2');
+  assert.ok((await page.$$('#modal .srow')).length >= 10);
+});
+test('shelves: «Без полиці» відкривається', async ({ page }) => {
+  await tab(page, 'shelves');
+  await page.click('.shtile[data-shjump="Без полиці"]'); await page.waitForTimeout(200);
+  assert.strictEqual(await txt(page, '#modal h2'), 'Без полиці');
+  assert.ok((await page.$$('#modal .srow')).length >= 3);
+});
+test('shelves: вибрати всіх автора → на іншу полицю → «Скасувати»', async ({ page, calls }) => {
+  await tab(page, 'shelves');
+  await page.click('.shtile[data-shjump="Полиця 2"]'); await page.waitForTimeout(150);
+  await page.click('#modal [data-action="sel-on"]'); await page.waitForTimeout(100);
+  await page.click('#modal [data-action="sel-group"] >> nth=0'); await page.waitForTimeout(100);
+  const n = (await page.$$('#modal .srow.on')).length;
+  assert.ok(n >= 3, 'вибрано ' + n);
+  await page.click('#modal [data-action="sel-pick"][data-f="shelf"]'); await page.waitForTimeout(100);
+  await page.click('#modal [data-action="sel-apply"][data-v="Полиця 1"]'); await page.waitForTimeout(300);
+  const s1 = saves(calls).pop();
+  assert.strictEqual(s1.args[0].length, n); assert.ok(s1.args[0].every((c) => c.set.shelf === 'Полиця 1'));
+  assert.ok((await txt(page, '#toast')).includes('Скасувати'));
+  await page.click('#toast .undo'); await page.waitForTimeout(300);
+  const s2 = saves(calls).pop();
+  assert.ok(s2.args[0].length === n && s2.args[0].every((c) => c.set.shelf === 'Полиця 2'), JSON.stringify(s2.args[0][0]));
+});
+test('card: натиск на полицю вгорі картки — одразу інша полиця', async ({ page, calls }) => {
+  await tab(page, 'shelves');
+  await page.click('.shtile[data-shjump="Полиця 2"]'); await page.waitForTimeout(150);
+  await page.click('#modal .srow >> nth=0'); await page.waitForTimeout(200);
+  await page.click('#modal [data-action="shelf-pick"]'); await page.waitForTimeout(100);
+  await page.click('#modal [data-action="shelf-set"][data-v="Полиця 1"]'); await page.waitForTimeout(300);
+  assert.strictEqual(saves(calls).pop().args[0][0].set.shelf, 'Полиця 1');
+  assert.ok((await txt(page, '#toast')).includes('Скасувати'));
+});
+test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
+  await tab(page, 'shelves');
+  const mv = await page.$('[data-action="move-open"]');
+  if (!mv) return;
+  await mv.click(); await page.waitForTimeout(200);
+  const sel = await page.$('#modal select[data-move]');
+  if (!sel) return;
+  const before = saves(calls).length;
+  await sel.selectOption({ index: 1 }); await page.waitForTimeout(250);
+  assert.strictEqual(saves(calls).length, before, 'зберегло без «✓ Переставила»');
+  assert.ok((await txt(page, '#modal')).includes('✓ Переставила на «'));
+});
+
 /* ---------- загальне ---------- */
 test('smoke: усі вкладки без помилок і без смуги вбік на 375 і 1280', async ({ browser, srv }) => {
   for (const width of [375, 1280]) {
