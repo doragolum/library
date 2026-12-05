@@ -1444,6 +1444,7 @@ h1,h2,h3,h4{letter-spacing:0}
     d.books.forEach(function (b) {
       if (b.type !== 'Серія' || GONE.indexOf(low(b.avail)) !== -1) return;
       var x = map[norm(b.series)]; var n = partNum(b.num);
+      var bt = parseInt(b.total, 10); if (x && bt > (x.total || 0) && bt < 100) x.total = bt;
       if (!x || n == null) return;
       if (n % 1 === 0) x.owned[n] = b; else x.extraOwned++;
     });
