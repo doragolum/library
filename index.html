@@ -677,6 +677,24 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 .fchips button,.pick button{min-height:40px}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center}
 .bi{width:1.1em;height:1.1em;vertical-align:-.18em;margin-right:.35em;flex:none;display:inline-block}.plq{border-color:transparent}.plq.way{background:var(--blue-soft)}.plq.rel{background:var(--warn-soft)}.plq.read,.plq.hot{background:var(--ok-soft)}.plq.money{background:var(--gold-soft)}.hbox.ok{background:var(--accent-soft);border-color:transparent}.bhero{background:var(--accent-soft)}.bhero .bg{background:radial-gradient(circle at 15% 25%,var(--accent) 0,transparent 45%),radial-gradient(circle at 85% 15%,var(--ok) 0,transparent 45%),radial-gradient(circle at 70% 95%,var(--warn) 0,transparent 40%)!important;filter:blur(28px);opacity:.4}
+/* 05.12: полиця списком, вибір кількох, «Скасувати» */
+.sgh{display:flex;align-items:baseline;gap:8px;margin:14px 0 6px}.sgh b{font-size:15px}
+.slist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.srow{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:56px;border-top:1px solid var(--line);cursor:pointer}
+.srow:first-child{border-top:0}.srow.on{background:var(--accent-soft)}
+.srow .thumb,.srow .ph{width:34px;height:50px;flex:none;border-radius:4px;object-fit:cover}
+.srow .ph{display:grid;place-items:center;font-size:8px;line-height:1.1;color:#fff;text-align:center;overflow:hidden;padding:2px}
+.srow .st{display:flex;flex-direction:column;min-width:0}.srow .st b{font-size:15px;line-height:1.25}.srow .st small{font-size:13px;color:var(--muted)}
+.sck{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid var(--accent-fill);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px}
+.srow.on .sck{background:var(--accent-fill)}
+.selbar{position:sticky;top:0;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.selacts,.selopts{display:flex;flex-wrap:wrap;gap:6px}.selacts .btn{min-height:40px}.selacts .btn.on{background:var(--accent-fill);color:#fff;border-color:var(--accent-fill)}
+.selopts .chip{min-height:40px}
+.lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;padding:8px 4px;min-height:40px;cursor:pointer}
+.mkwrap .chip{float:none!important;margin:0!important;min-height:40px}
+.shpill{border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;border-radius:999px;padding:6px 12px;min-height:40px;cursor:pointer}
+.shpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.shpick[hidden]{display:none}.shpick .chip{min-height:40px}
+.toast .undo{margin-left:12px;border:0;background:none;color:#a8cdf5;font:inherit;font-weight:700;cursor:pointer;padding:6px 4px}
 </style>
 </head>
 <body>
@@ -1584,7 +1602,10 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 
   /* ---------- картка книги ---------- */
   function whereHtml(b) {
-    if (atHome(b) && b.shelf) return lk('shelf', b.shelf, '📍 ' + b.shelf);
+    // 05.12: натиск на полицю в картці — одразу вибір іншої полиці (і посилання «відкрити полицю»)
+    if (atHome(b)) return '<button class="shpill" data-action="shelf-pick" data-row="' + b.row + '">📍 ' + esc(b.shelf || 'Без полиці') + ' <span aria-hidden="true">▾</span></button><div class="shpick" id="shpick-' + b.row + '" hidden>' +
+      opts('library', 'shelf').filter(function (x) { return x !== b.shelf; }).map(function (x) { return '<button class="chip" data-action="shelf-set" data-row="' + b.row + '" data-v="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') +
+      (b.shelf ? '<a class="link small" data-go="' + esc('shelf|' + b.shelf) + '">Відкрити «' + esc(b.shelf) + '» ›</a>' : '') + '</div>';
     return whereText(b);
   }
   function neighbour(v, dir, si) {
@@ -1996,10 +2017,9 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     });
     var srt = function (a, b) { return a.author.localeCompare(b.author, 'uk') || a.series.localeCompare(b.series, 'uk') || (partNum(a.num) || 0) - (partNum(b.num) || 0); };
     // вигляд (16.11): Плитки (кожна полиця — картка з міні-корінцями) · Корінці / Обкладинки (усі полиці відкриті, без дерева)
-    var mode = view.shelfMode === 'covers' || view.shelfMode === 'spines' ? view.shelfMode : 'tiles', fm = mode === 'covers';
-    var h = '<div class="row" style="align-items:center;margin-bottom:10px"><div class="wseg" role="group" aria-label="Вигляд">' +
-      [['tiles', 'Плитки'], ['spines', 'Корінці'], ['covers', 'Обкладинки']].map(function (m) { return '<button data-shm="' + m[0] + '" class="' + (mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
-      '<span class="grow"></span>' +
+    // 05.12: один вигляд — шафи з полицями; натиск на полицю відкриває її списком (Корінці й Обкладинки прибрано: виглядали однаково)
+    var mode = 'tiles', fm = false;
+    var h = '<div class="row" style="align-items:center;margin-bottom:10px"><span class="grow"></span>' +
       '<button class="tbtn" data-action="shmore-toggle" aria-label="Ще" aria-expanded="' + (view.shelfMoreOpen ? 'true' : 'false') + '">⋯</button></div>';
     var mv = movePlan().length;
     // підказка про перестановку видна, лише коли є що переставити; решта службового — у «⋯»
@@ -3706,18 +3726,98 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   }
 
   /* ---------- полиця ---------- */
-  function showShelf(name) {
-    navTo(showShelf, [name], name);
-    var books = S.inLib.filter(function (b) { return atHome(b) && b.shelf === name; }).sort(function (a, b) { return a.author.localeCompare(b.author, 'uk') || a.series.localeCompare(b.series, 'uk') || (partNum(a.num) || 0) - (partNum(b.num) || 0); });
-    var read = books.filter(isRead);
-    var rec = recommend().filter(function (r) { return r.b.shelf === name; }).slice(0, 3);
-    var h = heads() + '<h2>📍 ' + esc(name) + ' <span class="muted">· ' + (isClosed(name) ? 'закрита шафа' : 'відкрита шафа') + '</span></h2>';
-    h += '<div class="card"><div class="nums"><div><b>' + books.length + '</b><span>книг</span></div><div><b>' + read.length + '</b><span>прочитано</span></div><div><b>' + sumPages(books).toLocaleString('uk-UA') + '</b><span>сторінок</span></div></div></div>';
-    h += '<div class="case"><div class="plank"><div class="spines">' + books.map(spine).join('') + '</div><div class="board-floor"></div></div></div>';
-    if (rec.length) h += '<div class="card rec"><h3>Що звідси почитати</h3><div class="list">' + rec.map(recItem).join('') + '</div></div>';
-    h += '<div class="card"><h3>Усі книги полиці</h3><div class="covers">' + books.map(function (b) { return covMini(b, esc(b.author)); }).join('') + '</div></div>';
-    openModal(h, true);
+  /* 05.12: полиця = список, згрупований за автором; «Вибрати» → галочки, «усіх цього автора», дії для вибраних і «Скасувати» */
+  var SEL = { on: false, rows: {}, pick: '' };
+  function selReset() { SEL.on = false; SEL.rows = {}; SEL.pick = ''; }
+  function shelfBooks(name) {
+    var srt = function (a, b) { return a.author.localeCompare(b.author, 'uk') || a.series.localeCompare(b.series, 'uk') || (partNum(a.num) || 0) - (partNum(b.num) || 0) || a.title.localeCompare(b.title, 'uk'); };
+    var away = String(name).indexOf('away|') === 0 ? name.slice(5) : null;
+    return S.inLib.filter(function (b) {
+      if (away != null) return !atHome(b) && (inKyiv(b) ? AWAYP() : b.avail) === away;
+      if (name === 'Без полиці') return atHome(b) && !b.shelf;
+      return atHome(b) && b.shelf === name;
+    }).sort(srt);
   }
+  function shelfTitle(name) { return String(name).indexOf('away|') === 0 ? name.slice(5) : name; }
+  // з яких книг «вибрати всі»: відкрита полиця або список у «Книгах»
+  function selPool() { return SEL.ctx && SEL.ctx.indexOf('shelf|') === 0 ? shelfBooks(SEL.ctx.slice(6)) : (typeof booksPool === 'function' ? booksPool() : []); }
+  function selRerender() {
+    if (!modalStack) { var y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    var sh = document.querySelector('#modal .sheet'), st = sh ? sh.scrollTop : 0;
+    refresh();
+    var sh2 = document.querySelector('#modal .sheet'); if (sh2) sh2.scrollTop = st;
+  }
+  function selBooks() { return Object.keys(SEL.rows).map(bookByRow).filter(Boolean); }
+  // рядки книг із групами за автором; той самий список — на полиці й у «Книгах»
+  function selListHtml(books) {
+    var by = [], idx = {};
+    books.forEach(function (b) { var k = b.author || '—'; if (!(k in idx)) { idx[k] = by.length; by.push([k, []]); } by[idx[k]][1].push(b); });
+    return by.map(function (g) {
+      var all = g[1].every(function (b) { return SEL.rows[b.row]; });
+      return '<div class="sgh"><b>' + esc(g[0]) + '</b><span class="muted small">' + g[1].length + '</span><span class="grow"></span>' +
+        (SEL.on ? '<button class="lnk" data-action="sel-group" data-rows="' + g[1].map(function (b) { return b.row; }).join(',') + '">' + (all ? 'зняти всіх' : 'вибрати всіх') + '</button>' : '') + '</div>' +
+        '<div class="slist">' + g[1].map(function (b) {
+          var on = !!SEL.rows[b.row];
+          var sub = [b.type === 'Серія' && b.series && b.series !== '-' ? b.series + (b.num ? ' #' + numTxt(b.num) : '') : '', low(b.status), b.shelf && !atHome(b) ? '' : ''].filter(Boolean).join(' · ');
+          return '<div class="srow' + (on ? ' on' : '') + '" ' + (SEL.on ? 'data-action="sel-toggle" data-row="' + b.row + '" role="checkbox" aria-checked="' + on + '"' : 'data-book="' + b.row + '"') + '>' +
+            (SEL.on ? '<span class="sck" aria-hidden="true">' + (on ? '✓' : '') + '</span>' : '') + cover(b) +
+            '<span class="st"><b>' + esc(b.title) + '</b><small>' + esc(sub) + '</small></span></div>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+  function selBarHtml(total) {
+    var n = Object.keys(SEL.rows).length;
+    var h = '<div class="selbar"><div class="row" style="gap:8px"><b class="grow">' + (n ? 'Вибрано ' + n + ' з ' + total : 'Познач книги галочками') + '</b><button class="lnk" data-action="sel-all">' + (n === total ? 'зняти всі' : 'усі ' + total) + '</button><button class="lnk" data-action="sel-off">Готово</button></div>';
+    if (n) {
+      h += '<div class="selacts">' + [['shelf', 'На полицю…'], ['place', 'Місце…'], ['status', 'Статус…'], ['plan', 'План…']].map(function (x) { return '<button class="btn' + (SEL.pick === x[0] ? ' on' : '') + '" data-action="sel-pick" data-f="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      if (SEL.pick) h += '<div class="selopts">' + selOptions(SEL.pick).map(function (o) { return '<button class="chip" data-action="sel-apply" data-f="' + SEL.pick + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+    }
+    return h + '</div>';
+  }
+  function selOptions(f) {
+    if (f === 'shelf') return opts('library', 'shelf').map(function (x) { return [x, x]; }).concat([['', 'Без полиці']]);
+    if (f === 'place') return opts('library', 'place').map(function (x) { return [x, x]; });
+    if (f === 'status') return ['не читала', 'читаю', 'прочитано', 'закинула'].map(function (x) { return [x, x]; });
+    var ym = curYm(), d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 1)), next = d.toISOString().slice(0, 7);
+    return [[ym, 'на ' + MONTHS_FULL[mIdx(ym)].toLowerCase()], [next, 'на ' + MONTHS_FULL[mIdx(next)].toLowerCase()], ['', 'прибрати з плану']];
+  }
+  // масова зміна одного поля з «Скасувати» (8 с); кожна зміна йде в журнал змін на сервері
+  function bulkSet(books, f, v) {
+    if (!books.length) return Promise.resolve();
+    var prev = books.map(function (b) { return { b: b, v: b[f] == null ? '' : b[f], r: b.readOn }; });
+    var set = {}; set[f] = v;
+    if (f === 'status' && v === 'прочитано') set.readOn = dmy(D.today);
+    var label = { shelf: v ? 'на «' + v + '»' : 'без полиці', place: '→ ' + v, status: '→ ' + v, plan: v ? 'у план' : 'з плану' }[f];
+    return saveMany(books.map(function (b) { return { kind: 'library', item: b, set: set }; })).then(function () {
+      toastUndo((f === 'shelf' ? 'Переставлено ' : 'Змінено ') + books.length + ' ' + bookWord(books.length) + ' ' + label, function () {
+        return saveMany(prev.map(function (p) { var o = {}; o[f] = p.v; if (f === 'status' && v === 'прочитано') o.readOn = p.r ? dmy(p.r) : ''; return { kind: 'library', item: p.b, set: o }; })).then(function () { toast('Повернула як було ✓'); });
+      });
+    });
+  }
+  function toastUndo(text, undo) {
+    var t = document.getElementById('toast');
+    t.innerHTML = '<span>' + esc(text) + '</span><button class="undo" type="button">Скасувати</button>';
+    t.className = 'toast show';
+    clearTimeout(toastTimer);
+    t.onclick = function (ev) {
+      clearTimeout(toastTimer); t.className = 'toast';
+      if (ev.target.closest('.undo')) undo();
+    };
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, 8000);
+  }
+  function showShelf(name) {
+    if (!SEL.ctx || SEL.ctx !== 'shelf|' + name) { selReset(); SEL.ctx = 'shelf|' + name; }
+    navTo(showShelf, [name], shelfTitle(name));
+    var books = shelfBooks(name), read = books.filter(isRead);
+    var real = name !== 'Без полиці' && String(name).indexOf('away|') !== 0;
+    var h = heads() + '<div class="row" style="align-items:flex-start;gap:8px"><div class="grow"><h2 style="margin:0">' + esc(shelfTitle(name)) + '</h2>' +
+      '<div class="muted small">' + (real ? (isClosed(name) ? 'закрита шафа · ' : 'відкрита шафа · ') : '') + books.length + ' ' + bookWord(books.length) + ' · ' + read.length + ' прочитано' + (real && shelfNote(name) ? ' · ' + esc(shelfNote(name)) : '') + '</div></div>' +
+      (real ? '<span class="mkwrap">' + markChip(name) + '</span>' : '') + (books.length && !SEL.on ? '<button class="btn" data-action="sel-on">Вибрати</button>' : '') + '</div>';
+    if (SEL.on) h += selBarHtml(books.length);
+    h += books.length ? selListHtml(books) : '<p class="muted">Тут поки порожньо.</p>';
+    openModal(h);
+  }
+  function shelfNote(name) { var m = (D.shelfMarks || {})[name]; return m && m.note ? m.note : ''; }
 
   /* ---------- жанр, мова, статус, наявність ---------- */
   function showGroup(kind, val) {
@@ -4939,6 +5039,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     });
     return out.filter(function (o) { return o.to && o.to !== o.b.shelf; });
   }
+  var moveTarget = {}; // 05.12: обрана вручну інша полиця (ще не збережена)
   function moveOpen() {
     nav = []; modalStack = null;
     var plan = movePlan(moveAllRead);
@@ -4946,16 +5047,16 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     var h = '<button class="close" data-action="close">×</button><h2>⇄ Перестановка</h2>';
     if (readN > 0 || moveAllRead) h += '<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;cursor:pointer"><input type="checkbox" data-action="move-read"' + (moveAllRead ? ' checked' : '') + '> Також прочитані з відкритих полиць → у закриту шафу (' + readN + ')</label>';
     if (!plan.length) { openModal(h + '<p>Усе стоїть на своїх місцях 👌</p>'); return; }
-    h += '<p class="muted small">Підійди до шафи й переставляй по черзі. Галочка одразу зберігає нову полицю. Не влазить? Обери іншу полицю в списку.</p>';
+    h += '<p class="muted small">Підійди до шафи й переставляй по черзі. Не влазить? Обери іншу полицю в списку, а потім натисни «✓ Переставила». Помилилась — «Скасувати» внизу.</p>';
     var by = {};
     plan.forEach(function (o) { (by[o.to] = by[o.to] || []).push(o); });
     var shelves = opts('library', 'shelf');
     Object.keys(by).sort(shelfOrder).forEach(function (to) {
       h += '<div class="card"><h3>На «' + esc(to) + '» <span class="muted">· ' + by[to].length + '</span>' + markChip(to) + '</h3><div class="list">' + by[to].map(function (o) {
-        var done = moveDone[o.b.row];
+        var done = moveDone[o.b.row], tgt = moveTarget[o.b.row] || to;
         return '<div class="item" style="align-items:center' + (done ? ';opacity:.5' : '') + '">' + cover(o.b) + '<div class="body"><b>' + esc(o.b.title) + '</b><div class="muted small">' + esc(o.b.author) + ' · ' + (o.b.shelf ? 'з «' + esc(o.b.shelf) + '»' : 'без полиці') + ' · ' + esc(o.why) + '</div>' +
-          '<div class="row" style="margin-top:6px">' + (done ? '<span style="color:var(--ok)">✓ переставлено</span>' : '<button class="btn p" data-action="move-do" data-row="' + o.b.row + '" data-to="' + esc(to) + '">✓ Переставила</button>' +
-          selectHtml('data-move="' + o.b.row + '" style="width:auto;max-width:150px"', shelves.slice(), '', 'інша полиця…')) + '</div></div></div>';
+          '<div class="row" style="margin-top:6px">' + (done ? '<span style="color:var(--ok)">✓ переставлено</span>' : '<button class="btn p" data-action="move-do" data-row="' + o.b.row + '" data-to="' + esc(tgt) + '">✓ Переставила' + (tgt !== to ? ' на «' + esc(tgt) + '»' : '') + '</button>' +
+          selectHtml('data-move="' + o.b.row + '" style="width:auto;max-width:150px" aria-label="Інша полиця"', shelves.slice(), tgt !== to ? tgt : '', 'інша полиця…')) + '</div></div></div>';
       }).join('') + '</div></div>';
     });
     openModal(h, true);
@@ -5554,7 +5655,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     var lst = t.closest('[data-list]'); if (lst) return showList(lst.getAttribute('data-list'), !!t.closest('.sheet'));
     var yr = t.closest('[data-year]'); if (yr) { view.year = yr.getAttribute('data-year'); return render(); }
     var sho = t.closest('[data-shopen]'); if (sho && !t.closest('[data-action],[data-go]')) { var sk = sho.getAttribute('data-shopen'); view.shelfOpen = view.shelfOpen === sk ? '' : sk; render(); var el = document.querySelector('.plank.op'); if (el) el.scrollIntoView({ block: 'nearest' }); return; }
-    var shj = t.closest('[data-shjump]'); if (shj && !t.closest('[data-action],[data-go]')) { var jk = shj.getAttribute('data-shjump'); if (view.shelfMode !== 'spines' && view.shelfMode !== 'covers') { view.shelfMode = 'spines'; try { localStorage.setItem('lb.shm', 'spines'); } catch (e) {} render(); } var je = document.getElementById('sh-' + hashN(jk)); if (je) je.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    var shj = t.closest('[data-shjump]'); if (shj && !t.closest('[data-action],[data-go]')) { selReset(); return showShelf(shj.getAttribute('data-shjump')); }
+    if (shj) { var jk = shj.getAttribute('data-shjump'); if (view.shelfMode !== 'spines' && view.shelfMode !== 'covers') { view.shelfMode = 'spines'; try { localStorage.setItem('lb.shm', 'spines'); } catch (e) {} render(); } var je = document.getElementById('sh-' + hashN(jk)); if (je) je.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     var fse = t.closest('[data-fset]'); if (fse) { var fp2 = fse.getAttribute('data-fset').split('|'), fk2 = fp2[0], fv2 = fp2.slice(1).join('|'); if (fk2 === 'where') { view.f.place = fv2 && (fv2 === HOMEP() || fv2 === AWAYP()) ? fv2 : ''; if (fv2 === 'позичені') view.f.avail = 'позичена'; else if (view.f.avail === 'позичена') view.f.avail = ''; } else view.f[fk2] = fv2; view.limit = 60; saveView(); return render(); }
     var msm = t.closest('[data-msm]'); if (msm) { view.msMode = msm.getAttribute('data-msm'); try { localStorage.setItem('lb.msm', view.msMode); } catch (e) {} return render(); }
     var shm = t.closest('[data-shm]'); if (shm) { view.shelfMode = shm.getAttribute('data-shm'); try { localStorage.setItem('lb.shm', view.shelfMode); } catch (e) {} return render(); }
@@ -5762,7 +5864,16 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     if (a === 'got-open') gotPicker();
     if (a === 'ask-open') askOpen();
     if (a === 'move-open') moveOpen();
-    if (a === 'move-do' && b) { moveDone[b.row] = 1; var mto = act.getAttribute('data-to'); saveSet('library', b, { shelf: mto }).then(function () { moveOpen(); }); moveOpen(); }
+    if (a === 'sel-on') { SEL.on = true; SEL.rows = {}; SEL.pick = ''; return selRerender(); }
+    if (a === 'sel-off') { selReset(); return selRerender(); }
+    if (a === 'sel-toggle') { var sr = act.getAttribute('data-row'); if (SEL.rows[sr]) delete SEL.rows[sr]; else SEL.rows[sr] = 1; return selRerender(); }
+    if (a === 'sel-group') { var gr = act.getAttribute('data-rows').split(','), gall = gr.every(function (r) { return SEL.rows[r]; }); gr.forEach(function (r) { if (gall) delete SEL.rows[r]; else SEL.rows[r] = 1; }); return selRerender(); }
+    if (a === 'sel-all') { var pool = selPool(), sall = pool.every(function (x) { return SEL.rows[x.row]; }); SEL.rows = {}; if (!sall) pool.forEach(function (x) { SEL.rows[x.row] = 1; }); return selRerender(); }
+    if (a === 'sel-pick') { var pf = act.getAttribute('data-f'); SEL.pick = SEL.pick === pf ? '' : pf; return selRerender(); }
+    if (a === 'sel-apply') { var sb = selBooks(), sf = act.getAttribute('data-f'), sv = act.getAttribute('data-v'); SEL.rows = {}; SEL.pick = ''; return bulkSet(sb, sf, sv); }
+    if (a === 'shelf-pick' && b) { var sp = document.getElementById('shpick-' + b.row); if (sp) sp.hidden = !sp.hidden; return; }
+    if (a === 'shelf-set' && b) { var sfrom = b.shelf || '', sto = act.getAttribute('data-v'); return saveSet('library', b, { shelf: sto }).then(function () { toastUndo('«' + b.title + '» → «' + sto + '»', function () { return saveSet('library', b, { shelf: sfrom }).then(function () { toast('Повернула як було ✓'); }); }); }); }
+    if (a === 'move-do' && b) { moveDone[b.row] = 1; var mto = act.getAttribute('data-to'), mfrom = b.shelf || ''; saveSet('library', b, { shelf: mto }).then(function () { moveOpen(); toastUndo('«' + b.title + '» → «' + mto + '»', function () { delete moveDone[b.row]; return saveSet('library', b, { shelf: mfrom }).then(function () { moveOpen(); toast('Повернула як було ✓'); }); }); }); moveOpen(); }
     if (a === 'mark-set') {
       var msh = act.getAttribute('data-shelf'), mk = act.getAttribute('data-k'), mnote = fval('mark-note');
       if (mk === 'only' && !mnote) return toast('Впиши, для чого ця полиця', true);
@@ -6027,7 +6138,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   });
   document.addEventListener('change', function (ev) {
     var mvs = ev.target.closest && ev.target.closest('[data-move]');
-    if (mvs && mvs.value) { var mb = bookByRow(mvs.getAttribute('data-move')); if (mb) { moveDone[mb.row] = 1; saveSet('library', mb, { shelf: mvs.value }).then(function () { moveOpen(); }); } return; }
+    if (mvs) { var mr = mvs.getAttribute('data-move'); if (mvs.value) moveTarget[mr] = mvs.value; else delete moveTarget[mr]; moveOpen(); return; }
     var t = ev.target;
     if (t.hasAttribute('data-filter')) { view.f[t.getAttribute('data-filter')] = t.value; view.limit = 60; saveView(); render(); }
     if (t.hasAttribute('data-plan')) { var pb = bookByRow(t.getAttribute('data-plan')); if (pb) saveSet('library', pb, { plan: t.value }); return; }
