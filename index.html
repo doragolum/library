@@ -995,6 +995,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       } catch (e) {}
     }
     return api('lbApiData').then(function (data) {
+      LAST_LOAD = Date.now();
       var had = !!D;
       D = data; D.cols = D.cols || {}; S = derive(D);
       document.getElementById('sync').textContent = '';
@@ -5478,8 +5479,39 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   }
 
   /* ---------- вікно ---------- */
-  function openModal(html, wide, top) { document.getElementById('modal').innerHTML = '<div class="modal' + (top === 'mid' ? ' mid' : top ? ' top' : '') + '" data-action="close-bg"><div class="sheet' + (wide ? ' wide' : '') + '">' + html + '</div></div>'; }
-  function closeModal() { modalStack = null; finishState = null; nav = []; document.getElementById('modal').innerHTML = ''; }
+  function openModal(html, wide, top) { histModalOpen(); document.getElementById('modal').innerHTML = '<div class="modal' + (top === 'mid' ? ' mid' : top ? ' top' : '') + '" data-action="close-bg"><div class="sheet' + (wide ? ' wide' : '') + '">' + html + '</div></div>'; }
+  function closeModalRaw() { modalStack = null; finishState = null; nav = []; document.getElementById('modal').innerHTML = ''; }
+  function closeModal() { closeModalRaw(); histModalClosed(); }
+  /* 05.12: «Назад» телефона й браузера. Відкрите вікно — один запис в історії: «Назад» закриває його (або повертає на попереднє вікно в ланцюжку),
+     вкладки — теж записи: «Назад» повертає на попередню вкладку; з першої вкладки «Назад» виходить, як звичайно. */
+  var HIST = { modal: false, skip: 0, tab: null };
+  function histModalOpen() { if (HIST.modal) return; HIST.modal = true; try { history.pushState({ lb: 'modal', tab: view.tab }, ''); } catch (e) {} }
+  function histModalClosed() { if (!HIST.modal) return; HIST.modal = false; HIST.skip++; try { history.back(); } catch (e) { HIST.skip--; } }
+  function histTab(t) {
+    if (HIST.modal) { HIST.modal = false; try { history.replaceState({ lb: 'tab', tab: t }, ''); } catch (e) {} }
+    else if (t !== HIST.tab) { try { history.pushState({ lb: 'tab', tab: t }, ''); } catch (e) {} }
+    HIST.tab = t;
+  }
+  try { history.replaceState({ lb: 'tab', tab: view.tab }, ''); HIST.tab = view.tab; } catch (e) {}
+  window.addEventListener('popstate', function (ev) {
+    if (HIST.skip) { HIST.skip--; return; }
+    var m = document.getElementById('modal');
+    if (HIST.modal || (m && m.innerHTML)) {
+      HIST.modal = false;
+      if (nav.length > 1) { nav.pop(); var nt = nav[nav.length - 1]; nt.fn.apply(null, nt.args); return; }
+      if (formDirty()) { histModalOpen(); softClose(); return; }
+      closeModalRaw(); return;
+    }
+    var t = ev.state && ev.state.tab;
+    if (t && t !== view.tab) { view.tab = t; HIST.tab = t; try { localStorage.setItem('lb.tab', t); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); }
+  });
+  // 05.12: повернулась у додаток через 5+ хвилин — тихо оновлюємо дані (якщо не відкрите вікно)
+  var LAST_LOAD = Date.now();
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || !D || Date.now() - LAST_LOAD < 5 * 60 * 1000) return;
+    var m = document.getElementById('modal'); if (m && m.innerHTML) return;
+    LAST_LOAD = Date.now(); load(true);
+  });
   // є незбережене в бажанці / замовленні / формі книги?
   function formDirty() {
     var m = document.getElementById('modal');
@@ -5507,7 +5539,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     var t = ev.target;
     if (Date.now() - suppressClick < 650) { ev.preventDefault(); ev.stopPropagation(); return; }
     var tab = t.closest('[data-tab]');
-    if (tab) { closeModal(); view.tab = tab.getAttribute('data-tab'); try { localStorage.setItem('lb.tab', view.tab); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); return; }
+    if (tab) { closeModalRaw(); view.tab = tab.getAttribute('data-tab'); histTab(view.tab); try { localStorage.setItem('lb.tab', view.tab); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); return; }
     if (t.matches('input[type=checkbox][data-sel]')) { ev.stopPropagation(); selUpdate(); return; }
     var star = t.closest('[data-star]');
     if (star) {

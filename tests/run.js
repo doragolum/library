@@ -45,6 +45,40 @@ test('numbers: продані з листа «Продані» відкрива�
   assert.ok((await page.$$('#modal [data-book]')).length >= EXPECT.sold);
 });
 
+
+/* ---------- 2. «Назад» і свіжі дані ---------- */
+test('back: «Назад» закриває картку і не виходить з додатку', async ({ page }) => {
+  await tab(page, 'books');
+  await page.click('#app [data-book] >> nth=0'); await page.waitForTimeout(200);
+  assert.ok(await page.$eval('#modal', (e) => e.innerHTML.length > 0), 'картка не відкрилась');
+  await page.goBack(); await page.waitForTimeout(250);
+  assert.ok(page.url().includes('127.0.0.1'), 'вийшла з додатку: ' + page.url());
+  assert.strictEqual(await page.$eval('#modal', (e) => e.innerHTML), '', 'картка не закрилась');
+  assert.ok(await page.$eval('#app', (e) => e.innerText.length > 50));
+});
+test('back: «Назад» повертає на попередню вкладку', async ({ page }) => {
+  await page.click('[data-tab="wish"] >> nth=0'); await page.waitForTimeout(150);
+  await page.click('[data-tab="me"] >> nth=0'); await page.waitForTimeout(150);
+  await page.goBack(); await page.waitForTimeout(250);
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('lb.tab')), 'wish');
+});
+test('back: × закриває картку, після цього «Назад» не відкриває її знову', async ({ page }) => {
+  await tab(page, 'books');
+  await page.click('#app [data-book] >> nth=0'); await page.waitForTimeout(200);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+  assert.strictEqual(await page.$eval('#modal', (e) => e.innerHTML), '');
+  await page.click('#app [data-book] >> nth=1'); await page.waitForTimeout(200);
+  await page.goBack(); await page.waitForTimeout(250);
+  assert.strictEqual(await page.$eval('#modal', (e) => e.innerHTML), '', 'друга картка не закрилась');
+  assert.ok(page.url().includes('127.0.0.1'));
+});
+test('refresh: повернення в додаток через 5+ хв оновлює дані', async ({ page, calls }) => {
+  const before = calls.filter((c) => c.fn === 'lbApiData').length;
+  await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 6 * 60 * 1000; Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(400);
+  assert.ok(calls.filter((c) => c.fn === 'lbApiData').length > before, 'дані не оновились');
+});
+
 /* ---------- загальне ---------- */
 test('smoke: усі вкладки без помилок і без смуги вбік на 375 і 1280', async ({ browser, srv }) => {
   for (const width of [375, 1280]) {
