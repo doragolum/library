@@ -1,0 +1,77 @@
+// Запуск усіх тестів: node tests/run.js   (лише один: node tests/run.js numbers)
+const { serve, open, tab, chromium } = require('./harness');
+const { make, EXPECT } = require('./data');
+const assert = require('assert');
+
+const TESTS = {};
+const test = (name, fn) => { TESTS[name] = fn; };
+const txt = (page, sel) => page.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').trim());
+
+/* ---------- 1. Чесні цифри ---------- */
+test('numbers: «Я» показує рік з метою і місяць з метою', async ({ page }) => {
+  await tab(page, 'me');
+  const t = await txt(page, '.pyr');
+  assert.ok(t.includes(EXPECT.year + ' / ' + EXPECT.yearGoal), 'рік: ' + t);
+  assert.ok(t.includes(EXPECT.month + ' / ' + EXPECT.monthGoal), 'місяць: ' + t);
+});
+test('numbers: список року і місяця = цифрам на плитках', async ({ page }) => {
+  await tab(page, 'me');
+  await page.click('.pyr button:nth-child(1)');
+  assert.ok((await txt(page, '#modal h2')).endsWith('· ' + EXPECT.year), await txt(page, '#modal h2'));
+  await page.keyboard.press('Escape');
+  await page.click('.pyr button:nth-child(2)');
+  const h = await txt(page, '#modal h2');
+  assert.ok(h.includes('грудні') && h.endsWith('· ' + EXPECT.month), h);
+});
+test('numbers: закинута книга з датою не рахується в плані місяця', async ({ page }) => {
+  await tab(page, 'plan');
+  const t = await txt(page, '.plq.read');
+  assert.ok(t.includes(EXPECT.month + ' книги') && t.includes(EXPECT.monthPages + ' стор.'), t);
+  assert.ok(t.includes('за 2026: ' + EXPECT.year + ' з ' + EXPECT.yearGoal), t);
+});
+test('numbers: статистика року (книги, сторінки)', async ({ page }) => {
+  await tab(page, 'stats');
+  const t = await txt(page, '.kpi');
+  assert.ok(t.startsWith('📚 ' + EXPECT.year + ' '), t);
+});
+test('numbers: позичена «читаю» — на паузі, не в «Зараз читаю»', async ({ page }) => {
+  await tab(page, 'plan');
+  const t = await txt(page, '.desks, .desk');
+  assert.ok(t.includes('Читаю зараз') && !t.includes('На паузі позичена'), t);
+});
+test('numbers: продані з листа «Продані» відкриваються як книги', async ({ page }) => {
+  await tab(page, 'me');
+  await page.click('[data-list="sold"]');
+  assert.ok((await page.$$('#modal [data-book]')).length >= EXPECT.sold);
+});
+
+/* ---------- загальне ---------- */
+test('smoke: усі вкладки без помилок і без смуги вбік на 375 і 1280', async ({ browser, srv }) => {
+  for (const width of [375, 1280]) {
+    const o = await open(browser, srv, make(), { width });
+    for (const t of ['home', 'wish', 'delivery', 'kyiv', 'plan', 'reading', 'shelves', 'books', 'series', 'me', 'money', 'stats']) {
+      await tab(o.page, t);
+      const w = await o.page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      assert.ok(w[0] <= w[1] + 1, `${width}/${t}: сторінка ширша за екран ${w}`);
+    }
+    assert.deepStrictEqual(o.errors, [], `${width}: помилки ${o.errors}`);
+    await o.ctx.close();
+  }
+});
+
+(async () => {
+  const only = process.argv[2];
+  const srv = await serve(), browser = await chromium.launch();
+  let fail = 0, n = 0;
+  for (const [name, fn] of Object.entries(TESTS)) {
+    if (only && !name.startsWith(only)) continue;
+    n++;
+    const o = await open(browser, srv, make());
+    try { await fn({ ...o, browser, srv }); console.log('✓', name); }
+    catch (e) { fail++; console.log('✗', name, '\n   ', e.message); }
+    await o.ctx.close();
+  }
+  await browser.close(); srv.close();
+  console.log(`\n${n - fail} з ${n} пройшли`);
+  process.exit(fail ? 1 : 0);
+})();

@@ -479,7 +479,7 @@ details.morein{margin-top:10px}details.morein summary{font-weight:500;color:var(
 /* ===== v4 ===== */
 .plaques{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 12px}.plaques.four{grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:700px){.plaques.four{grid-template-columns:repeat(4,minmax(0,1fr))}}.plaques.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .plq{justify-content:space-between;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:9px 11px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
-.plq small{font-size:12px;color:var(--muted);line-height:1.25;min-height:2.5em}.plq b{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plq small{font-size:12px;color:var(--muted);line-height:1.25;min-height:2.5em}.plq small.ygoal{min-height:0;margin-top:4px;font-size:13px}.plq b{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .plq.hot{border-color:var(--ok);background:var(--ok-soft)}.plq.hot b{color:var(--ok)}
 .hseg{max-width:420px}@media (min-width:1000px){.hhead{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:stretch;margin:2px 0 14px}.hhead .plaques{margin:0}.hhead .hseg{flex-direction:column;margin:0;max-width:none;align-self:stretch;justify-content:stretch}.hhead .hseg button{flex:1;padding:4px 10px}}
 .hgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
@@ -879,6 +879,12 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   function atHome(b) { return placeOf(b) === HOMEP() && low(stOf(b)) === HOME_ST; }
   function inKyiv(b) { return !!AWAYP() && placeOf(b) === AWAYP() && GONE.indexOf(low(b.avail)) === -1; }
   function isRead(b) { return low(b.status) === 'прочитано'; }
+  // 05.12: одне правило «прочитано за період» для всіх екранів: статус «прочитано» + дата кінця; закинуті не рахуються, продані й подаровані рахуються
+  function readDone(b) { return isRead(b) && !!b.readOn; }
+  function readsIn(p) { return D.books.filter(function (b) { return readDone(b) && String(b.readOn).slice(0, p.length) === p; }); }
+  // мета на рік (05.12): «за 2026: 50 з 60»
+  function yearGoalLine(ym) { var y = String(ym || D.today).slice(0, 4), n = readsIn(y).length, g = D.goals && D.goals.year; return '<small class="ygoal">за ' + y + ': ' + n + (g ? ' з ' + g : ' ' + bookWord(n)) + '</small>'; }
+  function readsBetween(from, to) { return D.books.filter(function (b) { return readDone(b) && b.readOn >= from && b.readOn <= to; }); }
   function lk(kind, arg, text) { return arg ? '<a class="link" data-go="' + esc(kind + '|' + arg) + '">' + esc(text == null ? arg : text) + '</a>' : esc(text || ''); }
   function numTxt(n) { return String(n).replace('.', ','); }
   function initials(name) { return String(name || '?').split(/\s+/).filter(function (w) { return /^[A-Za-zА-ЯҐЄІЇа-яґєії]/.test(w); }).map(function (w) { return w[0]; }).join('').slice(-2).toUpperCase() || '?'; }
@@ -1297,6 +1303,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     d.books.forEach(function (b) { b._q = norm([b.title, b.author, b.series, b.pub, b.isbn].join(' ')); b._g = uniq([b.genre].concat(String(b.genres).split(/\s*,\s*/))); b._t = tagList(b.tropes); b._m = tagList(b.moods); });
     var libIsbn = {}; d.books.forEach(function (b) { var k = isbnKey(b.isbn); if (k && GONE.indexOf(low(b.avail)) === -1) libIsbn[k] = b; });
     d.wish.forEach(function (w) { w._q = norm([w.title, w.author, w.series, w.pub, w.order, w.isbn, w.orig].join(' ')); var k = isbnKey(w.isbn); w._lib = k && w.status !== 'В бібліотеці' ? libIsbn[k] || null : null; });
+    // 05.12: нова база віддає продані з листа «Продані» і в d.books (soldSheet) — тоді «Продані» = усі продані книги з карток
+    if (d.books.some(function (b) { return b.soldSheet; })) d.sold = d.books.filter(function (b) { return low(b.avail) === 'продана'; }).map(function (b) { return { row: b.row, author: b.author, series: b.series === '-' ? '' : b.series, title: b.title, num: b.num, status: b.status, price: b.soldPrice, date: b.soldOn }; });
     d.sold.forEach(function (x) { x._q = norm([x.title, x.author, x.series].join(' ')); });
     // кольори жанрів: найчастіші отримують свої кольори
     s.gcol = {};
@@ -1351,7 +1359,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     d.wish.forEach(function (w) { w.genre = (w.series && gBySer[norm(w.series)]) || gByAuth[w.author] || ''; });
     // темп читання: сторінок на день
     var pp = 0, dd = 0;
-    d.books.forEach(function (b) { if (b.started && b.readOn && b.pages && b.readOn >= b.started) { pp += b.pages; dd += daysBetween(b.started, b.readOn) + 1; } });
+    d.books.forEach(function (b) { if (b.started && b.readOn && b.pages && b.readOn >= b.started && low(b.status) === 'прочитано') { pp += b.pages; dd += daysBetween(b.started, b.readOn) + 1; } });
     s.pace = dd ? pp / dd : 0;
     return s;
   }
@@ -1401,7 +1409,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       noprice: ['Без ціни', lib.filter(function (b) { return b.price == null; })],
       trope: ['Троп: ' + arg, lib.filter(function (b) { return (b._t || []).indexOf(arg) !== -1; })],
       mood: ['Враження: ' + arg, lib.filter(function (b) { return (b._m || []).indexOf(arg) !== -1; })],
-      sold: ['Продані', null, D.sold],
+      sold: D.sold.some(function (x) { return x.row; }) ? ['Продані', D.books.filter(function (b) { return low(b.avail) === 'продана'; })] : ['Продані', null, D.sold],
       gifted: ['Подаровані', D.books.filter(function (b) { return low(b.avail) === 'подарована'; })],
       ordered: ['Замовлено, ще не в бібліотеці', null, D.wish.filter(function (w) { return ORDERED.indexOf(w.status) !== -1; })],
       want: ['«Хочу купити»', null, D.wish.filter(function (w) { return w.status === 'Хочу купити'; })],
@@ -1416,8 +1424,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       where: ['Де фізично: ' + arg, lib.filter(function (b) { return placeOf(b) === arg; })],
       status: ['Статус: ' + arg, lib.filter(function (b) { return low(b.status) === arg; })],
       site: ['Сайт: ' + arg, null, D.wish.filter(function (w) { return site(w) === arg; })],
-      year: ['Прочитано у ' + arg + ' році', D.books.filter(function (b) { return b.readOn && b.readOn.slice(0, 4) === arg; })],
-      month: ['Прочитано: ' + arg, lib.filter(function (b) { return b.readOn && b.readOn.slice(0, 7) === arg; })],
+      year: ['Прочитано у ' + arg + ' році', readsIn(arg)],
+      month: ['Прочитано в ' + MONTHS_IN[mIdx(arg)] + ' ' + arg.slice(0, 4), readsIn(arg)],
       boughty: ['Куплено у ' + arg + ' році', D.books.filter(function (b) { return b.bought && String(b.bought).slice(0, 4) === arg; })]
     };
     return defs[k] || ['', []];
@@ -1449,7 +1457,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     var ents = entityHits(q);
     var words = q.split(' ');
     var hit = function (x) { return words.every(function (w) { return x._q.indexOf(w) !== -1; }); };
-    var b = D.books.filter(hit), w = D.wish.filter(hit), s = D.sold.filter(hit);
+    var b = D.books.filter(hit), w = D.wish.filter(hit), s = D.sold.filter(function (x) { return !x.row && hit(x); });
     if (!b.length && !w.length && !s.length && !ents) return '<p class="muted">Ніде не знайдено: ні в бібліотеці, ні в бажанках, ні серед проданих.</p>';
     var h = ents;
     if (b.length) h += '<h3 style="margin-top:12px">✅ У бібліотеці: ' + b.length + '</h3><div class="list grid">' + b.slice(0, 20).map(bookItem).join('') + '</div>';
@@ -2844,14 +2852,14 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     h += '</div>';
     if (c.readOn) {
       var year = D.today.slice(0, 4);
-      var ry = lib.filter(function (b) { return b.readOn && b.readOn.slice(0, 4) === year; });
+      var ry = readsIn(year);
       var months = [];
       for (var k = 11; k >= 0; k--) {
         var dt = new Date(Date.UTC(+D.today.slice(0, 4), +D.today.slice(5, 7) - 1 - k, 1));
         var key = dt.toISOString().slice(0, 7);
-        months.push([key.slice(5) + '.' + key.slice(2, 4), lib.filter(function (b) { return b.readOn && b.readOn.slice(0, 7) === key; }).length, key]);
+        months.push([key.slice(5) + '.' + key.slice(2, 4), readsIn(key).length, key]);
       }
-      var durs = lib.filter(function (b) { return b.started && b.readOn && b.readOn >= b.started; }).map(function (b) { return daysBetween(b.started, b.readOn) + 1; });
+      var durs = D.books.filter(function (b) { return readDone(b) && b.started && b.readOn >= b.started; }).map(function (b) { return daysBetween(b.started, b.readOn) + 1; });
       var rated = lib.filter(function (b) { return b.rating; });
       h += '<div class="tiles">' + tile(ry.length, 'прочитано в ' + year) + tile(ry.reduce(function (a, b) { return a + (b.pages || 0); }, 0).toLocaleString('uk-UA'), 'сторінок у ' + year) +
         (durs.length ? tile(Math.round(durs.reduce(function (a, b) { return a + b; }, 0) / durs.length) + ' дн.', 'у середньому на книгу') : '') +
@@ -3796,10 +3804,10 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 
   /* ---------- рік у книгах ---------- */
   function yearCard() {
-    var years = uniq(D.books.map(function (b) { return b.readOn ? b.readOn.slice(0, 4) : ''; })).sort().reverse();
+    var years = uniq(D.books.filter(readDone).map(function (b) { return b.readOn.slice(0, 4); })).sort().reverse();
     if (!years.length) return '';
     var y = view.year && years.indexOf(view.year) !== -1 ? view.year : years[0];
-    var rb = D.books.filter(function (b) { return b.readOn && b.readOn.slice(0, 4) === y; });
+    var rb = readsIn(y);
     var best = rb.filter(function (b) { return b.rating; }).sort(function (a, b) { return b.rating - a.rating || (b.readOn < a.readOn ? -1 : 1); })[0];
     var thick = rb.filter(function (b) { return b.pages; }).sort(function (a, b) { return b.pages - a.pages; })[0];
     var fast = rb.filter(function (b) { return b.started && b.readOn >= b.started && b.pages; }).map(function (b) { return { b: b, d: daysBetween(b.started, b.readOn) + 1 }; }).sort(function (a, b) { return b.b.pages / b.d - a.b.pages / a.d; })[0];
@@ -4014,11 +4022,11 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   function dimOf(ym) { return new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(); }
   function isDropped(b) { return low(b.status) === 'закинула'; }
   function bookPace(b) {
-    if (b.started && b.page) { var d = daysBetween(b.started, D.today) + 1; if (d > 0 && b.page / d > 5) return b.page / d; }
+    // 05.12: один темп для всіх підрахунків (той, що в «Я → Мій темп»), щоб «до кінця книги» і «план місяця» не розходились
     return S.pace || 50;
   }
   function pagesLeft(b) { return Math.max(0, (b.pages || 350) - (b.page || 0)); }
-  function readingNow() { return S.inLib.filter(function (b) { return low(b.status) === 'читаю'; }).sort(function (a, b) { return String(b.started || '').localeCompare(String(a.started || '')); }); }
+  function readingNow() { return S.inLib.filter(function (b) { return low(b.status) === 'читаю' && low(b.avail) !== 'позичена'; }).sort(function (a, b) { return String(b.started || '').localeCompare(String(a.started || '')); }); }
   /** Книги в плані на місяць (не прочитані): разом із «хвостами» з минулих місяців. */
   function pileFor(ym) {
     return S.inLib.filter(function (b) { return b.plan && (b.plan === ym || (ym === curYm() && b.plan < ym)) && !isRead(b) && !isDropped(b) && low(b.status) !== 'читаю'; })
@@ -4053,11 +4061,10 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   function readingDays() {
     if (DAYS_CACHE && DAYS_CACHE.d === D && DAYS_CACHE.v === S && DAYS_CACHE.st === D.streak) return DAYS_CACHE.set;
     var set = {}, st = stCfg();
-    var range = function (from, to) { var n = Math.min(daysBetween(from, to), 400); for (var i = 0; i <= n; i++) set[addDays(from, i)] = 1; };
+    // 05.12: день читання — лише справжня позначка (як у серії), без «усіх днів від початку до кінця книги»
     D.books.forEach(function (b) {
       if (b.started) set[b.started] = 1;
       if (b.readOn) set[b.readOn] = 1;
-      if (b.started && b.readOn && b.readOn >= b.started) range(b.started, b.readOn);
     });
     st.days.forEach(function (d) { set[d] = 1; });
     (D.journal || []).forEach(function (e) { set[e.day] = 1; });
@@ -4269,7 +4276,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       h += '<div class="jdh" style="margin-top:12px"><span>' + jDayName(sel) + (pgs ? ' · ' + pgs + ' стор.' : '') + '</span><button class="lnk" data-action="jr-add" data-d="' + sel + '">＋ Додати</button></div>' +
         (es.length ? es.map(jEntryHtml).join('') : '<p class="muted small" style="margin:4px 0">Цього дня записів немає.</p>');
     }
-    var finished = lib.filter(function (b) { return b.readOn && b.readOn.slice(0, 7) === m; });
+    var finished = readsIn(m);
     var withR = finished.filter(function (b) { return b.rating; });
     h += '<div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-top:10px;gap:6px"><span class="muted small">' + readDays + ' ' + dayWord(readDays) + ' читання' + (monthPages ? ' · ' + monthPages.toLocaleString('uk-UA') + ' стор. за закладками' : '') + ' · дочитано ' + finished.length + (withR.length ? ', середня оцінка ' + (withR.reduce(function (a, b) { return a + b.rating; }, 0) / withR.length).toFixed(1) + '★' : '') + '</span><button class="lnk" data-action="jr-open">Журнал читання ›</button></div></div>';
     return h;
@@ -4322,7 +4329,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   }
   // «Полиця місяця» (16.11): перемикач «Корінці» (мета великими цифрами + плоскі корінці, назва під полицею при наведенні) · «Обкладинки»
   function monthShelfHtml(ym) {
-    var read = D.books.filter(function (b) { return b.readOn && b.readOn.slice(0, 7) === ym; }).sort(function (a, b) { return a.readOn < b.readOn ? -1 : 1; });
+    var read = readsIn(ym).sort(function (a, b) { return a.readOn < b.readOn ? -1 : 1; });
     var now = ym === curYm() ? readingNow() : [];
     var goal = (D.goals && D.goals.month) || 0;
     var pct = function (b) { return b.pages && b.page ? Math.min(95, Math.round(b.page / b.pages * 100)) : 15; };
@@ -4410,7 +4417,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   // «У плані» (16.11, варіант B + D): шкала місяця (книга = шматок завширшки зі сторінки, риска — докуди встигаєш у своєму темпі) + список запланованих із «Почати»
   function pileHtml(ym) {
     var f = planForecast(ym), pile = f.pile, pace = S.pace || 50;
-    var read = D.books.filter(function (b) { return b.readOn && b.readOn.slice(0, 7) === ym; });
+    var read = readsIn(ym);
     var now = ym === curYm() ? readingNow() : [];
     var pg = function (b) { return b.pages || 350; };
     var h = '<div class="card" data-capbox><div class="row"><h3 class="grow" style="margin:0">У плані на ' + MONTHS_ON[mIdx(ym)] + '</h3><a class="link small" data-action="plan-open">Увесь план ›</a></div>';
@@ -4453,7 +4460,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       var from = (b.started || b.readOn) < first ? first : (b.started || b.readOn);
       var to = b.readOn || D.today; if (to > last) to = last;
       var s = Number(from.slice(8, 10)), e = Number(to.slice(8, 10));
-      var fin = b.readOn && b.readOn.slice(0, 7) === ym;
+      var fin = readDone(b) && b.readOn.slice(0, 7) === ym;
       // назва окремим рядком над смужкою, щоб на телефоні її було видно повністю
       return '<div class="ln" data-book="' + b.row + '"><div class="lt">' + esc(b.title) + (fin ? ' ✓' : '') + ' <span>' + s + (e !== s ? '–' + e : '') + '</span></div><i data-book="' + b.row + '" style="left:' + ((s - 1) / dim * 100).toFixed(2) + '%;width:' + Math.max(3.2, (e - s + 1) / dim * 100).toFixed(2) + '%;background:' + genreColor(b.genre) + '"></i></div>';
     }).join('');
@@ -4466,8 +4473,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   }
   VIEWS.plan = function () {
     var ym = curYm();
-    var readM = D.books.filter(function (b) { return b.readOn && String(b.readOn).slice(0, 7) === ym; });
-    var h = '<div class="plaques one"><div class="plq read" style="cursor:default"><small>Прочитано в ' + MONTHS_IN[mIdx(ym)] + '</small><b>' + readM.length + ' ' + bookWord(readM.length) + (sumPages(readM) ? ' · ' + sumPages(readM).toLocaleString('uk-UA') + ' стор.' : '') + '</b></div></div>';
+    var readM = readsIn(ym);
+    var h = '<div class="plaques one"><div class="plq read" style="cursor:default"><small>Прочитано в ' + MONTHS_IN[mIdx(ym)] + '</small><b>' + readM.length + ' ' + bookWord(readM.length) + (sumPages(readM) ? ' · ' + sumPages(readM).toLocaleString('uk-UA') + ' стор.' : '') + '</b>' + yearGoalLine(ym) + '</div></div>';
     h += '<div class="cols"><div>' + (stCfg().on ? streakBlock() : '') + deskHtml() + '<div style="margin:14px 0">' + monthShelfHtml(ym) + '</div></div><div>' + pileHtml(ym) + '</div></div>';
     h += '<div class="cols"><div>' + threadHtml(ym) + '</div><div>' + calendarCard() + '</div></div>';
     return h;
@@ -4797,8 +4804,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   }
   function profileCard() {
     var P = D.profile || {}, y = D.today.slice(0, 4), ym = curYm();
-    var readY = D.books.filter(function (b) { return b.readOn && b.readOn.slice(0, 4) === y; });
-    var readM = D.books.filter(function (b) { return b.readOn && b.readOn.slice(0, 7) === ym; });
+    var readY = readsIn(y);
+    var readM = readsIn(ym);
     var boughtY = D.books.filter(function (b) { return b.bought && b.bought.slice(0, 4) === y; });
     var goal = (D.goals && D.goals.month) || 0, streak = streakNow();
     var first = ''; D.books.forEach(function (b) { [b.bought, b.started, b.readOn].forEach(function (d) { if (d && /^\d{4}-\d\d/.test(d) && (!first || d < first)) first = d; }); });
@@ -4809,7 +4816,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       (first ? '<div class="muted small">книги в обліку з ' + MONTHS_FROM[mIdx(first.slice(0, 7))] + ' ' + first.slice(0, 4) + ' · ' + meAgo(first) + '</div>' : '') +
       '<div class="pchs"><span>' + S.inLib.length + ' у бібліотеці</span><span>' + D.wish.filter(function (w) { return w.status !== 'В бібліотеці'; }).length + ' бажанок</span>' + (WIDE ? '<span>' + [HOMEP(), AWAYP()].filter(function (k) { return k && place[k]; }).join(' · ') + '</span>' : '') + '</div></div><button class="lnk" data-action="me-name">Змінити</button></div>';
     // 16.11: кожна плитка відкривається (списки прочитаного й купленого, серія читання)
-    h += '<div class="pyr"><button data-list="' + esc('year|' + y) + '"><b>' + readY.length + '</b><small>прочитано за ' + y + '</small></button><button data-list="' + esc('month|' + ym) + '"><b>' + readM.length + (goal ? ' / ' + goal : '') + '</b><small>у ' + MONTHS_IN[mIdx(ym)] + '</small></button><button data-list="' + esc('boughty|' + y) + '"><b>' + boughtY.length + '</b><small>куплено за рік · ' + money(sumPrice(boughtY)) + '</small></button><button data-action="streak-open"><b>' + streak + ' ' + dayWord(streak) + '</b><small>читаєш поспіль</small></button></div>';
+    h += '<div class="pyr"><button data-list="' + esc('year|' + y) + '"><b>' + readY.length + (D.goals && D.goals.year ? ' / ' + D.goals.year : '') + '</b><small>прочитано за ' + y + (D.goals && D.goals.year ? ' · мета року' : '') + '</small></button><button data-list="' + esc('month|' + ym) + '"><b>' + readM.length + (goal ? ' / ' + goal : '') + '</b><small>у ' + MONTHS_IN[mIdx(ym)] + '</small></button><button data-list="' + esc('boughty|' + y) + '"><b>' + boughtY.length + '</b><small>куплено за рік · ' + money(sumPrice(boughtY)) + '</small></button><button data-action="streak-open"><b>' + streak + ' ' + dayWord(streak) + '</b><small>читаєш поспіль</small></button></div>';
     // дні читання: стовпчик = тиждень (пн–нд), темніше — день, коли дочитала книгу; перемикач періоду (lb.hmr)
     var HMR = { y: [53, 'Рік', 'за рік', 9, 2], h: [26, 'Пів року', 'за пів року', 11, 3], q: [13, '3 місяці', 'за 3 місяці', 16, 4], m: [5, 'Місяць', 'за місяць', 22, 4] };
     var hk = (function () { try { return localStorage.getItem('lb.hmr') || 'h'; } catch (e) { return 'h'; } })(); if (!HMR[hk]) hk = 'h';
@@ -4832,7 +4839,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   VIEWS.me = function () {
     var y = D.today.slice(0, 4);
     var boughtY = D.books.filter(function (b) { return b.bought && b.bought.slice(0, 4) === y; });
-    var readY = D.books.filter(function (b) { return b.readOn && b.readOn.slice(0, 4) === y; });
+    var readY = readsIn(y);
     var lent = S.inLib.filter(function (b) { return low(b.avail) === 'позичена'; });
     var gifted = D.books.filter(function (b) { return low(b.avail) === 'подарована'; });
     var cur = (function () { try { return localStorage.getItem('lb.theme') || ''; } catch (e) { return ''; } })();
@@ -5159,8 +5166,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       '<div class="row"><button class="btn p" data-action="goal-save">Зберегти</button><button class="btn" data-action="close">Скасувати</button></div>');
   }
   function avgPerMonth() {
-    var c = count(D.books.filter(function (b) { return b.readOn && b.readOn >= addDays(D.today, -365); }), function (b) { return b.readOn.slice(0, 7); });
-    var k = Object.keys(c); return k.length ? k.reduce(function (a, x) { return a + c[x]; }, 0) / Math.max(k.length, 1) : 0;
+    // 05.12: за останні 12 місяців, ділимо на 12 (а не лише на місяці, коли щось дочитала)
+    return readsBetween(addDays(D.today, -365), D.today).length / 12;
   }
 
   /* ---------- редагування і видалення ---------- */
@@ -5341,11 +5348,11 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   }
   function statsActivity() {
     var r = periodRange(), p = view.sp || 'y';
-    var rb = D.books.filter(function (b) { return b.readOn && b.readOn >= r.from && b.readOn <= r.to; });
+    var rb = readsBetween(r.from, r.to);
     var set = readingDays(), days = Object.keys(set).filter(function (d) { return d >= r.from && d <= r.to; });
     var durs = rb.filter(function (b) { return b.started && b.readOn >= b.started; }).map(function (b) { return daysBetween(b.started, b.readOn) + 1; });
     var ar = avgRating(rb);
-    var years = uniq(D.books.map(function (b) { return b.readOn ? b.readOn.slice(0, 4) : ''; })).sort().reverse();
+    var years = uniq(D.books.filter(readDone).map(function (b) { return b.readOn.slice(0, 4); })).sort().reverse();
     var h = '<div class="pick">' + [['m', 'Місяць'], ['y', 'Рік'], ['all', 'Увесь час']].map(function (x) { return '<button data-sp="' + x[0] + '" class="' + (p === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') +
       (p === 'y' ? '<span class="sep"></span>' + years.slice(0, 5).map(function (y) { return '<button data-year="' + y + '" class="' + ((view.year || D.today.slice(0, 4)) === y ? 'on' : '') + '">' + y + '</button>'; }).join('') : '') + '</div>';
     h += '<div class="kpi">' + [[rb.length, bookWord(rb.length) + ' прочитано', 'data-list="' + (p === 'm' ? 'month|' + D.today.slice(0, 7) : p === 'y' ? 'year|' + r.from.slice(0, 4) : 'read') + '"', '📚'],
@@ -5423,7 +5430,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     var nb = first(bought, function (a, b) { return a.bought < b.bought ? 1 : -1; }), ob = first(bought, function (a, b) { return a.bought < b.bought ? -1 : 1; });
     if (nb) rec.push(['🆕', 'Найновіша покупка', nb, dmy(nb.bought), '', '', 'rec|bought|desc']);
     if (ob) rec.push(['📜', 'Найдавніша покупка', ob, dmy(ob.bought), '', '', 'rec|bought|asc']);
-    var rd = D.books.filter(function (b) { return b.started && b.readOn && b.readOn >= b.started; }).map(function (b) { var d = daysBetween(b.started, b.readOn) + 1; return { b: b, d: d, sp: b.pages ? b.pages / d : 0 }; });
+    var rd = D.books.filter(function (b) { return readDone(b) && b.started && b.readOn >= b.started; }).map(function (b) { var d = daysBetween(b.started, b.readOn) + 1; return { b: b, d: d, sp: b.pages ? b.pages / d : 0 }; });
     var fast = first(rd.filter(function (x) { return x.sp; }), function (a, b) { return b.sp - a.sp; }), slow = first(rd, function (a, b) { return b.d - a.d; });
     if (fast) rec.push(['⚡', 'Найшвидше прочитана', fast.b, fast.d + ' ' + dayWord(fast.d) + ' · ~' + Math.round(fast.sp) + ' стор./день']);
     if (slow && (!fast || slow.b !== fast.b)) rec.push(['🐢', 'Найдовше читала', slow.b, slow.d + ' ' + dayWord(slow.d)]);
