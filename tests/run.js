@@ -160,6 +160,16 @@ test('plus: без «Чи є в мене?», порожнє «Далі» від�
   await page.click('#modal [data-action="plus-go"]'); await page.waitForTimeout(300);
   assert.ok(await page.$('#oi-title-0'), 'ручна форма');
 });
+test('card: одна головна дія за статусом, решта в «⋯»', async ({ page }) => {
+  await tab(page, 'shelves');
+  await page.click('.shtile[data-shjump="Полиця 2"]'); await page.waitForTimeout(150);
+  await page.click('#modal .srow >> nth=0'); await page.waitForTimeout(200);
+  assert.strictEqual((await page.$$('#modal .bacts .btn.p')).length, 1);
+  assert.ok((await txt(page, '#modal .bacts .btn.p')).includes('Почати читати'));
+  assert.ok(!(await txt(page, '#modal')).includes('Знайшла помилку'));
+  await page.click('#modal .bmenu summary'); await page.waitForTimeout(100);
+  assert.ok(await page.isVisible('#modal .bmlist [data-action="edit-book"]'));
+});
 test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
   await tab(page, 'shelves');
   const mv = await page.$('[data-action="move-open"]');

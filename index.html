@@ -730,6 +730,14 @@ h1,h2,h3,h4{letter-spacing:0}
 @media (min-width:1000px){.meav{display:none}}
 
 .mline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:2px 2px 12px;font-size:15px;color:var(--muted)}.mline b{color:var(--ink)}.mline .link{font-size:15px}
+
+/* 05.12 картка: одна головна дія + «⋯»; підпис «Змінити фото» під обкладинкою прибрано (натиск на обкладинку лишається) */
+.bookhead .cvpick .link{display:none}
+.bacts{margin:-4px 0 12px;flex-wrap:wrap;align-items:center;gap:8px}
+.bmenu{position:relative}.bmenu summary{list-style:none;min-width:44px;font-size:20px;line-height:1}.bmenu summary::-webkit-details-marker{display:none}
+.bmlist{position:absolute;right:0;top:calc(100% + 6px);z-index:6;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;min-width:230px;display:flex;flex-direction:column}
+.bmlist button{border:0;background:none;text-align:left;font:inherit;font-size:15px;color:var(--ink);padding:0 12px;min-height:44px;border-radius:10px;cursor:pointer}.bmlist button:hover{background:var(--bg)}
+.bmrate .stars button{font-size:26px;min-width:40px;min-height:44px}
 </style>
 </head>
 <body>
@@ -1677,7 +1685,6 @@ h1,h2,h3,h4{letter-spacing:0}
       (isSer ? '<div class="small" style="margin-top:2px">' + lk('series', b.series) + (b.num ? ' · #' + esc(numTxt(b.num)) : '') + '</div>' : '') +
       '<div class="shelf" style="font-size:16px">' + whereHtml(b) + '</div>' + (b.rating ? '<div>' + stars(b.rating) + '</div>' : '') +
       (b._m.length ? '<div class="chips">' + b._m.map(function (m) { return '<a class="chip" data-go="' + esc('mood|' + m) + '">' + esc(m) + '</a>'; }).join('') + '</div>' : '') +
-      '<div class="small" style="margin-top:6px"><a class="link" style="opacity:.75" data-action="bug-menu">Знайшла помилку?</a><span id="bugm" style="display:none"> · <a class="link" data-action="edit-book" data-row="' + b.row + '">✎ Редагувати</a>' + (c.cover || c.isbn ? ' · <a class="link" data-action="vf-one" data-row="' + b.row + '">🔎 Звірити з книгарнями</a>' : '') + '</span></div>' +
       '</div></div></div>';
     var si = isSer ? seriesInfo(b.series) : null, vols = si ? volumes(si) : [];
     if (vols.length > 1) {
@@ -1694,9 +1701,21 @@ h1,h2,h3,h4{letter-spacing:0}
     h += '<details class="bmore"><summary><span class="grow">' + (moreSum || 'Полиця, наявність, місце') + '</span><span class="link small">змінити</span></summary><div class="edits">' + editSelect('library', b, 'shelf', 'Полиця') + editSelect('library', b, 'avail', 'Наявність') +
       (c.place ? editSelect('library', b, 'place', 'Де фізично') : '') +
       (inKyiv(b) ? editSelect('library', b, 'prio', 'Пріоритет передачі') : '') + (c.plan && !isRead(b) ? planSelect(b) : '') + '</div></details>';
-    var lendBtn = c.lentTo && low(b.avail) !== 'позичена' && atHome(b) ? '<button class="btn" data-action="lend" data-row="' + b.row + '">🤝 Позичити</button>' : '';
-    h += '<div class="row" style="margin:-4px 0 12px;flex-wrap:wrap">' + (low(b.status) === 'читаю' && c.page ? '<button class="btn" data-action="page-dlg" data-row="' + b.row + '">📑 Закладка' + (b.page ? ': с. ' + b.page : '') + '</button>' : '') +
-      '<button class="btn" data-action="edit-book" data-row="' + b.row + '">✎ Редагувати</button>' + lendBtn + (inKyiv(b) ? '<button class="btn" data-action="got-kyiv" data-row="' + b.row + '">✈️ Отримала ' + esc(pFrom(AWAYP())) + '</button>' : '') + '</div>';
+    // 05.12 (аудит): одна головна дія за статусом; решта — у «⋯»
+    var st0 = low(b.status), lentNow = low(b.avail) === 'позичена', main = '';
+    if (!lentNow) {
+      if (st0 === 'читаю') main = (c.page ? '<button class="btn p" data-action="page-dlg" data-row="' + b.row + '">📑 Закладка' + (b.page ? ': с. ' + b.page : '') + '</button>' : '') + '<button class="btn' + (c.page ? '' : ' p') + '" data-action="finish" data-row="' + b.row + '">Дочитала</button>';
+      else if (st0 === 'прочитано') main = c.rating ? '<span class="bmrate">' + starPicker('rate|' + b.row, b.rating) + '</span>' : '';
+      else main = '<button class="btn p" data-action="qm-start" data-row="' + b.row + '">' + (st0 === 'закинула' ? 'Почати знову' : 'Почати читати') + '</button>';
+    }
+    if (inKyiv(b)) main += '<button class="btn" data-action="got-kyiv" data-row="' + b.row + '">✈️ Отримала ' + esc(pFrom(AWAYP())) + '</button>';
+    var mi = function (act, t) { return '<button data-action="' + act + '" data-row="' + b.row + '">' + t + '</button>'; };
+    var menu = '<details class="bmenu"><summary class="btn" aria-label="Ще дії">⋯</summary><div class="bmlist">' +
+      mi('edit-book', '✎ Редагувати') + (c.lentTo && !lentNow && atHome(b) ? mi('lend', '🤝 Позичити') : '') +
+      (c.cover ? '<button data-action="cover-photo" data-kind="library" data-row="' + b.row + '">' + (b.cover ? 'Змінити фото' : 'Додати фото') + '</button>' : '') +
+      (c.plan && !isRead(b) ? mi('plan-dlg', '📅 ' + (b.plan ? 'Перенести в плані' : 'Запланувати на місяць')) : '') +
+      (c.cover || c.isbn ? mi('vf-one', '🔎 Звірити з книгарнями') : '') + '</div></details>';
+    h += '<div class="row bacts">' + main + '<span class="grow"></span>' + menu + '</div>';
     if (c.lentTo && low(b.avail) === 'позичена') {
       h += '<div class="note">🤝 Позичена' + (b.lentTo ? ': <b>' + esc(b.lentTo) + '</b>' : '') + (b.lentOn ? ', з ' + dmy(b.lentOn) : '') + (b.lentDue ? ', повернути до <b>' + dmy(b.lentDue) + '</b>' + (b.lentDue < D.today ? ' <span class="chip b">прострочено</span>' : '') : '') +
         '<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn p" data-action="returned" data-row="' + b.row + '">Повернули</button><button class="btn" data-action="lend-edit" data-row="' + b.row + '">' + (b.lentTo ? '✎ Змінити' : '✎ Вписати, кому') + '</button></div></div>';
