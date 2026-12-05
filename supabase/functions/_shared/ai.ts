@@ -9,7 +9,7 @@ export class AiError extends Error {}
 
 export function geminiModels() {
   const own = (Deno.env.get("GEMINI_MODEL") || "").trim();
-  return [...new Set([own, "gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"].filter(Boolean))];
+  return [...new Set([own, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-2.5-flash-lite"].filter(Boolean))];
 }
 
 /** Повертає розібраний JSON або null, якщо ключа немає. Моделі по черзі, якщо 404/429/500/503 чи модель задовго думає.
@@ -17,7 +17,7 @@ export function geminiModels() {
 export async function gemini(parts: Row[], prompt: string, opt: { perMs?: number; totalMs?: number } = {}): Promise<any> {
   const key = (Deno.env.get("GEMINI_API_KEY") || "").trim();
   if (!key) return null;
-  const perMs = opt.perMs || 25000, totalMs = opt.totalMs || 45000, t0 = Date.now();
+  const perMs = opt.perMs || 18000, totalMs = opt.totalMs || 55000, t0 = Date.now();
   const mk = (think: boolean) => JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, ...parts] }],
     generationConfig: { temperature: 0, responseMimeType: "application/json", ...(think ? {} : { thinkingConfig: { thinkingBudget: 0 } }) } });
   let last = "";
@@ -43,15 +43,16 @@ export async function gemini(parts: Row[], prompt: string, opt: { perMs?: number
       }
       last = r.status + " " + txtBody.slice(0, 200);
       console.log("gemini", m, last.slice(0, 120));
-      if (r.status === 400 && !think && /thinking|budget/i.test(txtBody)) continue;
+      // модель не приймає вимкнення «роздумів» (400) — та сама модель ще раз, звичайно
+      if (r.status === 400 && !think) continue;
       break;
     }
     if (!/^(0|404|429|500|503)/.test(last)) break;
   }
   if (/^(400|401|403)/.test(last) && /key|ключ|API_KEY|permission/i.test(last)) throw new AiError("Gemini не прийняв ключ. Перевір секрет GEMINI_API_KEY у Supabase.");
   if (/^429/.test(last)) throw new AiError("Ліміт Gemini на зараз вичерпано. Спробуй за хвилину.");
-  if (/^0 задовго/.test(last)) throw new AiError("Gemini зараз дуже довго відповідає.");
-  throw new AiError("Gemini недоступний (" + last.slice(0, 60) + ").");
+  if (/^(0 задовго|503|500)/.test(last)) throw new AiError("Gemini зараз перевантажений і не відповідає. Спробуй за кілька хвилин.");
+  throw new AiError("Gemini зараз не відповідає (код " + last.slice(0, 3).trim() + ").");
 }
 
 /**
@@ -64,6 +65,9 @@ const LABELS: [string, RegExp][] = [
   ["part", /^(номер у серії|том|книга в серії)$/], ["title", /^назва$/],
 ];
 export function labelBook(text: string, title0 = ""): Row | null {
+  // поле «＋» однорядкове: текст сторінки приходить злиплим — розбиваємо перед відомими підписами
+  const SPLIT = /\s+(?=(?:Автор|Видавництво|Видавець|Перекладач|Рік видання|Мова|Кількість сторінок|Обкладинка|ISBN|Формат|Серія книг|Серія|Цикл|Тип|Наявність ілюстрацій|Перекладна|Код:|Читати уривок|Паперова книга|Електронна книга|В наявності|Очікується|Як замовити|Передзамовити|Доставка|Оплата|Оригінальна назва|Вага|Вік)(?=[\s:\t]|$))/g;
+  text = String(text || "").replace(/\s+(?=\d[\d ]{0,6}\s*грн)/g, "\n").replace(SPLIT, "\n");
   const lines = String(text || "").split(/\n/).map((l) => l.replace(/\u00a0/g, " ").trim()).filter(Boolean);
   const f: Row = {};
   const known = (l: string) => { const k = l.toLowerCase().replace(/[:：]\s*$/, "").trim(); return LABELS.find(([, re]) => re.test(k)); };
@@ -71,6 +75,13 @@ export function labelBook(text: string, title0 = ""): Row | null {
     const l = lines[i];
     let m = l.match(/^([^\t:]{2,30})(?:\t+|:\s*)(.+)$/);
     let lab = m ? known(m[1]) : null, val = m ? m[2].trim() : "";
+    if (!lab) { // «Автор Джолі Вайнс» (через пробіл)
+      for (const L of LABELS) {
+        const w = l.split(/\s+/);
+        for (let n = Math.min(3, w.length - 1); n >= 1 && !lab; n--) if (L[1].test(w.slice(0, n).join(" ").toLowerCase())) { lab = L; val = w.slice(n).join(" "); }
+        if (lab) break;
+      }
+    }
     if (!lab) { lab = known(l); val = lab && lines[i + 1] && !known(lines[i + 1]) ? lines[i + 1] : ""; if (lab && val) i++; }
     if (lab && val && !f[lab[0]]) f[lab[0]] = val;
   }
