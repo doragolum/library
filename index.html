@@ -499,7 +499,7 @@ details.morein{margin-top:10px}details.morein summary{font-weight:500;color:var(
 .hcov{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}.hc{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:3px;color:var(--muted);font:inherit}
 .hc .thumb,.hc .ph{width:100%;height:auto;aspect-ratio:2/3}.hc small{font-size:13px;text-align:center}
 .grch{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.grch input{margin-top:3px;accent-color:var(--accent)}.grch b{display:block;font-weight:600}.grch small{color:var(--muted);font-size:13px}
-.plusgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.plusgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .plusgrid button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px;font:inherit;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
 .plusgrid button svg{width:22px;height:22px;color:var(--accent)}.plusgrid small{font-weight:400;color:var(--muted);font-size:13px}
 .mewrap{max-width:1100px}
@@ -728,6 +728,8 @@ h1,h2,h3,h4{letter-spacing:0}
 .meav{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid transparent;padding:0;overflow:hidden;background:var(--accent-soft);color:var(--accent);font:700 16px var(--ui);cursor:pointer;display:grid;place-items:center}
 .meav img{width:100%;height:100%;object-fit:cover;display:block}.meav.on{border-color:var(--accent)}
 @media (min-width:1000px){.meav{display:none}}
+
+.mline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:2px 2px 12px;font-size:15px;color:var(--muted)}.mline b{color:var(--ink)}.mline .link{font-size:15px}
 </style>
 </head>
 <body>
@@ -818,7 +820,6 @@ h1,h2,h3,h4{letter-spacing:0}
   try { var sv = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}'); if (sv.f) view.f = sv.f; if (sv.sort) view.sort = sv.sort; if (sv.bookMode) view.bookMode = sv.bookMode; } catch (e) {}
   try { view.shelfMode = localStorage.getItem('lb.shm') || 'tiles'; view.shTitles = false; /* перемикач «Назви» прибрано 16.11 */ view.msMode = localStorage.getItem('lb.msm') || 'spines'; } catch (e) {}
   // після оновлення сторінки відкривається та сама вкладка
-  try { view.hseg = localStorage.getItem('lb.hseg') || 'today'; } catch (e) { view.hseg = 'today'; }
   try { var lt = localStorage.getItem('lb.tab'); if (lt && TABS.some(function (t) { return t[0] === lt; })) view.tab = lt; } catch (e) {}
   function saveView() { try { localStorage.setItem(SAVED_KEY, JSON.stringify({ f: view.f, sort: view.sort, bookMode: view.bookMode })); } catch (e) {} }
 
@@ -1434,6 +1435,7 @@ h1,h2,h3,h4{letter-spacing:0}
       av.innerHTML = P.photo ? '<img src="' + esc(P.photo) + '" alt="">' : '<span>' + esc(nm.slice(0, 1).toUpperCase()) + '</span>';
     }
   }
+  function goTab(t) { closeModalRaw(); selReset(); view.tab = t; histTab(view.tab); try { localStorage.setItem('lb.tab', view.tab); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); }
   function subTabs() {
     var g = groupOf(view.tab);
     if (g.id === 'me') return view.tab === 'me' ? '' : '<button class="backme" data-tab="me">‹ Я</button>';
@@ -2419,14 +2421,14 @@ h1,h2,h3,h4{letter-spacing:0}
     var counts = count(mine, function (w) { return w.status; });
     var statuses = WISH_ORDER.filter(function (s) { return counts[s]; });
     Object.keys(counts).forEach(function (s) { if (statuses.indexOf(s) === -1) statuses.push(s); });
-    if (!WIDE && view.wishMode !== 'list' && view.wishMode !== 'covers') view.wishMode = 'list';
+    if (!WIDE) view.wishMode = 'list';
     if (WIDE && view.wishMode === 'list') view.wishMode = 'table';
     var list = wishOrder(wishFiltered());
     if (view.wishFx === '_soon' && !view.wsort) list.sort(function (a, b) { return a.release < b.release ? -1 : 1; });
     var priced = list.filter(function (w) { return w.price != null; });
     var shown = 'Показано: ' + list.length + (priced.length ? ' · з ціною ' + priced.length + ' на ' + money(priced.reduce(function (a, w) { return a + w.price; }, 0)) : '');
     var more = view.wishMoreOpen ? '<div class="card" style="margin:8px 0;display:flex;flex-direction:column;gap:6px;padding:10px"><button class="btn" data-action="order-open">🧾 Додати замовлення</button><button class="btn" data-action="vf-start" data-kind="wish">🔎 Звірити бажанки з книгарнями</button><button class="btn" data-action="news-run">📰 Пошукати новини серій зараз</button><button class="btn" data-action="ser-check">🔗 Перевірити серії й авторів</button></div>' : '';
-    var fx = '<button data-wfx="_soon" class="' + (view.wishFx === '_soon' ? 'on' : '') + '">Релізи попереду</button><button data-wfx="_sale" class="' + (view.wishFx === '_sale' ? 'on' : '') + '">Є у продажу</button>';
+    var fx = '<button data-wfx="_soon" class="' + (view.wishFx === '_soon' ? 'on' : '') + '">Скоро вийдуть</button><button data-wfx="_sale" class="' + (view.wishFx === '_sale' ? 'on' : '') + '">Є у продажу</button>';
     var h;
     if (WIDE) {
       // комп'ютер: один рядок керування — пошук, фільтри, 4 види, ⋯
@@ -2438,7 +2440,7 @@ h1,h2,h3,h4{letter-spacing:0}
       h = '<div class="row" style="flex-wrap:nowrap">' + sbox('<input type="search" data-input="wq" placeholder="Пошук у бажанках" value="' + esc(view.wq) + '">', 'grow') +
         '<button class="tbtn' + (view.wishFxOpen || view.wishFx ? ' on' : '') + '" data-action="wfx-toggle" aria-label="Фільтри" title="Фільтри"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="vertical-align:middle"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>' + (view.wishFx ? '<span class="dot"></span>' : '') + '</button>' +
         '<button class="tbtn" data-action="wmore-toggle" aria-label="Ще">⋯</button></div>' + more;
-      h += '<div class="row" style="margin-top:8px;align-items:center;gap:8px">' + wishSortSel() + '<div class="wseg" role="group" aria-label="Вигляд"><button data-wmode="list" class="' + (view.wishMode === 'list' ? 'on' : '') + '">Список</button><button data-wmode="covers" class="' + (view.wishMode === 'covers' ? 'on' : '') + '">Обкладинки</button></div></div>';
+      h += '<div class="row" style="margin-top:8px;align-items:center;gap:8px">' + wishSortSel() + '</div>';
       if (view.wishFxOpen) h += '<div class="pick" style="margin:8px 0 0"><span class="muted small" style="align-self:center">Показати лише:</span>' + fx + '</div>';
     }
     h += newsHtml();
@@ -4629,34 +4631,43 @@ h1,h2,h3,h4{letter-spacing:0}
     return '<div class="hrow" ' + attr + '>' + cover(x) + '<div class="g"><b>' + esc(x.title) + '</b><small>' + sub + '</small></div>' + (right || '') + '</div>';
   }
   function shopOf(w) { return site(w) || ''; }
+  // 05.12 (аудит): Головна без плашок і перемикача. Зараз читаю → рядок місяця → Посилки (один блок за терміновістю) → Цього тижня → Позичені → Що почитати
   function homeToday() {
     var del = deliveryRows(), out = [];
     var ready = del.filter(arrived);
-    if (ready.length) out.push(hbox('Можна забирати', '<span class="muted small">' + ready.length + '</span>',
-      ready.map(function (w) { return hrow(w, [esc(shopOf(w)), w.order ? '№ ' + esc(w.order) : ''].filter(Boolean).join(' · '), '<button class="btn sm' + (ready.length > 1 ? '' : ' p') + '" data-action="add-from-wish" data-row="' + w.row + '">✓ Отримала</button>', 'data-wish="' + w.row + '"'); }).join('') +
-      (ready.length > 1 ? '<div class="hfoot"><button class="btn p sm" data-action="got-order" data-rows="' + ready.map(function (w) { return w.row; }).join(',') + '">Отримала всі ' + ready.length + '</button></div>' : ''), 'ok'));
+    var ns = notSent(), nsRows = ns.map(function (w) { return w.row; });
     // найближчі до тебе першими: в дорозі → ТТН створено → замовлено; серед однакових — новіші замовлення
     var wayRank = function (w) { return /дорозі|прямує|відправлен/i.test(w.np || '') ? 1 : stageOf(w); };
-    // книги з блоку «Вийшли, але не відправили» тут не повторюємо
-    var nsRows = notSent().map(function (w) { return w.row; });
     var way = del.filter(function (w) { return !arrived(w) && nsRows.indexOf(w.row) === -1; }).sort(function (a, b) { return wayRank(a) - wayRank(b) || String(b.ordered || '').localeCompare(String(a.ordered || '')); });
-    if (way.length) out.push(hbox('Замовлення', '<a class="link small" data-tab="delivery">усі ' + (way.length + nsRows.length) + ' ›</a>',
-      way.slice(0, 4).map(function (w) {
+    var total = ready.length + ns.length + way.length;
+    if (total) {
+      // спершу «можна забирати» (усі), далі «вийшли, але не відправили», далі в дорозі — разом до 4 рядків
+      var rows = ready.map(function (w) { return hrow(w, [esc(shopOf(w)), w.order ? '№ ' + esc(w.order) : ''].filter(Boolean).join(' · '), '<button class="btn sm' + (ready.length > 1 ? '' : ' p') + '" data-action="add-from-wish" data-row="' + w.row + '">Отримала</button>', 'data-wish="' + w.row + '"'); });
+      var left = Math.max(0, 4 - rows.length);
+      ns.slice(0, Math.min(2, left)).forEach(function (w) { rows.push(hrow(w, [esc(shopOf(w)), 'вийшла ' + dmy(w.release).slice(0, 5)].filter(Boolean).join(' · '), '<span class="pill2 bad">не відправили</span>', 'data-wish="' + w.row + '"')); });
+      left = Math.max(0, 4 - rows.length);
+      way.slice(0, left).forEach(function (w) {
         // колір пігулки = стан: жовта — їде, світло-зелена — ТТН є; звичайне «Замовлено» без пігулки, з датою в другому рядку
         var pill = w.np ? '<span class="pill2 ' + (wayRank(w) === 1 ? 'w' : 'ok') + '" title="' + esc(w.np) + '">' + esc(npShort(w.np).replace(', ще не передано', '')) + '</span>' : w.status === 'Замовлено' ? '' : '<span class="pill2 ' + wishKind(w.status) + '">' + esc(w.status) + '</span>';
-        return hrow(w, [esc(shopOf(w)), !w.np && w.status === 'Замовлено' && w.ordered ? 'замовлено ' + dmy(w.ordered).slice(0, 5) : '', w.release && w.release > D.today ? 'вийде ' + dmy(w.release).slice(0, 5) : ''].filter(Boolean).join(' · '), pill, 'data-wish="' + w.row + '"');
-      }).join('')));
-    var ns = notSent();
-    if (ns.length) out.push(hbox('Вийшли, але не відправили', '<a class="link small" data-list="notsent">' + ns.length + ' ›</a>',
-      ns.slice(0, 3).map(function (w) { return hrow(w, [esc(shopOf(w)), w.order ? '№ ' + esc(w.order) : '', 'вийшла ' + dmy(w.release).slice(0, 5)].filter(Boolean).join(' · '), '', 'data-wish="' + w.row + '"'); }).join(''), 'bad'));
+        rows.push(hrow(w, [esc(shopOf(w)), !w.np && w.status === 'Замовлено' && w.ordered ? 'замовлено ' + dmy(w.ordered).slice(0, 5) : '', w.release && w.release > D.today ? 'вийде ' + dmy(w.release).slice(0, 5) : ''].filter(Boolean).join(' · '), pill, 'data-wish="' + w.row + '"'));
+      });
+      out.push(hbox('Посилки <span class="muted small">' + total + '</span>', '<a class="link small" data-tab="delivery">усі ›</a>', rows.join('') +
+        (ready.length > 1 ? '<div class="hfoot"><button class="btn p sm" data-action="got-order" data-rows="' + ready.map(function (w) { return w.row; }).join(',') + '">Отримала всі ' + ready.length + '</button></div>' : ''), ready.length ? 'ok' : ns.length ? 'bad' : ''));
+    }
     var parcel = S.inLib.filter(function (b) { return b.parcel === 'в дорозі'; });
     if (parcel.length) out.push(hbox('Посилка ' + pFrom(AWAYP()), '<a class="link small" data-tab="kyiv">' + parcel.length + ' кн. ›</a>', '<p class="muted small" style="margin:0">' + parcel.slice(0, 4).map(function (b) { return esc(b.title); }).join(', ') + (parcel.length > 4 ? '…' : '') + '</p>'));
+    // цього тижня: релізи бажанок на 7 днів
+    var rel = D.wish.filter(function (w) { return w.release && w.release >= D.today && w.release <= addDays(D.today, 7) && w.status !== 'В бібліотеці'; }).sort(function (a, b) { return a.release < b.release ? -1 : 1; });
+    if (rel.length) out.push(hbox('Цього тижня виходять', '<a class="link small" data-action="wish-soon">усі релізи ›</a>', rel.slice(0, 4).map(function (w) {
+      var mine = ORDERED.indexOf(w.status) !== -1;
+      return hrow(w, [esc(w.author), dmy(w.release).slice(0, 5)].filter(Boolean).join(' · '), '<span class="pill2' + (mine ? ' ok' : ' w') + '">' + (mine ? 'замовлено' : 'вийде') + '</span>', 'data-wish="' + w.row + '"');
+    }).join('')));
     var split = out.length; // до цього — усе про посилки, далі — читання
     if (WIDE || !readingNow().length) out.push(deskHtml());
     var lent = S.inLib.filter(function (b) { return low(b.avail) === 'позичена'; }).sort(function (a, b) { return String(a.lentDue || '9').localeCompare(String(b.lentDue || '9')); });
     if (lent.length) out.push(hbox('Позичені', '<a class="link small" data-list="lent">' + lent.length + ' ›</a>', lent.slice(0, 4).map(function (b) {
       var late = b.lentDue && b.lentDue < D.today;
-      return hrow(b, [b.lentTo ? esc(b.lentTo) : '', b.lentDue ? 'до ' + dmy(b.lentDue) : ''].filter(Boolean).join(' · '), late ? '<span class="pill2 bad">прострочено</span>' : '', 'data-book="' + b.row + '"');
+      return hrow(b, [b.lentTo ? esc(b.lentTo) : '', b.lentDue ? 'до ' + dmy(b.lentDue) : '', late ? '<b style="color:var(--bad)">прострочено</b>' : ''].filter(Boolean).join(' · '), '<button class="btn sm" data-action="returned" data-row="' + b.row + '">Повернули</button>', 'data-book="' + b.row + '"');
     }).join('')));
     var deskNext = readingNow().length ? null : (pileFor(curYm())[0] || (recommend()[0] || {}).b);
     var rec = recommend().filter(function (r) { return !deskNext || r.b.row !== deskNext.row; }).slice(0, 2);
@@ -4667,57 +4678,13 @@ h1,h2,h3,h4{letter-spacing:0}
     if (split === 0 || split === out.length) return '<div class="hgrid">' + out.join('') + '</div>';
     return '<div class="hgrid split"><div class="hcol">' + out.slice(0, split).join('') + '</div><div class="hcol">' + out.slice(split).join('') + '</div></div>';
   }
-  function home30() {
-    var end = addDays(D.today, 30);
-    var rel = D.wish.filter(function (w) { return w.release && w.release >= D.today && w.release <= end && w.status !== 'В бібліотеці'; }).sort(function (a, b) { return a.release < b.release ? -1 : a.release > b.release ? 1 : 0; });
-    var past = notSent();
-    var h = '';
-    if (!rel.length) h += '<p class="muted">У найближчі 30 днів релізів у бажанках немає.</p>';
-    else {
-      var by = {};
-      rel.forEach(function (w) { (by[w.release] = by[w.release] || []).push(w); });
-      h += hbox('Релізи до ' + dmy(end).slice(0, 5), '<span class="muted small">' + rel.length + '</span>', Object.keys(by).map(function (d) {
-        var dd = d.split('-');
-        return '<div class="rday"><div class="rd"><em>' + Number(dd[2]) + '</em>' + MONTHS_SHORT[Number(dd[1]) - 1] + (d === D.today ? '<i>сьогодні</i>' : '') + '</div><div class="rl">' + by[d].map(function (w) {
-          var mine = ORDERED.indexOf(w.status) !== -1;
-          return '<div class="rrow" data-wish="' + w.row + '"><div class="g"><b>' + esc(w.title) + '</b><small>' + [esc(w.author), w.pub ? esc(w.pub) : '', w.price != null ? money(w.price) : ''].filter(Boolean).join(' · ') + '</small></div><span class="pill2' + (mine ? ' ok' : '') + '">' + (mine ? 'замовлено' : esc(w.status)) + '</span></div>';
-        }).join('') + '</div></div>';
-      }).join(''));
-    }
-    if (past.length) h += hbox('Вже вийшли, а ще не відправили', '', past.map(function (w) { return hrow(w, [esc(shopOf(w)), 'вийшла ' + dmy(w.release).slice(0, 5)].join(' · '), '', 'data-wish="' + w.row + '"'); }).join(''), 'bad');
-    return '<div class="hgrid one">' + h + '</div>';
-  }
-  function homeNew() {
-    var lib = S.inLib.filter(function (b) { return !inKyiv(b); }).slice().sort(function (a, b) { return String(b.bought || '').localeCompare(String(a.bought || '')) || b.row - a.row; });
-    var h = hbox('Нове в бібліотеці', '<a class="link small" data-action="lib-new">усі ›</a>', '<div class="hcov">' + lib.slice(0, 12).map(function (b) {
-      return '<button class="hc" data-book="' + b.row + '" title="' + esc(b.title) + '">' + cover(b) + '<small>' + (b.bought ? dmy(b.bought).slice(0, 5) : '') + '</small></button>';
-    }).join('') + '</div>');
-    var ord = D.wish.filter(function (w) { return w.ordered && w.status !== 'В бібліотеці'; }).sort(function (a, b) { return String(b.ordered).localeCompare(String(a.ordered)); }).slice(0, 6);
-    if (ord.length) h += hbox('Нові замовлення', '<a class="link small" data-tab="delivery">усі ›</a>', ord.map(function (w) { return hrow(w, [esc(shopOf(w)), 'замовлено ' + dmy(w.ordered).slice(0, 5), w.price != null ? money(w.price) : ''].filter(Boolean).join(' · '), '<span class="pill2 ' + wishKind(w.status) + '">' + esc(w.status) + '</span>', 'data-wish="' + w.row + '"'); }).join(''));
-    var wl = D.wish.filter(function (w) { return ORDERED.indexOf(w.status) === -1 && w.status !== 'В бібліотеці'; }).sort(function (a, b) { return (b.row || 0) - (a.row || 0); }).slice(0, 5);
-    if (wl.length) h += hbox('Нові бажанки', '<a class="link small" data-tab="wish">усі ›</a>', wl.map(function (w) { return hrow(w, [esc(w.author), w.release ? 'вийде ' + dmy(w.release) : ''].filter(Boolean).join(' · '), '', 'data-wish="' + w.row + '"'); }).join(''));
-    return '<div class="hgrid">' + h + '</div>';
+  // один рядок місяця: витрачено (→ покупки місяця) · прочитано з метою (→ Читання)
+  function monthLine() {
+    var ym = curYm(), readM = readsIn(ym), goal = (D.goals && D.goals.month) || 0;
+    return '<div class="mline"><b>' + MONTHS_FULL[mIdx(ym)] + '</b><button class="link" data-list="orders|m">витрачено ' + money(sumPrice(spentIn(ym))) + '</button><span aria-hidden="true">·</span><button class="link" data-tab="plan">прочитано ' + readM.length + (goal ? ' з ' + goal : '') + '</button></div>';
   }
   VIEWS.home = function () {
-    var ym = curYm();
-    var newM = D.books.filter(function (b) { return b.bought && b.bought.slice(0, 7) === ym; });
-    var del = deliveryRows(), way = del.filter(function (w) { return !arrived(w); });
-    // релізи бажанок на найближчі 7 днів (без того, що вже в бібліотеці)
-    var rel7 = D.wish.filter(function (w) { return w.release && w.release >= D.today && w.release <= addDays(D.today, 7) && w.status !== 'В бібліотеці'; }).length;
-    // плашки: витрати за місяць (натиснути — список покупок), в дорозі, релізи; «Прочитано» — на вкладці «План»
-    // коли є посилки у відділенні — першою зелена плашка «Можна забирати», натиснути = «Отримала» для всіх; коли нуль — її немає
-    var ready = del.filter(arrived), SI = streakInfo(), sOn = SI.on, nPl = 3 + (ready.length ? 1 : 0) + (sOn ? 1 : 0);
-    var h = (WIDE ? '<div class="hhead">' : '') + '<div class="plaques' + (nPl === 4 ? ' four' : nPl === 5 ? ' five' : '') + '">' +
-      (sOn ? '<button class="plq stq" data-action="streak-open"><small>Серія читання</small><b>🔥 ' + SI.n + ' ' + dayWord(SI.n) + (SI.readToday ? ' ✓' : '') + '</b></button>' : '') +
-      (ready.length ? '<button class="plq hot" data-action="got-order" data-rows="' + ready.map(function (w) { return w.row; }).join(',') + '"><small>Можна забирати</small><b>' + ready.length + ' ' + bookWord(ready.length) + '</b></button>' : '') +
-      '<button class="plq money" data-list="orders|m"><small>Витрачено в ' + MONTHS_IN[mIdx(ym)] + '</small><b>' + money(sumPrice(spentIn(ym))) + '</b></button>' +
-      '<button class="plq way" data-tab="delivery"><small>Замовлено, в дорозі</small><b>' + way.length + ' ' + bookWord(way.length) + '</b></button>' +
-      '<button class="plq rel" data-action="hseg" data-v="30"><small>Релізи за тиждень</small><b>' + rel7 + ' ' + bookWord(rel7) + '</b></button></div>';
-    if (!WIDE) h += nowRowHtml();
-    var seg = view.hseg || 'today';
-    h += '<div class="subtabs hseg">' + [['today', 'Сьогодні'], ['30', '30 днів'], ['new', 'Нове']].map(function (x) { return '<button class="' + (seg === x[0] ? 'on' : '') + '" data-action="hseg" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' + (WIDE ? '</div>' : '');
-    h += seg === '30' ? home30() : seg === 'new' ? homeNew() : homeToday();
-    return h;
+    return (WIDE ? '' : nowRowHtml()) + monthLine() + homeToday();
   };
 
   /* ---------- кнопка «＋» ---------- */
@@ -4745,7 +4712,8 @@ h1,h2,h3,h4{letter-spacing:0}
     try { rec.start(); } catch (e) { voiceRec = null; toast('Не вдалося ввімкнути мікрофон.', true); }
   }
   function plusGo(text) {
-    if (!text) return toast('Встав посилання або текст', true);
+    // порожнє поле → ручна форма бажанки (05.12: без окремого посилання «впиши вручну»)
+    if (!text) { var mb = document.createElement('button'); mb.setAttribute('data-action', 'wish-manual'); mb.hidden = true; document.body.appendChild(mb); mb.click(); mb.parentNode.removeChild(mb); return; }
     openOrder('wish'); orderState.text = text; orderState.dirty = true; orderDialog();
     var pb = document.querySelector('[data-action="ord-parse"]'); if (pb) pb.click();
   }
@@ -4783,16 +4751,14 @@ h1,h2,h3,h4{letter-spacing:0}
     var ic = function (p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
     var waiting = gotCandidates().filter(arrived).length;
     var mic = voiceOk() ? '<button class="btn ib" data-action="plus-voice" title="Сказати голосом" aria-label="Сказати голосом">' + ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>') + '</button>' : '';
-    var h = '<h2 style="margin:0 0 4px">Додати</h2><p class="muted small" style="margin:0 0 10px">Скриншот, посилання, текст' + (mic ? ' чи голос' : '') + ' — решту заповню сама й покажу картку перед збереженням.' + (WIDE ? ' Скрін можна просто вставити сюди: Ctrl+V.' : '') + '</p>' +
+    var h = '<h2 style="margin:0 0 4px">Додати</h2><p class="muted small" style="margin:0 0 10px">Скриншот, посилання, текст' + (mic ? ' чи голос' : '') + ' — решту заповню сама й покажу картку перед збереженням. Порожнє поле + «Далі» — заповнити вручну.' + (WIDE ? ' Скрін можна просто вставити сюди: Ctrl+V.' : '') + '</p>' +
       '<div class="plusin"><input id="plus-text" class="grow" placeholder="Посилання або текст" aria-label="Посилання або текст анонсу" enterkeyhint="go">' +
       '<button class="btn ib" data-action="plus-shot" title="Скриншот" aria-label="Вибрати скриншот">' + ic('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/>') + '</button>' + mic +
       '<button class="btn p" data-action="plus-go">Далі</button></div>' +
-      '<button class="link plusman" data-action="wish-manual">або впиши бажанку вручну</button>' +
       '<div class="plusgrid">' +
       '<button data-action="order-open">' + ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>') + 'Замовлення<small>скрін чи лист магазину</small></button>' +
       '<button data-action="got-open">' + ic('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>') + 'Отримала' + (waiting ? ' · ' + waiting : '') + '<small>посилка → у бібліотеку</small></button>' +
       '<button data-action="add">' + ic('<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2.5 15.5-3.5 1z"/>') + 'Книга<small>одразу в бібліотеку, ISBN</small></button>' +
-      '<button data-action="search">' + ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>') + 'Чи є в мене?<small>пошук усюди</small></button>' +
       '</div>';
     openModal(h);
     setTimeout(function () { var e = document.getElementById('plus-text'); if (e && WIDE) e.focus(); }, 50);
@@ -5681,7 +5647,7 @@ h1,h2,h3,h4{letter-spacing:0}
     var t = ev.target;
     if (Date.now() - suppressClick < 650) { ev.preventDefault(); ev.stopPropagation(); return; }
     var tab = t.closest('[data-tab]');
-    if (tab) { closeModalRaw(); selReset(); view.tab = tab.getAttribute('data-tab'); histTab(view.tab); try { localStorage.setItem('lb.tab', view.tab); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); return; }
+    if (tab) return goTab(tab.getAttribute('data-tab'));
     if (t.matches('input[type=checkbox][data-sel]')) { ev.stopPropagation(); selUpdate(); return; }
     var star = t.closest('[data-star]');
     if (star) {
@@ -5790,7 +5756,7 @@ h1,h2,h3,h4{letter-spacing:0}
     if (a === 'close-force') { closeModal(); return; }
     if (a === 'close-stay') { var ca = document.querySelector('#modal .closeask'); if (ca) ca.remove(); return; }
     if (a === 'plus-shot') { closeModal(); openOrder('wish'); document.getElementById('orderfile').click(); return; }
-    if (a === 'hseg') { view.hseg = act.getAttribute('data-v'); try { localStorage.setItem('lb.hseg', view.hseg); } catch (e) {} return render(); }
+    if (a === 'wish-soon') { view.wishFx = '_soon'; view.wishFxOpen = true; return goTab('wish'); }
     if (a === 'me-name') return meNameDialog();
     if (a === 'me-name-save') return meSave({ name: fval('me-n') }, 'Збережено ✓');
     if (a === 'me-photo') return document.getElementById('mephoto').click();
