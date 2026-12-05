@@ -26,6 +26,8 @@ function serve() {
 async function open(browser, srv, data, opts = {}) {
   const width = opts.width || 393, mobile = width < 1000;
   const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 860 }, isMobile: mobile, hasTouch: mobile, locale: 'uk-UA', timezoneId: 'Europe/Amsterdam', serviceWorkers: 'block' });
+  // знайомство з оновленням не показуємо в звичайних тестах (окремий тест вмикає його сам)
+  if (!opts.tour) await ctx.addInitScript(() => { try { localStorage.setItem('lb.tour', '2026-12-05'); } catch (e) {} });
   const calls = [];
   await ctx.route('**/functions/v1/**', async (route) => {
     const body = JSON.parse(route.request().postData() || '{}');
