@@ -1972,7 +1972,7 @@ h1,h2,h3,h4{letter-spacing:0}
       '<span class="chip" role="button" style="align-self:flex-start;margin-top:4px;cursor:pointer" data-book="' + x.row + '">Відкрити книгу ›</span></div>';
     // своє посилання на обкладинку (і ISBN), якщо знайшли самі
     var own = '<div class="rvown"><div class="lbl">Знайшла сама?</div><div class="row"><input class="grow" id="rv-url" placeholder="Посилання на картинку https://…" autocomplete="off">' +
-      (!x.isbn && D.cols.isbn ? '<input id="rv-isbn" inputmode="numeric" placeholder="ISBN" style="width:150px">' : '') + '<button class="btn" data-action="rv-url">Зберегти</button></div>' +
+      (!x.isbn && D.cols.isbn ? '<input id="rv-isbn" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ISBN" style="width:150px">' : '') + '<button class="btn" data-action="rv-url">Зберегти</button></div>' +
       '<p class="muted small">У Google Картинках відкрий картинку, натисни на неї правою кнопкою (на телефоні — довге натискання) → «Копіювати адресу зображення» і встав сюди.</p></div>';
     if (r.loading) h += '<div class="rvc"><div class="lbl">Знайдено</div><div class="ph wait">Шукаю…</div></div></div>';
     else if (r.notFound || !(r.isbn || r.cover)) h += '<div class="rvc"><div class="lbl">Знайдено</div><div class="ph wait">Нічого не знайшлось</div></div></div>' +
@@ -2087,7 +2087,7 @@ h1,h2,h3,h4{letter-spacing:0}
   function yakabooUrl(x) { return 'https://www.yakaboo.ua/ua/search?q=' + encodeURIComponent(x.isbn || (x.title + ' ' + x.author)); }
   function vfOwn(x) {
     return '<div class="rvown"><div class="lbl">Знайшли самі (наприклад, на MEGOGO Books)?</div><div class="row"><input class="grow" id="rv-url" placeholder="Посилання на обкладинку https://…" autocomplete="off">' +
-      (vf.kind === 'library' && !x.isbn && D.cols.isbn ? '<input id="rv-isbn" inputmode="numeric" placeholder="ISBN" style="width:150px">' : '') + '<button class="btn" data-action="vf-url">Зберегти</button></div>' +
+      (vf.kind === 'library' && !x.isbn && D.cols.isbn ? '<input id="rv-isbn" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ISBN" style="width:150px">' : '') + '<button class="btn" data-action="vf-url">Зберегти</button></div>' +
       '<p class="muted small">Відкрий книгу на MEGOGO Books, натисни на обкладинку правою кнопкою (на телефоні — довге натискання) → «Копіювати адресу зображення» і встав сюди.</p></div>';
   }
   function vfNext(mark) { var x = vf.list[vf.i]; if (mark && x && vf.mode !== 'one') vfMark(vf.kind, x); vf.i++; vfFetch(); vfDialog(); }
@@ -2656,7 +2656,7 @@ h1,h2,h3,h4{letter-spacing:0}
     if (!items.length) return;
     var cur = (items.filter(function (w) { return w.ttn; })[0] || {}).ttn || '';
     openModal('<button class="close" data-action="close">×</button><h2>🚚 ТТН замовлення</h2><p class="muted small">' + (items[0].order ? '№ ' + esc(items[0].order) + ' · ' : '') + items.map(function (w) { return esc(w.title); }).join(', ') + '</p>' +
-      '<div class="row" style="flex-wrap:nowrap"><input id="we-ttn" class="grow" inputmode="numeric" enterkeyhint="done" value="' + esc(cur) + '" placeholder="14 цифр"><button class="btn" data-action="paste-ttn" title="Вставити скопійовану ТТН">📋</button></div>' +
+      '<div class="row" style="flex-wrap:nowrap"><input id="we-ttn" class="grow" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="' + esc(cur) + '" placeholder="14 цифр"><button class="btn" data-action="paste-ttn" title="Вставити скопійовану ТТН">📋</button></div>' +
       '<div id="ottn-err"></div><div class="row" style="margin-top:12px"><button class="btn p" data-action="order-ttn-save" data-rows="' + rowsList.join(',') + '">Зберегти</button><button class="btn" data-action="close">Скасувати</button></div>' +
       '<p class="muted small">ТТН запишеться в усі книжки цього замовлення, а статус Нової пошти підтягнеться одразу.</p>', false, 'mid');
     var e = document.getElementById('we-ttn'); if (e) { e.focus(); try { e.select(); } catch (er) {} }
@@ -3147,7 +3147,7 @@ h1,h2,h3,h4{letter-spacing:0}
     else h += '<p class="muted small">Знайди книгу в каталозі Nookly або почни з ISBN: решту підтягну сама. Обов\'язкові лише автор і назва.</p>';
     h += '<div class="form addf">';
     if (!addState.wish) h += '<div class="full"><span class="flab">Каталог Nookly</span><input id="f-cat" placeholder="Назва, автор, серія чи ISBN" autocomplete="off" aria-label="Пошук у каталозі" style="width:100%"><div id="f-catres" class="catres"></div></div>';
-    h += '<div class="full"><span class="flab">ISBN</span><div class="row isbnrow"><input id="f-isbn" class="grow" inputmode="numeric" placeholder="978…" aria-label="ISBN" value="' + esc(b.isbn || '') + '"><button class="btn ib" data-action="paste" data-for="f-isbn" title="Вставити скопійований ISBN" aria-label="Вставити скопійований ISBN">📋</button><button class="btn ib" data-action="scan-add" title="Сфотографувати штрихкод" aria-label="Сфотографувати штрихкод">📷</button><button class="btn" data-action="lookup">🔍 Підтягнути</button></div><div class="muted small" style="margin-top:3px">Штрихкод на звороті книги: 📷 сфотографуй його або впиши цифри.</div><div id="f-look" class="small muted" style="margin-top:6px"></div></div>';
+    h += '<div class="full"><span class="flab">ISBN</span><div class="row isbnrow"><input id="f-isbn" class="grow" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="978…" aria-label="ISBN" value="' + esc(b.isbn || '') + '"><button class="btn ib" data-action="paste" data-for="f-isbn" title="Вставити скопійований ISBN" aria-label="Вставити скопійований ISBN">📋</button><button class="btn ib" data-action="scan-add" title="Сфотографувати штрихкод" aria-label="Сфотографувати штрихкод">📷</button><button class="btn" data-action="lookup">🔍 Підтягнути</button></div><div class="muted small" style="margin-top:3px">Штрихкод на звороті книги: 📷 сфотографуй його або впиши цифри.</div><div id="f-look" class="small muted" style="margin-top:6px"></div></div>';
     h += '<div id="f-dupe" class="full" hidden></div>';
     h += inp('f-author', 'Автор *', b.author, 'list="dl-authors" autocomplete="off"', 'wide') + inp('f-title', 'Назва *', b.title, '', 'wide');
     // «Серія / Одиночна» більше не обирається: є назва серії — значить серія
@@ -5443,9 +5443,9 @@ h1,h2,h3,h4{letter-spacing:0}
       (c.wishOrig ? inp('we-orig', 'Оригінальна назва', w.orig) : '') + (c.wishSrc ? inp('we-src', 'Джерело (посилання)', w.src, 'placeholder="https://…"') : '') +
       // замовлення й ТТН редагуються лише в новій базі (у таблиці ці колонки веде код Нової пошти)
       (window.LB_DB ? inp('we-where', 'Де замовлено', w.where) + inp('we-site', 'Сайт магазину', w.site) + inp('we-order', 'Номер замовлення', w.order) +
-        '<label style="grid-column:1/-1"><span>ТТН Нової пошти</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input id="we-ttn" class="grow" inputmode="numeric" value="' + esc(w.ttn || '') + '" placeholder="14 цифр, статус підтягнеться сам"><button class="btn" data-action="paste-ttn" title="Вставити скопійовану ТТН">📋</button></span></label>' : '') +
+        '<label style="grid-column:1/-1"><span>ТТН Нової пошти</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input id="we-ttn" class="grow" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(w.ttn || '') + '" placeholder="14 цифр, статус підтягнеться сам"><button class="btn" data-action="paste-ttn" title="Вставити скопійовану ТТН">📋</button></span></label>' : '') +
       '</div><div id="we-err"></div><div class="ebar"><div id="we-look" class="small"></div><div class="row">' +
-      (c.wishIsbn ? '<input id="we-isbn" class="grow" data-input="we-isbn" inputmode="numeric" value="' + esc(w.isbn || '') + '" placeholder="ISBN 978…" aria-label="ISBN"><button class="btn" data-action="paste" data-for="we-isbn" title="Вставити скопійований ISBN">📋</button><button class="btn" data-action="wish-look" title="Знайти дані за ISBN або назвою">🔎</button>' : '<span class="grow"></span>') +
+      (c.wishIsbn ? '<input id="we-isbn" class="grow" data-input="we-isbn" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(w.isbn || '') + '" placeholder="ISBN 978…" aria-label="ISBN"><button class="btn" data-action="paste" data-for="we-isbn" title="Вставити скопійований ISBN">📋</button><button class="btn" data-action="wish-look" title="Знайти дані за ISBN або назвою">🔎</button>' : '<span class="grow"></span>') +
       '<button class="btn p" data-action="wish-edit-save" data-row="' + w.row + '">Зберегти</button></div></div>';
     openModal(h, true);
   }
@@ -6325,6 +6325,12 @@ h1,h2,h3,h4{letter-spacing:0}
   });
   // кнопка «📋 Вставити»: бере текст з буфера (iPhone покаже маленьке «Вставити» — натиснути його),
   // з тексту дістає ISBN (13 або 10 цифр), інакше вставляє як є
+  // вставили цілий шматок сторінки — лишаємо в полі тільки сам ISBN
+  function isbnClean(inp) {
+    var v = String(inp.value || ''); if (v.length < 14) return;
+    var m = v.replace(/[\s-]/g, '').match(/97[89]\d{10}|\d{9}[\dXx]/); if (m) inp.value = m[0];
+  }
+  document.addEventListener('input', function (ev) { var t = ev.target; if (t && (t.id === 'f-isbn' || t.id === 'rv-isbn')) isbnClean(t); });
   function pasteInto(id) {
     var inp = document.getElementById(id);
     if (!inp) return;
@@ -6334,7 +6340,7 @@ h1,h2,h3,h4{letter-spacing:0}
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     };
     if (navigator.clipboard && navigator.clipboard.readText) {
-      navigator.clipboard.readText().then(put, function () { inp.focus(); toast('Не вдалося прочитати буфер. Утримай палець на полі ISBN → «Вставити».'); });
+      navigator.clipboard.readText().then(put, function () { inp.focus(); toast('Телефон не дав прочитати буфер. Торкнись поля, потім ще раз утримай палець у ньому → «Вставити».'); });
     } else { inp.focus(); toast('Утримай палець на полі ISBN → «Вставити».'); }
   }
   // хрестик у полі пошуку: стирає текст і одразу оновлює результати
@@ -6363,7 +6369,7 @@ h1,h2,h3,h4{letter-spacing:0}
     clearTimeout(timer);
     timer = setTimeout(function () {
       if (k === 'gq') { view.q = t.value; document.getElementById('gres').innerHTML = globalResults(); return; }
-      if (k === 'we-isbn') { var dg = t.value.replace(/[^0-9Xx]/g, ''); if (dg.length === 13 || dg.length === 10) wishLook(); return; }
+      if (k === 'we-isbn') { isbnClean(t); var dg = t.value.replace(/[^0-9Xx]/g, ''); if (dg.length === 13 || dg.length === 10) wishLook(); return; }
       if (k === 'pq') { view.pq = t.value; var top = nav[nav.length - 1]; if (top) { top.fn.apply(null, top.args); var pi = document.querySelector('[data-input="pq"]'); if (pi) { pi.focus(); try { pi.setSelectionRange(pi.value.length, pi.value.length); } catch (e) {} } } return; }
       if (k === 'sq') { view.sq = t.value; var sr = document.getElementById('sres'); if (sr) sr.innerHTML = globalResults(view.sq) || '<p class="muted small">Почни друкувати: шукаю серед книг, бажанок, авторів, серій, видавництв і полиць.</p>'; return; }
       if (k === 'bq') view.q = t.value;
