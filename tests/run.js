@@ -119,6 +119,24 @@ test('card: натиск на полицю вгорі картки — одра�
   assert.strictEqual(saves(calls).pop().args[0][0].set.shelf, 'Полиця 1');
   assert.ok((await txt(page, '#toast')).includes('Скасувати'));
 });
+test('books: пошук за автором → «Вибрати» → усі → на полицю → «Скасувати»', async ({ page, calls }) => {
+  await tab(page, 'books');
+  await page.fill('[data-input="bq"]', 'Дженніфер Тест'); await page.waitForTimeout(400);
+  await page.click('[data-action="sel-on"]'); await page.waitForTimeout(150);
+  await page.click('[data-action="sel-all"]'); await page.waitForTimeout(150);
+  const n = (await page.$$('.srow.on')).length;
+  assert.strictEqual(n, 6, 'вибрано ' + n);
+  await page.click('[data-action="sel-pick"][data-f="shelf"]'); await page.waitForTimeout(100);
+  await page.click('[data-action="sel-apply"][data-v="Полиця 2"]'); await page.waitForTimeout(300);
+  const s1 = saves(calls).pop();
+  assert.strictEqual(s1.args[0].length, 6); assert.ok(s1.args[0].every((c) => c.set.shelf === 'Полиця 2'));
+  await page.click('#toast .undo'); await page.waitForTimeout(300);
+  const s2 = saves(calls).pop();
+  assert.strictEqual(s2.args[0].filter((c) => c.set.shelf === 'Полиця 1').length, 3);
+  // вкладка інша → вибір скидається
+  await tab(page, 'home'); await tab(page, 'books');
+  assert.strictEqual((await page.$$('.selbar')).length, 0);
+});
 test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
   await tab(page, 'shelves');
   const mv = await page.$('[data-action="move-open"]');

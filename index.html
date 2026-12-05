@@ -1527,6 +1527,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   VIEWS.books = function () {
     return booksView(); // «Що почитати?» живе у вкладці «Що читати», тут без дубля
   };
+  var LAST_BOOKS = [];
+  function booksPool() { return LAST_BOOKS; }
   function booksView() {
     var list = D.books.filter(bookMatches);
     // продані й подаровані вже не в бібліотеці: показуємо їх лише за фільтром «Наявність», пошуком або кнопкою
@@ -1544,6 +1546,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       newest: function (a, b) { return String(b.bought || '').localeCompare(String(a.bought || '')) || b.row - a.row; }
     };
     list.sort(sorters[view.sort] || sorters.author);
+    LAST_BOOKS = list;
+    var selMode = SEL.on && SEL.ctx === 'books';
     var active = Object.keys(view.f).filter(function (k) { return view.f[k]; }).length;
     var sortOpts = [['author', 'за автором'], ['newest', 'нові спершу'], ['title', 'за назвою'], ['priceDesc', 'найдорожчі'], ['pagesAsc', 'найтонші'], ['pagesDesc', 'найтовщі']];
     if (D.cols.rating) sortOpts.push(['ratingDesc', 'за оцінкою']);
@@ -1561,7 +1565,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
       var v = view.f[k], lab = k === 'place' ? '📍 ' + v : k === 'avail' && v === 'позичена' ? 'позичені' : k === 'status' || k === 'genre' || k === 'size' ? v : names[k] + ': ' + v;
       return '<button class="bfpill" data-fc="' + esc(k + '|' + v) + '" aria-label="Прибрати фільтр">' + esc(lab) + ' <span aria-hidden="true">✕</span></button>';
     }).join('') + (active ? '<button class="lnk" data-action="clear">Скинути</button>' : '') + '<span class="grow"></span><span class="muted small">' + list.length + ' ' + bookWord(list.length) + (pages ? ' · ' + pages.toLocaleString('uk-UA') + ' сторінок' : '') +
-      (gone ? ' · <a class="link" data-action="gone-toggle">ще ' + gone + ' продані й подаровані</a>' : view.showGone ? ' · <a class="link" data-action="gone-toggle">сховати продані</a>' : '') + '</span></div>';
+      (gone ? ' · <a class="link" data-action="gone-toggle">ще ' + gone + ' продані й подаровані</a>' : view.showGone ? ' · <a class="link" data-action="gone-toggle">сховати продані</a>' : '') + '</span>' + (list.length && !selMode ? '<button class="lnk" data-action="sel-on">Вибрати</button>' : '') + '</div>';
     if (view.bfOpen) {
       var seg = function (items) { return '<div class="bfsw">' + items.map(function (it) { return '<button data-fset="' + esc(it[0]) + '" class="' + (it[2] ? 'on' : '') + '">' + esc(it[1]) + '</button>'; }).join('') + '</div>'; };
       var st = view.f.status || '', pl = view.f.avail === 'позичена' ? 'позичені' : view.f.place || '';
@@ -1574,6 +1578,12 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
         }).join('') + '</div><div class="bfbot"><span class="grow"></span>' + (active ? '<button class="lnk" data-action="clear">Скинути все</button>' : '') + '<button class="btn p" data-action="bf-toggle">Показати ' + list.length + '</button></div></div>';
     }
     var shown = list.slice(0, view.limit);
+    // 05.12: «Вибрати» — масові дії для результату пошуку чи фільтра (полиця, місце, статус, план) зі «Скасувати»
+    if (selMode) {
+      h += selBarHtml(list.length) + selListHtml(shown);
+      if (list.length > view.limit) h += '<button class="more" data-action="more">Показати ще (' + (list.length - view.limit) + ')</button>';
+      return h;
+    }
     h += view.bookMode === 'covers' ? '<div class="covers">' + shown.map(coverItem).join('') + '</div>' : '<div class="list grid">' + shown.map(bookItem).join('') + '</div>';
     if (list.length > view.limit) h += '<button class="more" data-action="more">Показати ще (' + (list.length - view.limit) + ')</button>';
     return h;
@@ -5640,7 +5650,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     var t = ev.target;
     if (Date.now() - suppressClick < 650) { ev.preventDefault(); ev.stopPropagation(); return; }
     var tab = t.closest('[data-tab]');
-    if (tab) { closeModalRaw(); view.tab = tab.getAttribute('data-tab'); histTab(view.tab); try { localStorage.setItem('lb.tab', view.tab); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); return; }
+    if (tab) { closeModalRaw(); selReset(); view.tab = tab.getAttribute('data-tab'); histTab(view.tab); try { localStorage.setItem('lb.tab', view.tab); } catch (e) {} view.limit = 60; render(); window.scrollTo(0, 0); return; }
     if (t.matches('input[type=checkbox][data-sel]')) { ev.stopPropagation(); selUpdate(); return; }
     var star = t.closest('[data-star]');
     if (star) {
@@ -5864,7 +5874,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
     if (a === 'got-open') gotPicker();
     if (a === 'ask-open') askOpen();
     if (a === 'move-open') moveOpen();
-    if (a === 'sel-on') { SEL.on = true; SEL.rows = {}; SEL.pick = ''; return selRerender(); }
+    if (a === 'sel-on') { if (!modalStack) SEL.ctx = 'books'; SEL.on = true; SEL.rows = {}; SEL.pick = ''; return selRerender(); }
     if (a === 'sel-off') { selReset(); return selRerender(); }
     if (a === 'sel-toggle') { var sr = act.getAttribute('data-row'); if (SEL.rows[sr]) delete SEL.rows[sr]; else SEL.rows[sr] = 1; return selRerender(); }
     if (a === 'sel-group') { var gr = act.getAttribute('data-rows').split(','), gall = gr.every(function (r) { return SEL.rows[r]; }); gr.forEach(function (r) { if (gall) delete SEL.rows[r]; else SEL.rows[r] = 1; }); return selRerender(); }
