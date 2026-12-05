@@ -740,6 +740,14 @@ h1,h2,h3,h4{letter-spacing:0}
 .bmrate .stars button{font-size:26px;min-width:40px;min-height:44px}
 
 .prow.solo{display:block}
+
+/* знайомство з оновленням */
+#tour{position:fixed;inset:0;z-index:200}
+#tour .thole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,14,20,.6);outline:3px solid var(--accent-soft);transition:all .2s;pointer-events:none}
+#tour .thole.none{left:50%;top:50%;width:0;height:0;outline:0}
+#tour .tcard{position:fixed;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px 12px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+#tour .tcard b{display:block;font:600 18px var(--head);margin:2px 0 6px}#tour .tcard p{margin:0 0 12px;font-size:15px;line-height:1.45}
+#tour .tstep{font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1070,6 +1078,7 @@ h1,h2,h3,h4{letter-spacing:0}
       if (queueGet().length) setTimeout(queueFlush, 400);
       var had = !!D;
       D = data; D.cols = D.cols || {}; S = derive(D);
+      if (!window.LB_TOUR_TRIED) { window.LB_TOUR_TRIED = true; setTimeout(tourAuto, 1500); }
       document.getElementById('sync').textContent = '';
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) { try { localStorage.removeItem(CACHE_KEY); } catch (e2) {} }
       if (had && shown) refresh(); else render();
@@ -4821,6 +4830,72 @@ h1,h2,h3,h4{letter-spacing:0}
     setTimeout(function () { var e = document.getElementById('plus-text'); if (e && WIDE) e.focus(); }, 50);
   }
 
+  /* ---------- знайомство з оновленням (05.12.2026): підсвічує справжні кнопки по черзі ---------- */
+  var TOUR_V = '2026-12-05', TOUR = null;
+  function tourBook() { return S.inLib.filter(function (b) { return atHome(b) && low(b.status) === 'не читала'; })[0] || S.inLib[0]; }
+  function tourSteps() {
+    var tb = null;
+    var openBook = function () { tb = tourBook(); if (tb && !document.querySelector('#modal .bacts')) showBook(tb.row); };
+    var noModal = function () { if (modalStack) closeModal(); };
+    return [
+      { t: 'Привіт! Це оновлений Nookly', b: 'Пройдімося разом по всьому новому: це хвилини дві. Тисни «Далі» або «Назад», а «Пропустити» закриє знайомство. Повернутися до нього можна в «Я».' },
+      { go: function () { noModal(); goTab('home'); }, sel: '#tabs', t: 'Нове меню', b: 'Тепер п\'ять кнопок: Головна, Покупки (бажанки й те, що в дорозі), «＋», Читання (план і «що читати») та Бібліотека (книги, полиці, серії).' },
+      { sel: WIDE ? '#tabs .tab:last-child' : '#meav', t: '«Я» — тут', b: WIDE ? '«Я» тепер окремим пунктом у меню: профіль, позичені й продані, налаштування.' : 'Кружечок з твоїм фото відкриває «Я»: профіль, позичені й продані, налаштування.' },
+      { go: function () { goTab('home'); }, sel: '.mline', t: 'Один рядок замість плашок', b: 'Скільки витрачено цього місяця і скільки прочитано з мети. Натисни на будь-яку частину — відкриється список.' },
+      { sel: '.hbox', t: 'Посилки разом', b: 'Усе, що можна забрати, що вийшло, але ще не відправили, і що в дорозі — в одному блоці, найтерміновіше вгорі. У «Позичених» нижче є кнопка «Повернули».' },
+      { go: function () { goTab('books'); }, sel: '[data-action="sel-on"]', t: 'Вибрати кілька книг', b: 'У «Книгах» знайди, наприклад, автора, натисни «Вибрати» → «усі» → «На полицю…». За 8 секунд можна натиснути «Скасувати».' },
+      { go: function () { goTab('shelves'); }, sel: '.shtile', t: 'Полиці відкриваються', b: 'Натисни на полицю — побачиш її книги списком за авторами, теж із «Вибрати». «Без полиці» тепер теж відкривається.' },
+      { go: openBook, sel: '#modal .shpill', t: 'Полиця прямо з картки', b: 'У картці книги натисни на полицю вгорі — і вибери іншу. Скасувати теж можна.' },
+      { go: openBook, sel: '#modal .bstat', t: 'Статус', b: 'Чотири кнопки, на телефоні два ряди по дві — більше не злипаються.' },
+      { go: openBook, sel: '#modal .bacts', t: 'Одна головна кнопка', b: 'Залежить від статусу: «Почати читати», «Закладка», зірки для прочитаної. Усе інше (редагувати, позичити, фото, план) — у «⋯».' },
+      { go: function () { noModal(); goTab('plan'); }, sel: '.plq.read', t: 'Правильні цифри', b: 'Прочитане рахується однаково всюди, з метою на рік. Перечитала книгу — це окреме прочитання. Закинуті не рахуються.' },
+      { go: function () { goTab('me'); }, sel: '[data-action="me-set"][data-v="set"]', t: 'Налаштування в одному місці', b: 'Мета, серія читання, місця, кольори й сповіщення — тут. Відзнак і теплокарти більше немає, як ти просила.' },
+      { go: function () { goTab('home'); }, t: 'І ще дві дрібниці', b: '«Назад» на телефоні тепер закриває картку, а не додаток. А закладки й «Читала» без інтернету не губляться: відправлю сама, щойно з\'явиться зв\'язок. Готово!' }
+    ];
+  }
+  function tourStart() { TOUR = { i: 0, steps: tourSteps() }; tourShow(); }
+  function tourEnd() {
+    TOUR = null; try { localStorage.setItem('lb.tour', TOUR_V); } catch (e) {}
+    var o = document.getElementById('tour'); if (o) o.parentNode.removeChild(o);
+  }
+  function tourShow() {
+    if (!TOUR) return;
+    var st = TOUR.steps[TOUR.i];
+    if (st.go) try { st.go(); } catch (e) {}
+    setTimeout(function () {
+      if (!TOUR) return;
+      var el = st.sel ? document.querySelector(st.sel) : null;
+      if (el) el.scrollIntoView({ block: 'center' });
+      setTimeout(function () { tourDraw(st, el); }, 120);
+    }, st.go ? 380 : 60);
+  }
+  function tourDraw(st, el) {
+    var o = document.getElementById('tour');
+    if (!o) { o = document.createElement('div'); o.id = 'tour'; document.body.appendChild(o); }
+    var n = TOUR.steps.length, i = TOUR.i, r = el ? el.getBoundingClientRect() : null, vh = window.innerHeight, vw = window.innerWidth, pad = 6;
+    var hole = r ? '<div class="thole" style="left:' + (r.left - pad) + 'px;top:' + (r.top - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + (r.height + pad * 2) + 'px"></div>' : '<div class="thole none"></div>';
+    var w = Math.min(360, vw - 24), left = r ? Math.max(12, Math.min(vw - w - 12, r.left + r.width / 2 - w / 2)) : (vw - w) / 2;
+    var below = r && r.bottom + 200 < vh, pos = !r ? 'top:' + Math.round(vh / 2 - 110) + 'px' : below ? 'top:' + Math.round(r.bottom + pad + 10) + 'px' : 'bottom:' + Math.round(vh - r.top + pad + 10) + 'px';
+    o.innerHTML = hole + '<div class="tcard" role="dialog" aria-live="polite" style="left:' + left + 'px;width:' + w + 'px;' + pos + '"><div class="tstep">' + (i + 1) + ' з ' + n + '</div><b>' + esc(st.t) + '</b><p>' + esc(st.b) + '</p>' +
+      '<div class="row" style="gap:8px;align-items:center"><button class="lnk mu" data-tour="end">' + (i === n - 1 ? '' : 'Пропустити') + '</button><span class="grow"></span>' + (i ? '<button class="btn" data-tour="back">Назад</button>' : '') + '<button class="btn p" data-tour="next">' + (i === n - 1 ? 'Готово' : 'Далі') + '</button></div></div>';
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest && ev.target.closest('[data-tour]'); if (!t || !TOUR) return;
+    ev.stopPropagation(); ev.preventDefault();
+    var a = t.getAttribute('data-tour');
+    if (a === 'end') return tourEnd();
+    if (a === 'back') { TOUR.i = Math.max(0, TOUR.i - 1); return tourShow(); }
+    if (TOUR.i >= TOUR.steps.length - 1) { if (modalStack) closeModal(); return tourEnd(); }
+    TOUR.i++; tourShow();
+  }, true);
+  window.addEventListener('resize', function () { if (TOUR) tourShow(); });
+  // сама показується один раз після оновлення (лише власниці; друзі можуть відкрити з «Я»)
+  function tourAuto() {
+    try { if (localStorage.getItem('lb.tour') === TOUR_V) return; } catch (e) { return; }
+    if (TOUR || !D || !D.me || D.me.uid !== 1 || modalStack || document.getElementById('modal').innerHTML) return;
+    tourStart();
+  }
+
   /* ---------- «Я» як акаунт ---------- */
   // «Я» (16.11, варіант A + B): картка профілю (фото, ім'я, рік коротко, дні читання за пів року, факти) + групи налаштувань; на комп'ютері у два стовпці
   var MEI = {
@@ -5019,7 +5094,7 @@ h1,h2,h3,h4{letter-spacing:0}
     // 05.12 (аудит): на «Я» — профіль, книги поза полицями, гроші й статистика; усі налаштування — одним пунктом (окрема сторінка «‹ Я»)
     if (view.meSet === 'set') return '<button class="backme" data-action="me-set" data-v="">‹ Я</button><h2>Налаштування</h2><div class="mecols"><div>' + gRead + gPlace + '</div><div>' + gLook + gCon + '</div></div>';
     if (view.meSet === 'more') return '<button class="backme" data-action="me-set" data-v="">‹ Я</button><h2>Друзі й дані</h2><div class="mecols"><div>' + gPeople + '</div><div>' + gData + '</div></div>';
-    var gSet = grp('Налаштування', [row('data-action="me-set" data-v="set"', 'Налаштування', '', 'paint', 'мета, серія читання, місця, вигляд, сповіщення'), row('data-action="me-set" data-v="more"', ME.role === 'owner' ? 'Друзі й дані' : 'Акаунт і дані', '', 'people', 'запросити друзів, імпорт з Goodreads, журнал змін, копія')]);
+    var gSet = grp('Налаштування', [row('data-action="tour"', 'Що нового', '', 'app', 'коротке знайомство з оновленням'), row('data-action="me-set" data-v="set"', 'Налаштування', '', 'paint', 'мета, серія читання, місця, вигляд, сповіщення'), row('data-action="me-set" data-v="more"', ME.role === 'owner' ? 'Друзі й дані' : 'Акаунт і дані', '', 'people', 'запросити друзів, імпорт з Goodreads, журнал змін, копія')]);
     return '<div class="mewrap">' + profileCard() + '<div class="mecols"><div>' + gOff + gMore + '</div><div>' + gSet + '</div></div></div>';
   };
   function meNameDialog() {
@@ -5804,6 +5879,7 @@ h1,h2,h3,h4{letter-spacing:0}
     if (a === 'close-force') { closeModal(); return; }
     if (a === 'close-stay') { var ca = document.querySelector('#modal .closeask'); if (ca) ca.remove(); return; }
     if (a === 'plus-shot') { closeModal(); openOrder('wish'); document.getElementById('orderfile').click(); return; }
+    if (a === 'tour') return tourStart();
     if (a === 'me-set') { view.meSet = act.getAttribute('data-v') || ''; render(); window.scrollTo(0, 0); return; }
     if (a === 'wish-soon') { view.wishFx = '_soon'; view.wishFxOpen = true; return goTab('wish'); }
     if (a === 'me-name') return meNameDialog();

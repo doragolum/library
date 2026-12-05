@@ -198,6 +198,26 @@ test('offline: закладка без інтернету чекає в черз
   assert.strictEqual(saves(calls).length, before + 1);
   assert.strictEqual(await page.evaluate(() => localStorage.getItem('lb.queue')), null);
 });
+test('tour: знайомство само відкривається раз і проходить усі кроки з підсвіткою', async ({ browser, srv }) => {
+  for (const width of [375, 1280]) {
+    const o = await open(browser, srv, make(), { width, tour: true });
+    await o.page.waitForSelector('#tour .tcard', { timeout: 5000 });
+    let n = 0, missed = [];
+    for (;;) {
+      n++;
+      const step = await txt(o.page, '#tour .tstep');
+      const [i, total] = step.split(' з ').map(Number);
+      if (i > 1 && i < total && (await o.page.$('#tour .thole.none'))) missed.push(i + ': ' + await txt(o.page, '#tour .tcard b'));
+      await o.page.click('#tour [data-tour="next"]'); await o.page.waitForTimeout(650);
+      if (i === total || n > 20) break;
+    }
+    assert.ok(!(await o.page.$('#tour')), 'закрилось');
+    assert.deepStrictEqual(missed, [], width + ': без підсвітки ' + missed.join('; '));
+    assert.strictEqual(await o.page.evaluate(() => localStorage.getItem('lb.tour')), '2026-12-05');
+    assert.deepStrictEqual(o.errors, []);
+    await o.ctx.close();
+  }
+});
 test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
   await tab(page, 'shelves');
   const mv = await page.$('[data-action="move-open"]');
