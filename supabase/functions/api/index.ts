@@ -392,7 +392,7 @@ async function readAll() {
         rating: b.rating == null ? null : Number(b.rating), lentTo: b.lent_to || "", lentOn: b.lent_on, lentDue: b.return_by,
         parcel: b.kyiv_parcel || "", plan: b.plan_month || null, page: b.cur_page, tropes: tags(b.tropes), moods: tags(b.moods),
         orig: b.orig_title || "", src: b.source_url || "",
-        soldOn: b.sold_on || null, soldPrice: b.sold_price == null ? null : Number(b.sold_price), soldSheet: L.sold_sheet ? true : undefined,
+        soldOn: b.sold_on || null, soldPrice: b.sold_price == null ? null : Number(b.sold_price), soldSheet: L.sold_sheet ? true : undefined, rereads: Array.isArray(L.reads) && L.reads.length ? L.reads : undefined,
       });
     } else if (WISH_STAGES.includes(b.stage)) {
       wish.push({
@@ -468,6 +468,13 @@ async function saveOne(options: Row, ch: Row) {
   if (newTtn) {
     upd.np_status = null; upd.np_error = null; upd.np_checked = null;
     if (upd.ttn && ["wish", "ordered"].includes(upd.stage ?? b.stage)) { upd.stage = "ttn"; upd.wish_kind = null; values.status = STAGE_STATUS.ttn; notes.push(`Статус → ${STAGE_STATUS.ttn}`); }
+  }
+  // 05.12: перечитування. Книгу знову дочитали (була «читаю», вже мала дату) — стара дата йде в legacy.reads і рахується окремим прочитанням
+  if (kind === "library" && upd.finished_on && b.finished_on && String(upd.finished_on) !== String(b.finished_on) && b.read_status === "читаю") {
+    const reads = Array.from(new Set([...((b.legacy || {}).reads || []), String(b.finished_on)])).sort();
+    upd.legacy = { ...(b.legacy || {}), reads };
+    values.rereads = reads;
+    notes.push(`Перечитала: попереднє прочитання ${human(String(b.finished_on))} збережено`);
   }
   if (Object.keys(upd).length) chk(await db.from("books").update(upd).eq("id", b.id), "books");
   if (newTtn && upd.ttn) {

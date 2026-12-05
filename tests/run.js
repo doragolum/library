@@ -182,6 +182,22 @@ test('me: без теплокарти й відзнак, налаштуванн�
   await tab(page, 'plan');
   assert.ok(!(await txt(page, '#app')).includes('Полиця грудня'));
 });
+test('offline: закладка без інтернету чекає в черзі й іде, коли зв\'язок є', async ({ page, calls }) => {
+  await page.route('**/functions/v1/**', (r) => r.abort());
+  await tab(page, 'shelves');
+  await page.click('.shtile[data-shjump="Полиця 2"]'); await page.waitForTimeout(150);
+  await page.click('#modal [data-action="sel-on"]'); await page.waitForTimeout(100);
+  await page.click('#modal [data-action="sel-group"] >> nth=0'); await page.waitForTimeout(100);
+  await page.click('#modal [data-action="sel-pick"][data-f="status"]'); await page.waitForTimeout(100);
+  const before = saves(calls).length;
+  await page.click('#modal [data-action="sel-apply"][data-v="читаю"]'); await page.waitForTimeout(400);
+  const q = await page.evaluate(() => JSON.parse(localStorage.getItem('lb.queue') || '[]'));
+  assert.strictEqual(q.length, 1, 'у черзі ' + q.length);
+  await page.unroute('**/functions/v1/**');
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await page.waitForTimeout(600);
+  assert.strictEqual(saves(calls).length, before + 1);
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('lb.queue')), null);
+});
 test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
   await tab(page, 'shelves');
   const mv = await page.$('[data-action="move-open"]');

@@ -10,6 +10,8 @@ function make() {
   const books = [];
   // 2026: 6 прочитаних (по одній у січні–червні), грудень: 2 прочитані
   for (let m = 1; m <= 6; m++) books.push(book({ title: 'Прочитана ' + m, status: 'прочитано', started: `2026-0${m}-01`, readOn: `2026-0${m}-10`, rating: 4, pages: 300 }));
+  // перечитана (05.12): уперше в березні 2025 і вдруге в березні 2026 (дата в книзі) + ще раз раніше цього року → 2 прочитання в 2026
+  books[0].rereads = ['2025-03-01', '2026-01-05'];
   books.push(book({ title: 'Грудень перша', status: 'прочитано', started: '2026-12-01', readOn: '2026-12-02', rating: 5, pages: 200 }));
   books.push(book({ title: 'Грудень друга', status: 'прочитано', started: '2026-12-02', readOn: '2026-12-04', rating: 3, pages: 250 }));
   // пастка: закинута з датою кінця в грудні — не рахується
@@ -41,5 +43,5 @@ function make() {
   };
 }
 // що має показати додаток (рахуємо тут незалежно від коду сайту)
-const EXPECT = { year: 10, month: 2, monthPages: 450, yearGoal: 60, monthGoal: 5, sold: 1 };
+const EXPECT = { year: 11, month: 2, monthPages: 450, yearGoal: 60, monthGoal: 5, sold: 1 };
 module.exports = { make, EXPECT, TODAY };
