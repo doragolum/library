@@ -137,6 +137,16 @@ test('books: пошук за автором → «Вибрати» → усі �
   await tab(page, 'home'); await tab(page, 'books');
   assert.strictEqual((await page.$$('.selbar')).length, 0);
 });
+test('nav: внизу Головна · Покупки · ＋ · Читання · Бібліотека, «Я» — кружечок угорі', async ({ page }) => {
+  const labels = await page.$$eval('#tabs .tab', (x) => x.map((b) => b.textContent.trim() || b.getAttribute('aria-label')));
+  assert.deepStrictEqual(labels, ['Головна', 'Покупки', '＋', 'Читання', 'Бібліотека']);
+  await page.click('#meav'); await page.waitForTimeout(200);
+  assert.ok(await page.$('#meav.on'));
+  await tab(page, 'kyiv');
+  assert.strictEqual(await txt(page, '.subtabs button.on'), 'Полиці');
+  await tab(page, 'reading');
+  assert.deepStrictEqual(await page.$$eval('.subtabs button', (x) => x.map((b) => b.textContent)), ['План', 'Що читати']);
+});
 test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
   await tab(page, 'shelves');
   const mv = await page.$('[data-action="move-open"]');

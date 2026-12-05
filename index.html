@@ -723,11 +723,16 @@ button.chip,a.chip{min-height:32px;display:inline-flex;align-items:center;paddin
 .bmore summary{min-height:44px;align-items:center}
 h1,h2,h3,h4{letter-spacing:0}
 .top h1{font-size:20px}
+
+/* 05.12 нове меню: «Я» — кружечок з фото чи літерою вгорі праворуч (на комп'ютері «Я» — у бічному меню) */
+.meav{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid transparent;padding:0;overflow:hidden;background:var(--accent-soft);color:var(--accent);font:700 16px var(--ui);cursor:pointer;display:grid;place-items:center}
+.meav img{width:100%;height:100%;object-fit:cover;display:block}.meav.on{border-color:var(--accent)}
+@media (min-width:1000px){.meav{display:none}}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1><svg class="logo" viewBox="19 19 64 65" aria-hidden="true"><rect x="27" y="27" width="10" height="38" rx="2" fill="var(--logo-a)"/><rect x="39.5" y="21" width="10" height="44" rx="2" fill="var(--accent)"/><rect x="52" y="30" width="9" height="35" rx="2" fill="var(--logo-b)"/><rect x="63" y="29" width="9.5" height="37" rx="2" fill="var(--logo-c)" transform="rotate(14 72.5 66)"/><path d="M23 72.5Q50 87 77 72.5" fill="none" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round"/></svg>Nookly</h1><span id="sync" class="muted small"></span><button class="iconbtn srch" data-action="search" title="Пошук" aria-label="Пошук"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="sl">Знайти книгу</span><kbd class="sk">⌘K</kbd></button><button class="addbtn" data-action="plus" aria-label="Додати">＋<span class="lbl"> Додати</span></button></div>
+  <div class="top"><h1><svg class="logo" viewBox="19 19 64 65" aria-hidden="true"><rect x="27" y="27" width="10" height="38" rx="2" fill="var(--logo-a)"/><rect x="39.5" y="21" width="10" height="44" rx="2" fill="var(--accent)"/><rect x="52" y="30" width="9" height="35" rx="2" fill="var(--logo-b)"/><rect x="63" y="29" width="9.5" height="37" rx="2" fill="var(--logo-c)" transform="rotate(14 72.5 66)"/><path d="M23 72.5Q50 87 77 72.5" fill="none" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round"/></svg>Nookly</h1><span id="sync" class="muted small"></span><button class="iconbtn srch" data-action="search" title="Пошук" aria-label="Пошук"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="sl">Знайти книгу</span><kbd class="sk">⌘K</kbd></button><button class="addbtn" data-action="plus" aria-label="Додати">＋<span class="lbl"> Додати</span></button><button class="meav" id="meav" data-tab="me" aria-label="Я: профіль і налаштування"></button></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main id="app"><div class="loading">Завантажую бібліотеку…</div></main>
@@ -763,12 +768,12 @@ h1,h2,h3,h4{letter-spacing:0}
     money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>'
   };
   // комп'ютер (16.11): «Замовлені», «У Києві», «Серії», «Що почитати», «Полиці», «План», «Статистика», «Фінанси» — окремими пунктами бокового меню
-  var SIDE_SOLO = ['delivery', 'kyiv', 'series', 'reading', 'shelves', 'plan', 'stats', 'money'];
   var GROUPS = [
     { id: 'home', t: 'Головна', views: [['home', 'Головна']] },
-    { id: 'wishg', t: 'Бажанки', views: [['wish', 'Бажанки'], ['delivery', 'Замовлені'], ['kyiv', 'Далеко']] },
-    // 16.11: «План» першим — саме він відкривається з нижньої кнопки «Бібліотека»
-    { id: 'lib', t: 'Бібліотека', views: [['plan', 'План'], ['reading', 'Що читати'], ['shelves', 'Полиці'], ['books', 'Книги'], ['series', 'Серії']] },
+    // 05.12 (аудит, нове меню): Головна · Покупки · ＋ · Читання · Бібліотека; «Я» — кружечок угорі. «Далеко» — частина «Полиць» (без своєї вкладки)
+    { id: 'wishg', t: 'Покупки', views: [['wish', 'Бажанки'], ['delivery', 'В дорозі']] },
+    { id: 'read', t: 'Читання', views: [['plan', 'План'], ['reading', 'Що читати']] },
+    { id: 'lib', t: 'Бібліотека', views: [['books', 'Книги'], ['shelves', 'Полиці'], ['series', 'Серії'], ['kyiv', 'Далеко', 1]] },
     // «Я» — меню-акаунт; сторінки відкриваються з нього, вгорі кнопка «‹ Я»
     { id: 'me', t: 'Я', views: [['me', 'Я'], ['money', 'Фінанси'], ['stats', 'Статистика'], ['ach', 'Досягнення']] }
   ];
@@ -1416,27 +1421,25 @@ h1,h2,h3,h4{letter-spacing:0}
   function renderTabs() {
     var cur = groupOf(view.tab);
     lastSub[cur.id] = view.tab;
-    var btns = GROUPS.map(function (g) {
-      return '<button class="tab' + (g === cur ? ' on' : '') + '" data-tab="' + (g.id === 'me' ? 'me' : g.id === 'lib' ? g.views[0][0] : (lastSub[g.id] || g.views[0][0])) + '">' + IC[g.id] + '<span>' + g.t + '</span></button>';
+    // телефон: 4 розділи + «＋» посередині; комп'ютер: ті самі 4 + «Я» (5 пунктів замість 12)
+    var btns = GROUPS.filter(function (g) { return g.id !== 'me' || WIDE; }).map(function (g) {
+      return '<button class="tab' + (g === cur ? ' on' : '') + '" data-tab="' + (g.id === 'me' ? 'me' : (lastSub[g.id] || g.views[0][0])) + '">' + (IC[g.id] || IC.plan) + '<span>' + g.t + '</span></button>';
     });
     btns.splice(2, 0, '<button class="tab fab" data-action="plus" aria-label="Додати"><b>＋</b></button>');
-    if (WIDE) {
-      var solo = SIDE_SOLO.indexOf(view.tab) !== -1;
-      var item = function (tab, gid, t, on) { return '<button class="tab' + (on ? ' on' : '') + '" data-tab="' + tab + '">' + IC[gid] + '<span>' + t + '</span></button>'; };
-      btns = [item('home', 'home', 'Головна', view.tab === 'home'), item('wish', 'wishg', 'Бажанки', view.tab === 'wish'), item('delivery', 'delivery', 'Замовлені', view.tab === 'delivery'), (AWAYP() ? item('kyiv', 'kyiv', cap(pIn(AWAYP())), view.tab === 'kyiv') : ''), item('books', 'lib', 'Бібліотека', cur.id === 'lib' && !solo), item('series', 'series', 'Серії', view.tab === 'series'), '<span class="tabsep"></span>',
-        item('reading', 'reading', 'Що почитати', view.tab === 'reading'), item('shelves', 'shelves', 'Полиці', view.tab === 'shelves'), item('plan', 'plan', 'План', view.tab === 'plan'), '<span class="tabsep"></span>',
-        item('stats', 'stats', 'Статистика', view.tab === 'stats'), item('money', 'money', 'Фінанси', view.tab === 'money'), item('me', 'me', 'Я', cur.id === 'me' && !solo)];
-    }
     document.getElementById('tabs').innerHTML = btns.join('');
+    var av = document.getElementById('meav');
+    if (av) {
+      var P = (D && D.profile) || {}, nm = P.name || (D && D.me && D.me.name) || 'Я';
+      av.className = 'meav' + (cur.id === 'me' ? ' on' : '');
+      av.innerHTML = P.photo ? '<img src="' + esc(P.photo) + '" alt="">' : '<span>' + esc(nm.slice(0, 1).toUpperCase()) + '</span>';
+    }
   }
   function subTabs() {
     var g = groupOf(view.tab);
-    if (WIDE && SIDE_SOLO.indexOf(view.tab) !== -1) return '';
     if (g.id === 'me') return view.tab === 'me' ? '' : '<button class="backme" data-tab="me">‹ Я</button>';
-    if (WIDE && g.id === 'wishg') return '';
-    if (WIDE && g.id === 'lib') return '';
-    if (g.views.length < 2) return '';
-    return '<div class="subtabs">' + g.views.map(function (v) { return '<button class="' + (v[0] === view.tab ? 'on' : '') + '" data-tab="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>';
+    var vs = g.views.filter(function (v) { return !v[2]; });
+    if (vs.length < 2) return '';
+    return '<div class="subtabs">' + vs.map(function (v) { var on = v[0] === view.tab || (v[0] === 'shelves' && view.tab === 'kyiv'); return '<button class="' + (on ? 'on' : '') + '" data-tab="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>';
   }
   function render() { renderTabs(); document.getElementById('app').innerHTML = subTabs() + VIEWS[view.tab](); }
 
