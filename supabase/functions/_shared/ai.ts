@@ -176,6 +176,9 @@ export async function enrichItems(items: Row[], ctx: { books: Row[]; wish: Row[]
     x.isbn = String(x.isbn || "").replace(/\D/g, "");
     x.part = x.part == null ? "" : String(x.part).trim(); x.total = x.total == null ? "" : String(x.total).trim();
     if (x.pub) x.pub = pubCanon(x.pub);
+    // «Власність Коннора. Книга 2 (Лік тіл)» → назва, серія, том
+    { const m = x.title.match(/^(.*?)\s*\(([^()]{2,60})\)\s*$/); if (m && (!x.series || norm(m[2]) === norm(x.series)) && !/^\d/.test(m[2])) { x.title = m[1].trim(); if (!x.series) x.series = m[2].trim(); } }
+    { const m = x.title.match(/^(.*?)[.,]?\s*(?:книга|том|частина)\s*(\d+)\s*$/i); if (m && m[1]) { x.title = m[1].trim(); if (!x.part) x.part = m[2]; } }
     if (/^\d{4}-\d{2}$/.test(x.release)) { x.release += "-01"; x.relMonth = true; } // день не відомий
     if (x.release && !/^\d{4}-\d{2}-\d{2}$/.test(x.release)) x.release = "";
     // 1. MEGOGO — якщо бракує даних
