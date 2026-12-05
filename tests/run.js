@@ -218,6 +218,14 @@ test('tour: знайомство само відкривається раз і �
     await o.ctx.close();
   }
 });
+test('move: одиночні книги не вважаються однією серією', async ({ page }) => {
+  await tab(page, 'shelves');
+  const mv = await page.$('[data-action="move-open"]');
+  if (!mv) return;
+  await mv.click(); await page.waitForTimeout(200);
+  const t = await txt(page, '#modal');
+  assert.ok(!t.includes('Самотня одиночна') && !t.includes('до інших томів серії'), t.slice(0, 300));
+});
 test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
   await tab(page, 'shelves');
   const mv = await page.$('[data-action="move-open"]');

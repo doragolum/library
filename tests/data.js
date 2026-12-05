@@ -29,6 +29,8 @@ function make() {
   // непрочитані на полицях, без полиці, у Києві
   for (let i = 0; i < 20; i++) books.push(book({ title: 'Непрочитана ' + i, author: i < 6 ? 'Дженніфер Тест' : 'Інша Авторка', shelf: i < 3 ? 'Полиця 1' : i < 6 ? 'Полиця 2' : i < 15 ? 'Полиця 2' : '' }));
   books.push(book({ title: 'Київська', place: 'Київ', shelf: '' }));
+  // пастка (05.12): одиночна книга сама на іншій полиці — не «том серії», переставляти не треба
+  books.push(book({ title: 'Самотня одиночна', author: 'Інша Авторка', shelf: 'Полиця 3' }));
   books.push(book({ title: "Пам'ять «О'Коннора» з дуже довгою назвою, що не вміщується в один рядок навіть на широкому екрані", author: 'Террі Тест, Ніл Тест' }));
   const wish = [
     { row: 900, author: 'Авторка Тестова', series: '', title: 'Бажанка', price: 300, status: 'Хочу купити', pub: 'Vivat', isSeries: 'Ні', avail: 'Є у продажу', part: '', total: '', release: null, releaseText: '', where: '', site: '', order: '', ttn: '', np: '', npCheck: '', npErr: '', cover: '', ordered: null, isbn: '', orig: '', src: '', bid: 'W1' },

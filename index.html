@@ -3196,7 +3196,7 @@ h1,h2,h3,h4{letter-spacing:0}
   function suggestShelf(b) {
     // нова книга ще не прочитана — дивимось, де стоять непрочитані (прочитані живуть у закритій шафі)
     var home = D.books.filter(function (x) { return atHome(x) && !isRead(x); });
-    var ser = b.series && home.filter(function (x) { return norm(x.series) === norm(b.series) && x.shelf; });
+    var ser = inSeries(b) && home.filter(function (x) { return inSeries(x) && norm(x.series) === norm(b.series) && x.shelf; });
     if (ser && ser.length) return { shelf: mostCommon(ser, function (x) { return x.shelf; }), why: 'поруч із серією' };
     var au = home.filter(function (x) { return x.author === b.author && x.shelf; });
     if (au.length) return { shelf: mostCommon(au, function (x) { return x.shelf; }), why: 'поруч з автором' };
@@ -5147,6 +5147,7 @@ h1,h2,h3,h4{letter-spacing:0}
       by(function (x) { return x.genre === b.genre && shelfOpen(x.shelf); }) || by(function (x) { return shelfOpen(x.shelf); });
   }
   var moveAllRead = false;
+  function inSeries(b) { var n = norm(b.series || ''); return !!n && n !== '-' && n !== 'нонфік' && b.type !== 'Одиночна'; }
   function movePlan(withRead) {
     var out = [];
     var home = S.inLib.filter(atHome);
@@ -5156,7 +5157,8 @@ h1,h2,h3,h4{letter-spacing:0}
     });
     // непрочитані томи однієї серії на різних полицях
     var bySer = {};
-    home.forEach(function (b) { if (b.series && b.shelf && !isRead(b) && !isClosed(b.shelf)) (bySer[norm(b.series)] = bySer[norm(b.series)] || []).push(b); });
+    // 05.12: лише справжні серії; одиночні книги мають серію «-» і раніше вважались однією великою «серією» (звідси вічне «переставити» для «Тресс…»)
+    home.forEach(function (b) { if (inSeries(b) && b.shelf && !isRead(b) && !isClosed(b.shelf)) (bySer[norm(b.series)] = bySer[norm(b.series)] || []).push(b); });
     Object.keys(bySer).forEach(function (k) {
       var l = bySer[k]; var main = mostCommon(l, function (x) { return x.shelf; });
       if (shelfMark(main) === 'full') return;
