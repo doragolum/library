@@ -147,6 +147,19 @@ test('nav: внизу Головна · Покупки · ＋ · Читання 
   await tab(page, 'reading');
   assert.deepStrictEqual(await page.$$eval('.subtabs button', (x) => x.map((b) => b.textContent)), ['План', 'Що читати']);
 });
+test('home: без плашок і перемикача, один рядок місяця, блок «Посилки»', async ({ page }) => {
+  await tab(page, 'home');
+  assert.strictEqual((await page.$$('#app .plaques, #app .hseg')).length, 0);
+  const ml = await txt(page, '.mline');
+  assert.ok(/витрачено/.test(ml) && /прочитано 2 з 5/.test(ml), ml);
+  assert.ok((await txt(page, '#app')).includes('Посилки'));
+});
+test('plus: без «Чи є в мене?», порожнє «Далі» відкриває ручну форму', async ({ page }) => {
+  await page.click('#tabs [data-action="plus"]'); await page.waitForTimeout(200);
+  assert.ok(!(await txt(page, '#modal')).includes('Чи є в мене'));
+  await page.click('#modal [data-action="plus-go"]'); await page.waitForTimeout(300);
+  assert.ok(await page.$('#oi-title-0'), 'ручна форма');
+});
 test('move: «інша полиця…» не зберігає одразу', async ({ page, calls }) => {
   await tab(page, 'shelves');
   const mv = await page.$('[data-action="move-open"]');
