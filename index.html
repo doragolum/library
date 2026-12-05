@@ -1045,9 +1045,15 @@ h1,h2,h3,h4{letter-spacing:0}
         if (!API_URL) return Promise.reject(new Error('Сторінку ще не підключено до таблиці. Скоро запрацює.'));
         // у новій базі Gemini й пошук в інтернеті живуть в окремій функції ai
         var url = window.LB_AI_URL && /^lbApi(Ai|AiParts|Genre|Tropes|FromLink|SeriesCheck|Official|CoverUpload|News)$/.test(name) ? window.LB_AI_URL : API_URL;
-        return fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        // розпізнавання не висить вічно: за 70 с скасовуємо й пропонуємо інший спосіб
+        var slow = /^lbApi(Ai|AiParts|FromLink)$/.test(name), ctl = slow && window.AbortController ? new AbortController() : null, tmo = ctl ? setTimeout(function () { ctl.abort(); }, 70000) : 0;
+        return fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctl ? ctl.signal : undefined,
           body: JSON.stringify({ fn: name, args: args, initData: initData, key: KEY, session: KEY ? '' : SESSION }) })
-          .catch(function () { var ne = new Error('Немає зв\'язку'); ne.offline = true; throw ne; })
+          .then(function (r) { clearTimeout(tmo); return r; }, function (e) {
+            clearTimeout(tmo);
+            if (ctl && ctl.signal.aborted) throw new Error('Розпізнавання задовго не відповідає.');
+            var ne = new Error('Немає зв\'язку'); ne.offline = true; throw ne;
+          })
           .then(function (r) { return r.json(); })
           .then(function (res) { if (!res || !res.ok) throw new Error(res && res.error ? res.error : 'Не вдалося'); return res.data; });
       }

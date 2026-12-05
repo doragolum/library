@@ -12,28 +12,95 @@ export function geminiModels() {
   return [...new Set([own, "gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"].filter(Boolean))];
 }
 
-/** Повертає розібраний JSON або null, якщо ключа немає. Моделі по черзі, якщо 404/429/500/503. */
-export async function gemini(parts: Row[], prompt: string): Promise<any> {
+/** Повертає розібраний JSON або null, якщо ключа немає. Моделі по черзі, якщо 404/429/500/503 чи модель задовго думає.
+ * Кожна модель має до perMs мс, усі разом — до totalMs (щоб «Читаю текст…» не висіло хвилинами). */
+export async function gemini(parts: Row[], prompt: string, opt: { perMs?: number; totalMs?: number } = {}): Promise<any> {
   const key = (Deno.env.get("GEMINI_API_KEY") || "").trim();
   if (!key) return null;
-  const body = JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, ...parts] }], generationConfig: { temperature: 0, responseMimeType: "application/json" } });
+  const perMs = opt.perMs || 25000, totalMs = opt.totalMs || 45000, t0 = Date.now();
+  const mk = (think: boolean) => JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, ...parts] }],
+    generationConfig: { temperature: 0, responseMimeType: "application/json", ...(think ? {} : { thinkingConfig: { thinkingBudget: 0 } }) } });
   let last = "";
   for (const m of geminiModels()) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body,
-    }).catch(() => null);
-    if (!r) { last = "0 мережа"; continue; }
-    if (r.status === 200) {
-      const j = await r.json();
-      const txt = ((j.candidates || [])[0]?.content?.parts || []).map((p: Row) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, "");
-      try { return JSON.parse(txt); } catch { throw new AiError("Gemini відповів незрозуміло. Спробуйте ще раз."); }
+    const left = totalMs - (Date.now() - t0);
+    if (left < 4000) { last = last || "0 задовго"; break; }
+    // без «роздумів» — у 5–10 разів швидше; якщо модель так не вміє (400), ще раз звичайно
+    for (const think of [false, true]) {
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), Math.min(perMs, left));
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: mk(think), signal: ctl.signal,
+      }).catch((e) => (e?.name === "AbortError" ? "timeout" : null));
+      if (r === "timeout" || !r) { clearTimeout(tm); last = r === "timeout" ? "0 задовго (" + m + ")" : "0 мережа"; console.log("gemini", m, last); break; }
+      let txtBody = "";
+      try { txtBody = await r.text(); } catch { clearTimeout(tm); last = "0 задовго (" + m + ")"; break; }
+      clearTimeout(tm);
+      if (r.status === 200) {
+        let j: Row = {};
+        try { j = JSON.parse(txtBody); } catch { /* */ }
+        const txt = ((j.candidates || [])[0]?.content?.parts || []).filter((p: Row) => !p.thought).map((p: Row) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, "");
+        console.log("gemini ok", m, think ? "think" : "fast", Date.now() - t0, "ms");
+        try { return JSON.parse(txt); } catch { throw new AiError("Gemini відповів незрозуміло. Спробуй ще раз."); }
+      }
+      last = r.status + " " + txtBody.slice(0, 200);
+      console.log("gemini", m, last.slice(0, 120));
+      if (r.status === 400 && !think && /thinking|budget/i.test(txtBody)) continue;
+      break;
     }
-    last = r.status + " " + (await r.text()).slice(0, 200);
-    if (![404, 429, 500, 503].includes(r.status)) break;
+    if (!/^(0|404|429|500|503)/.test(last)) break;
   }
-  if (/^(400|401|403)/.test(last) && /key|ключ|API_KEY|permission/i.test(last)) throw new AiError("Gemini не прийняв ключ. Перевірте секрет GEMINI_API_KEY у Supabase.");
-  if (/^429/.test(last)) throw new AiError("Ліміт Gemini на зараз вичерпано. Спробуйте за хвилину.");
+  if (/^(400|401|403)/.test(last) && /key|ключ|API_KEY|permission/i.test(last)) throw new AiError("Gemini не прийняв ключ. Перевір секрет GEMINI_API_KEY у Supabase.");
+  if (/^429/.test(last)) throw new AiError("Ліміт Gemini на зараз вичерпано. Спробуй за хвилину.");
+  if (/^0 задовго/.test(last)) throw new AiError("Gemini зараз дуже довго відповідає.");
   throw new AiError("Gemini недоступний (" + last.slice(0, 60) + ").");
+}
+
+/**
+ * Без Gemini: сторінка книгарні, скопійована текстом (або таблиця характеристик зі сторінки за посиланням).
+ * Рядки «Автор⇥Джолі Вайнс», «Автор: …» чи підпис і значення окремими рядками. Повертає одну картку або null.
+ */
+const LABELS: [string, RegExp][] = [
+  ["author", /^(автор|автори|автор\(и\))$/], ["pub", /^(видавництво|видавець)$/], ["isbn", /^isbn$/], ["series", /^(серія|серія книг|цикл|серія книжок)$/],
+  ["pages", /^(кількість сторінок|сторінок)$/], ["year", /^рік видання$/], ["orig", /^(оригінальна назва|назва оригіналу)$/], ["lang", /^мова$/],
+  ["part", /^(номер у серії|том|книга в серії)$/], ["title", /^назва$/],
+];
+export function labelBook(text: string, title0 = ""): Row | null {
+  const lines = String(text || "").split(/\n/).map((l) => l.replace(/\u00a0/g, " ").trim()).filter(Boolean);
+  const f: Row = {};
+  const known = (l: string) => { const k = l.toLowerCase().replace(/[:：]\s*$/, "").trim(); return LABELS.find(([, re]) => re.test(k)); };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    let m = l.match(/^([^\t:]{2,30})(?:\t+|:\s*)(.+)$/);
+    let lab = m ? known(m[1]) : null, val = m ? m[2].trim() : "";
+    if (!lab) { lab = known(l); val = lab && lines[i + 1] && !known(lines[i + 1]) ? lines[i + 1] : ""; if (lab && val) i++; }
+    if (lab && val && !f[lab[0]]) f[lab[0]] = val;
+  }
+  const all = lines.join("\n");
+  // назва: явна, або перший рядок, що повторюється / не схожий на службовий
+  let title = String(title0 || f.title || "").trim();
+  if (!title) {
+    const cnt: Record<string, number> = {};
+    for (const l of lines.slice(0, 15)) if (/[\p{L}]{3}/u.test(l) && !known(l) && !known((l.match(/^([^\t:]{2,30})(?:\t|:)/) || [])[1] || "") && !/грн|код:|isbn|%|наявн|очікуєт|замов/i.test(l) && l.length < 160) cnt[l] = (cnt[l] || 0) + 1;
+    const c = Object.entries(cnt).sort((a, b) => b[1] - a[1] || 0);
+    title = c.length ? (c[0][1] > 1 ? c[0][0] : Object.keys(cnt)[0]) : "";
+  }
+  if (!title || (!f.author && !f.isbn)) return null;
+  const x: Row = { title, author: f.author || "", pub: f.pub ? pubCanon(f.pub) : "", isbn: String(f.isbn || "").replace(/[^0-9Xx]/g, ""), series: f.series || "", part: "", orig: f.orig || "" };
+  // «Одержимість Аррана. Книга 1 (Лік тіл)» → назва, том, серія
+  let m = x.title.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  if (m && (!x.series || norm(m[2]) === norm(x.series))) { x.title = m[1]; if (!x.series) x.series = m[2]; }
+  m = x.title.match(/^(.*?)[.,]?\s*(?:книга|том|частина)\s*(\d+)\s*$/i);
+  if (m) { x.title = m[1].trim(); x.part = m[2]; }
+  if (f.part && /^\d+$/.test(f.part)) x.part = f.part;
+  if (x.series && !x.part) { const pm = String(title0 || lines[0] || "").match(/(?:книга|том|частина)\s*(\d+)/i); if (pm) x.part = pm[1]; }
+  const pages = String(f.pages || "").match(/\d+/); if (pages) x.pages = Number(pages[0]);
+  // ціна: перша «714 грн» (кінцева, зі знижкою), не «від 0»
+  const pr = all.match(/(?:^|\n)\s*(\d[\d\s]{0,6})\s*(?:грн|₴)/i); if (pr) x.price = Number(pr[1].replace(/\s/g, ""));
+  const rel = all.match(/(?:очікується|вихід|дата виходу|вийде|надходження)[^\d\n]{0,15}(\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4}|\d{1,2}[.\/]\d{4})/i);
+  if (rel) x.release = parseRelease(rel[1]);
+  if (/передзамов|очікується/i.test(all) && (!x.release || x.release > todayKyiv())) x.avail = "Передзамовлення";
+  else if (/^в наявності$|^є в наявності$/im.test(all)) x.avail = "Є у продажу";
+  x.from = "текст сторінки";
+  return x;
 }
 
 export const AI_PROMPT = () =>
@@ -103,7 +170,8 @@ export async function enrichItems(items: Row[], ctx: { books: Row[]; wish: Row[]
     // 1. MEGOGO — якщо бракує даних
     if (x.title && !/MEGOGO/.test(x.from || "") && (!x.author || !x.isbn || !x.release || (x.series && !x.part) || !x.series) && items.length <= 6 && Date.now() - t0 < budgetMs) {
       try {
-        const y = await fromMegogo(x.isbn, x.title, x.author, x.pub);
+        const left = budgetMs - (Date.now() - t0);
+        const y: Row | null = await Promise.race([fromMegogo(x.isbn, x.title, x.author, x.pub), new Promise<null>((r) => setTimeout(() => r(null), left))]);
         if (y && !y.pubMismatch && (!x.author || authorOk(x.author, y.author))) {
           const fill: Row = mgItem(y);
           for (const k of ["author", "series", "part", "isbn", "pub", "release", "avail", "orig", "cover"]) if (!x[k] && fill[k]) x[k] = String(fill[k]);
@@ -153,13 +221,22 @@ export async function enrichItems(items: Row[], ctx: { books: Row[]; wish: Row[]
 }
 
 /** Gemini → картки. {nokey:true}, якщо ключа немає. */
-export async function aiBooks(parts: Row[], ctx: { books: Row[]; wish: Row[] }) {
-  const res = await gemini(parts, AI_PROMPT());
+export async function aiBooks(parts: Row[], ctx0: { books: Row[]; wish: Row[] } | Promise<{ books: Row[]; wish: Row[] }>, text = "") {
+  // бібліотеку з бази тягнемо паралельно з Gemini; якщо база не віддала — без перевірки дублів
+  const ctxP = Promise.resolve(ctx0).catch(() => ({ books: [] as Row[], wish: [] as Row[] }));
+  // скопійована сторінка книгарні: розбираємо самі, за секунду, без Gemini
+  const quick = text && !parts.some((p) => p.inline_data) ? labelBook(text) : null;
+  if (quick && quick.author) { const items = [quick]; try { await enrichItems(items, await ctxP, 10000); } catch { /* */ } return { items }; }
+  let res: any;
+  try { res = await gemini(parts, AI_PROMPT()); } catch (e) {
+    if (quick) { const items = [quick]; try { await enrichItems(items, await ctxP, 10000); } catch { /* */ } return { items }; }
+    throw e;
+  }
   if (!res) return { nokey: true, items: [] as Row[] };
   let items = res.items || res || [];
   if (!Array.isArray(items)) items = [];
   items = items.filter((x: Row) => x && x.title).slice(0, 30);
-  try { await enrichItems(items, ctx, 20000); } catch { /* */ }
+  try { await enrichItems(items, await ctxP, 12000); } catch { /* */ }
   return { items };
 }
 
@@ -206,14 +283,20 @@ export async function bookFromUrl(url: string): Promise<Row[]> {
   const meta = (p: string) => { const x = html.match(new RegExp('<meta[^>]+(?:property|name)="' + p + '"[^>]+content="([^"]*)"', "i")) || html.match(new RegExp('<meta[^>]+content="([^"]*)"[^>]+(?:property|name)="' + p + '"', "i")); return x ? htmlText(x[1]) : ""; };
   const ogt = meta("og:title") || htmlText((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || "");
   const body = htmlText(html.replace(/<(script|style|noscript|svg|header|footer|nav)[\s\S]*?<\/\1>/gi, " ")).replace(/\s+/g, " ");
+  // таблиця характеристик сторінки («Автор | Джолі Вайнс») — без Gemini
+  const tab = htmlText(html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<\/(td|th|dt)>/gi, " ¦ </$1>").replace(/<\/(tr|dd|li|p|div|h\d)>/gi, "\n</$1>"))
+    .split("\n").map((l) => l.replace(/(\s*¦\s*)+/g, "\t").replace(/^\t+|\t+$/g, "")).join("\n");
+  const quick = labelBook(tab, ld.title || (ogt ? ogt.split(/\s+[|–—]\s+/)[0] : ""));
   let out: Row | null = null;
-  try {
+  if (quick && quick.author && (quick.isbn || ld.isbn)) out = quick;
+  else try {
     const ai = await gemini([{ text: "Сторінка книги з сайту " + url.split("/")[2] + ".\nЗаголовок: " + ogt + "\nОпис: " + meta("og:description") +
       (ld.title ? "\nДані сторінки: " + JSON.stringify(ld) : "") + "\nТекст сторінки:\n" + body.slice(0, 7000) }],
-      AI_PROMPT() + " Це ОДНА книга — поверни лише її (головну книгу сторінки, не рекомендації).");
+      AI_PROMPT() + " Це ОДНА книга — поверни лише її (головну книгу сторінки, не рекомендації).", { perMs: 20000, totalMs: 35000 });
     const it = ai && (ai.items || ai);
     if (Array.isArray(it) && it[0]?.title) out = it[0];
   } catch { /* */ }
+  if (!out && quick) out = quick;
   if (!out && !ld.title) {
     if (!ogt) return [];
     out = { title: ogt.split(/\s+[|–—-]\s+/)[0] };
