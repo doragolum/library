@@ -56,7 +56,7 @@ async function apiAi(req: Row) {
   for (const b64 of (req.images || []).slice(0, 4)) parts.push({ inline_data: { mime_type: "image/jpeg", data: String(b64) } });
   if (req.text) parts.push({ text: "Текст від користувачки:\n" + String(req.text).slice(0, 6000) });
   if (!parts.length) fail("Немає скриншота чи тексту.");
-  return aiCall(async () => aiBooks(parts, await aiCtx()));
+  return aiCall(async () => aiBooks(parts, aiCtx(), String(req.text || "")));
 }
 async function bookDesc(req: Row) {
   let d = s(req.description);
@@ -97,7 +97,7 @@ async function apiTropes(req: Row) {
   return { tropes: out.slice(0, 6), described: !!desc };
 }
 async function apiFromLink(req: Row) {
-  return aiCall(async () => { const items = await bookFromUrl(s(req?.url)); await enrichItems(items, await aiCtx(), 20000); return { items }; });
+  return aiCall(async () => { const cP = aiCtx().catch(() => ({ books: [], wish: [] })); const items = await bookFromUrl(s(req?.url)); const c = await cP; await enrichItems(items, c, 12000); return { items }; });
 }
 async function apiSeriesCheck(req: Row) {
   const started = Date.now(), out: Row[] = [];
@@ -217,7 +217,7 @@ async function apiNews(req: Row) {
 
 const API: Record<string, (req: Row) => Promise<unknown>> = {
   lbApiAi: apiAi,
-  lbApiAiParts: async (req: Row) => aiCall(async () => aiBooks(((req && req.parts) || []).slice(0, 4), await aiCtx())),
+  lbApiAiParts: async (req: Row) => aiCall(async () => aiBooks(((req && req.parts) || []).slice(0, 4), aiCtx())),
   lbApiGenre: apiGenre,
   lbApiTropes: apiTropes,
   lbApiFromLink: apiFromLink,
