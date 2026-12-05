@@ -379,8 +379,8 @@ async function readAll() {
     const sr = b.series_id ? ser.get(b.series_id) : null;
     const L = b.legacy || {};
     if (L.sold_sheet) {
-      sold.push({ author: b.author, series: sr?.name || "", title: b.title, num: b.series_num ?? "", status: b.read_status, price: b.sold_price, date: b.sold_on });
-      continue;
+      // 05.12: книги з листа «Продані» ще й у загальному списку (soldSheet), щоб прочитані рахувались і відкривались картки; старий список лишається для сумісності
+      sold.push({ row: b.id, author: b.author, series: sr?.name || "", title: b.title, num: b.series_num ?? "", status: b.read_status, price: b.sold_price, date: b.sold_on });
     }
     if (LIB_STAGES.includes(b.stage)) {
       books.push({
@@ -392,6 +392,7 @@ async function readAll() {
         rating: b.rating == null ? null : Number(b.rating), lentTo: b.lent_to || "", lentOn: b.lent_on, lentDue: b.return_by,
         parcel: b.kyiv_parcel || "", plan: b.plan_month || null, page: b.cur_page, tropes: tags(b.tropes), moods: tags(b.moods),
         orig: b.orig_title || "", src: b.source_url || "",
+        soldOn: b.sold_on || null, soldPrice: b.sold_price == null ? null : Number(b.sold_price), soldSheet: L.sold_sheet ? true : undefined,
       });
     } else if (WISH_STAGES.includes(b.stage)) {
       wish.push({
