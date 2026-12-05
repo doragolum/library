@@ -1447,7 +1447,7 @@ h1,h2,h3,h4{letter-spacing:0}
       if (!x || n == null) return;
       if (n % 1 === 0) x.owned[n] = b; else x.extraOwned++;
     });
-    d.wish.forEach(function (w) { var x = map[norm(w.series)]; var n = partNum(w.part); if (x && n != null) x.wish[n] = w; });
+    d.wish.forEach(function (w) { var x = map[norm(w.series)]; var n = partNum(w.part); if (x && n != null) x.wish[n] = w; var t = parseInt(w.total, 10); if (x && t > (x.total || 0) && t < 100) x.total = t; });
     s.series = Object.keys(map).map(function (k) {
       var x = map[k];
       var mains = Object.keys(x.cat).map(Number).filter(function (n) { return n % 1 === 0; });
@@ -3689,6 +3689,8 @@ h1,h2,h3,h4{letter-spacing:0}
   function volumes(si) {
     var nums = {};
     var total = (si.x && si.x.expected) || (si.ref && si.ref.total) || 0;
+    // «Всього томів», вписане в бажанці чи книзі, теж рахується (06.12: «Лік тіл» з 3 томів показував 2)
+    si.books.concat(si.wish).forEach(function (b) { var t = parseInt(b.total, 10); if (t > total && t < 100) total = t; });
     for (var i = 1; i <= total; i++) nums[i] = 1;
     si.books.forEach(function (b) { var n = partNum(b.num); if (n != null) nums[n] = 1; });
     si.wish.forEach(function (w) { var n = partNum(w.part); if (n != null) nums[n] = 1; });
