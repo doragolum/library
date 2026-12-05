@@ -943,10 +943,19 @@ h1,h2,h3,h4{letter-spacing:0}
   function isRead(b) { return low(b.status) === 'прочитано'; }
   // 05.12: одне правило «прочитано за період» для всіх екранів: статус «прочитано» + дата кінця; закинуті не рахуються, продані й подаровані рахуються
   function readDone(b) { return isRead(b) && !!b.readOn; }
-  function readsIn(p) { return D.books.filter(function (b) { return readDone(b) && String(b.readOn).slice(0, p.length) === p; }); }
+  // 05.12: перечитування — окремі прочитання. Попередні дати лежать у b.rereads; кожне прочитання в періоді рахується окремо
+  function readEvents(test) {
+    var out = [];
+    D.books.forEach(function (b) {
+      if (readDone(b) && test(String(b.readOn))) out.push(b);
+      (b.rereads || []).forEach(function (d) { if (d && d !== b.readOn && test(String(d))) { var x = Object.create(b); x.readOn = d; x._reread = true; out.push(x); } });
+    });
+    return out;
+  }
+  function readsIn(p) { return readEvents(function (d) { return d.slice(0, p.length) === p; }); }
   // мета на рік (05.12): «за 2026: 50 з 60»
   function yearGoalLine(ym) { var y = String(ym || D.today).slice(0, 4), n = readsIn(y).length, g = D.goals && D.goals.year; return '<small class="ygoal">за ' + y + ': ' + n + (g ? ' з ' + g : ' ' + bookWord(n)) + '</small>'; }
-  function readsBetween(from, to) { return D.books.filter(function (b) { return readDone(b) && b.readOn >= from && b.readOn <= to; }); }
+  function readsBetween(from, to) { return readEvents(function (d) { return d >= from && d <= to; }); }
   function lk(kind, arg, text) { return arg ? '<a class="link" data-go="' + esc(kind + '|' + arg) + '">' + esc(text == null ? arg : text) + '</a>' : esc(text || ''); }
   function numTxt(n) { return String(n).replace('.', ','); }
   function initials(name) { return String(name || '?').split(/\s+/).filter(function (w) { return /^[A-Za-zА-ЯҐЄІЇа-яґєії]/.test(w); }).map(function (w) { return w[0]; }).join('').slice(-2).toUpperCase() || '?'; }
@@ -1030,7 +1039,7 @@ h1,h2,h3,h4{letter-spacing:0}
         var url = window.LB_AI_URL && /^lbApi(Ai|AiParts|Genre|Tropes|FromLink|SeriesCheck|Official|CoverUpload|News)$/.test(name) ? window.LB_AI_URL : API_URL;
         return fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ fn: name, args: args, initData: initData, key: KEY, session: KEY ? '' : SESSION }) })
-          .catch(function () { throw new Error('Немає зв\'язку'); })
+          .catch(function () { var ne = new Error('Немає зв\'язку'); ne.offline = true; throw ne; })
           .then(function (r) { return r.json(); })
           .then(function (res) { if (!res || !res.ok) throw new Error(res && res.error ? res.error : 'Не вдалося'); return res.data; });
       }
@@ -1058,6 +1067,7 @@ h1,h2,h3,h4{letter-spacing:0}
     }
     return api('lbApiData').then(function (data) {
       LAST_LOAD = Date.now();
+      if (queueGet().length) setTimeout(queueFlush, 400);
       var had = !!D;
       D = data; D.cols = D.cols || {}; S = derive(D);
       document.getElementById('sync').textContent = '';
@@ -1318,8 +1328,33 @@ h1,h2,h3,h4{letter-spacing:0}
       toast('Збережено ✓');
       refresh();
       return res;
-    }).catch(function (err) { toast(err.message, true); refresh(); throw err; });
+    }).catch(function (err) {
+      // 05.12: без інтернету закладки, статуси й інші зміни книг не губляться: чекають у черзі на пристрої й ідуть, щойно з'явиться зв'язок
+      if (err && err.offline && list.every(function (x) { return x.kind === 'library' && x.item.row; })) {
+        queuePush('lbApiSave', [payload]);
+        list.forEach(function (x) { Object.keys(x.set).forEach(function (f) { x.item[f] = x.set[f]; }); });
+        S = derive(D); toast('Немає інтернету. Зміну збережено на телефоні, відправлю сама'); refresh();
+        return list.map(function (x) { return { row: x.item.row, values: x.set, queued: true }; });
+      }
+      toast(err.message, true); refresh(); throw err;
+    });
   }
+  var QKEY = 'lb.queue', QBUSY = false;
+  function queueGet() { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; } }
+  function queueSet(q) { try { if (q.length) localStorage.setItem(QKEY, JSON.stringify(q)); else localStorage.removeItem(QKEY); } catch (e) {} }
+  function queuePush(fn, args) { var q = queueGet(); q.push({ fn: fn, args: args, at: Date.now() }); queueSet(q); }
+  // по одному, у тому ж порядку; помилка зв'язку — спробуємо пізніше, інша помилка — запис відкидаємо, щоб черга не застрягла
+  function queueFlush() {
+    var q = queueGet(); if (!q.length || QBUSY) return Promise.resolve(0);
+    QBUSY = true; var sent = 0;
+    var step = function () {
+      var q2 = queueGet(); if (!q2.length) return Promise.resolve();
+      var it = q2[0];
+      return api.apply(null, [it.fn].concat(it.args)).then(function () { sent++; queueSet(queueGet().slice(1)); return step(); }, function (e) { if (e && e.offline) return; queueSet(queueGet().slice(1)); return step(); });
+    };
+    return step().then(function () { QBUSY = false; if (sent) { toast('Відправила ' + sent + ' ' + (sent === 1 ? 'зміну' : 'змін') + ', збережених без інтернету'); load(true); } return sent; }, function () { QBUSY = false; return 0; });
+  }
+  window.addEventListener('online', function () { queueFlush(); });
   function refresh() {
     var y = window.scrollY;
     document.getElementById('app').innerHTML = subTabs() + VIEWS[view.tab]();
@@ -1686,6 +1721,7 @@ h1,h2,h3,h4{letter-spacing:0}
       '<div class="grow"><h2 style="margin-top:0">' + esc(b.title) + '</h2><div>' + lk('author', b.author) + '</div>' +
       (isSer ? '<div class="small" style="margin-top:2px">' + lk('series', b.series) + (b.num ? ' · #' + esc(numTxt(b.num)) : '') + '</div>' : '') +
       '<div class="shelf" style="font-size:16px">' + whereHtml(b) + '</div>' + (b.rating ? '<div>' + stars(b.rating) + '</div>' : '') +
+      (b.rereads && b.rereads.length ? '<div class="small" style="margin-top:4px">прочитана ' + (b.rereads.length + (b.readOn ? 1 : 0)) + ' рази: ' + b.rereads.concat(b.readOn ? [b.readOn] : []).map(dmy).join(', ') + '</div>' : '') +
       (b._m.length ? '<div class="chips">' + b._m.map(function (m) { return '<a class="chip" data-go="' + esc('mood|' + m) + '">' + esc(m) + '</a>'; }).join('') + '</div>' : '') +
       '</div></div></div>';
     var si = isSer ? seriesInfo(b.series) : null, vols = si ? volumes(si) : [];
@@ -4308,7 +4344,7 @@ h1,h2,h3,h4{letter-spacing:0}
       }).join('') + '</div><p class="muted small" style="margin:10px 0 0">Коли вимкнено, серії немає ні в боті, ні в додатку.</p>', false, 'mid');
   }
   function streakApi(p, msg) {
-    return api('lbApiStreak', p).then(function (r) { if (r && r.journal) { D.journal = r.journal; delete r.journal; } D.streak = r; DAYS_CACHE = null; MARK_CACHE = null; if (msg) toast(msg); render(); return r; }).catch(function (e) { toast(e.message, true); });
+    return api('lbApiStreak', p).catch(function (e) { if (e && e.offline && p && p.act === 'read') { queuePush('lbApiStreak', [p]); toast('Немає інтернету. «Читала» зарахую, щойно з\'явиться зв\'язок'); return Promise.reject({ quiet: true }); } throw e; }).then(function (r) { if (r && r.journal) { D.journal = r.journal; delete r.journal; } D.streak = r; DAYS_CACHE = null; MARK_CACHE = null; if (msg) toast(msg); render(); return r; }).catch(function (e) { if (e && e.quiet) return; toast(e.message, true); });
   }
 
   /* ---------- журнал читання (16.11, варіанти A + B + C разом) ----------
