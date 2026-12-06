@@ -219,3 +219,6 @@ body{background:var(--glow),var(--bg);background-attachment:fixed}
   .card,.stats>div,.shelf,.drop,#tabs,#side,.sheet{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
   .shelf{background:var(--shelfbg)}
 }
+.prio{display:flex;gap:4px;flex:none}
+.prio button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mut);font:600 14px var(--ui,inherit);cursor:pointer;padding:0}
+.prio button.on{background:var(--accf);border-color:var(--accf);color:var(--on)}

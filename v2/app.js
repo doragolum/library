@@ -437,6 +437,7 @@
       (!isWish(b) ? kvRow('Мені коштувала', ed('books', id, 'cost', b.cost, b.$cost != null ? money(b.$cost) + (b.cost == null && b.order_id ? ' <span class="xs mut">(зі знижкою й доставкою)</span>' : '') : null, 'num')) : '') +
       (isWish(b) ? kvRow('Вихід', ed('books', id, 'release', b.release, b.release ? dShort(b.release) : null, 'date')) + kvRow('У продажу', ed('books', id, 'sale_status', b.sale_status, null, 'sale')) : '') +
       (!isWish(b) ? kvRow('Куплена', ed('books', id, 'bought_on', b.bought_on, b.bought_on ? dShort(b.bought_on) : null, 'date')) : '') +
+      (inKyiv(b) ? kvRow('Пріоритет посилки', prioBtns(b)) : '') +
       kvRow('Магазин', ed('books', id, 'shop', b.shop)) +
       (b.stage === 'sold' ? kvRow('Продала', ed('books', id, 'sold_on', b.sold_on, b.sold_on ? dShort(b.sold_on) : null, 'date') + ' за ' + ed('books', id, 'sold_price', b.sold_price, b.sold_price != null ? money(b.sold_price) : null, 'num')) : '') +
       '</div>';
@@ -551,18 +552,27 @@
   /* ---------- Покупки: замовлення ---------- */
   VIEWS['shop.orders'] = function () {
     var h = '<div class="btns"><button class="btn p" data-a="neworder">Нове замовлення</button><button class="btn" data-a="ksend">Посилка з Києва</button></div>';
+    var v = R.view.orders || {};
+    var shops = {}; D.orders.forEach(function (o) { if (o.books.length) { var k = o.shop || 'Без магазину'; shops[k] = (shops[k] || 0) + 1; } });
+    var okShop = function (o) { return !v.shop || (o.shop || 'Без магазину') === v.shop; };
+    var okSt = function (o) { if (!v.st) return true; var st = Math.min.apply(null, o.books.map(wayStep)); return v.st === 'ord' ? st === 0 : v.st === 'np' ? st === 1 || st === 2 : v.st === 'kyiv' ? st === 3 || st === 4 : st >= 5; };
+    h += '<div class="bar"><select data-a="vsel" data-k="orders.shop" aria-label="Магазин"><option value="">Усі магазини</option>' + Object.keys(shops).sort(function (a, b) { return a.localeCompare(b, 'uk'); }).map(function (k) { return '<option value="' + esc(k) + '"' + (v.shop === k ? ' selected' : '') + '>' + esc(k) + ' · ' + shops[k] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="chips">' + [['', 'Усі'], ['ord', 'Чекаю відправки'], ['np', 'Нова пошта'], ['kyiv', 'Київ'], ['shelf', 'Розкласти']].map(function (c) { return '<button data-a="vset" data-k="orders.st" data-v="' + c[0] + '" class="' + ((v.st || '') === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>';
+    if (v.shop) { var so = D.orders.filter(function (o) { return o.books.length && okShop(o); }); h += '<div class="card sm">' + esc(v.shop) + ': ' + so.length + ' замовл. · ' + books(so.reduce(function (t, o) { return t + o.books.length; }, 0)) + ' · <b>' + money(so.reduce(function (t, o) { return t + orderTotal(o); }, 0)) + '</b></div>'; }
     var active = D.orders.filter(function (o) { return o.books.some(function (b) { return isWay(b) || inKyiv(b) || needsShelf(b); }); });
+    var allActive = active.slice();
+    active = active.filter(function (o) { return okShop(o) && okSt(o); });
     active.sort(function (a, b) { return Math.min.apply(null, a.books.map(wayStep)) - Math.min.apply(null, b.books.map(wayStep)) || (a.ordered_on < b.ordered_on ? 1 : -1); });
-    var loose = D.books.filter(function (b) { return (isWay(b) || inKyiv(b) || needsShelf(b)) && !(b.order_id && S.order[b.order_id]); });
+    var loose = v.shop || v.st ? [] : D.books.filter(function (b) { return (isWay(b) || inKyiv(b) || needsShelf(b)) && !(b.order_id && S.order[b.order_id]); });
     h += '<div class="h2">В дорозі</div>';
-    if (!active.length && !loose.length) h += '<div class="card mut sm">Усе вже вдома.</div>';
+    if (!active.length && !loose.length) h += '<div class="card mut sm">' + (v.shop || v.st ? 'Тут нічого в дорозі.' : 'Усе вже вдома.') + '</div>';
     h += active.map(orderCard).join('');
     if (loose.length) h += '<div class="card"><div class="t1">Без замовлення</div>' + loose.map(function (b) { return '<div class="row tap" data-a="book" data-id="' + b.id + '" style="padding:6px 0">' + cov(b) + '<div class="g"><div class="t1">' + esc(b.title) + '</div><div class="t2">' + STEPS[Math.min(wayStep(b), 5)] + '</div></div></div>'; }).join('') + '</div>';
     var kp = D.parcels.filter(function (p) { return p.kind === 'kyiv'; }).sort(function (a, b) { return (a.sent_on || '') < (b.sent_on || '') ? 1 : -1; });
-    if (kp.length) h += '<div class="h2">Посилки з Києва</div>' + kp.slice(0, 6).map(function (p) { return '<div class="card tap row" data-a="kparcel" data-id="' + p.id + '"><div class="g"><div class="t1">' + (p.sent_on ? dShort(p.sent_on) : 'без дати') + ' · ' + books(p.books.length) + '</div><div class="t2">' + (p.got_on ? 'приїхала ' + dShort(p.got_on) : 'їде') + ' · ' + (p.cost != null ? p.cost + ' ' + (p.currency === 'EUR' ? '€' : 'грн') : '') + (p.cost_uah ? ' = ' + money(p.cost_uah) : '') + '</div></div></div>'; }).join('');
-    var done = D.orders.filter(function (o) { return active.indexOf(o) === -1 && o.books.length; }).sort(function (a, b) { return (a.ordered_on || '') < (b.ordered_on || '') ? 1 : -1; });
+    if (kp.length && !v.shop && (!v.st || v.st === 'kyiv')) h += '<div class="h2">Посилки з Києва</div>' + kp.slice(0, 6).map(function (p) { return '<div class="card tap row" data-a="kparcel" data-id="' + p.id + '"><div class="g"><div class="t1">' + (p.sent_on ? dShort(p.sent_on) : 'без дати') + ' · ' + books(p.books.length) + '</div><div class="t2">' + (p.got_on ? 'приїхала ' + dShort(p.got_on) : 'їде') + ' · ' + (p.cost != null ? p.cost + ' ' + (p.currency === 'EUR' ? '€' : 'грн') : '') + (p.cost_uah ? ' = ' + money(p.cost_uah) : '') + '</div></div></div>'; }).join('');
+    var done = v.st ? [] : D.orders.filter(function (o) { return allActive.indexOf(o) === -1 && o.books.length && okShop(o); }).sort(function (a, b) { return (a.ordered_on || '') < (b.ordered_on || '') ? 1 : -1; });
     var m = more(done, 15, 'ordn');
-    h += '<div class="h2">Отримані</div>' + m.list.map(function (o) { return '<div class="card tap row" data-a="orderc" data-id="' + o.id + '"><div class="g"><div class="t1">' + esc(o.shop || 'Замовлення') + (o.order_no ? ' · №' + esc(o.order_no) : '') + '</div><div class="t2">' + (o.ordered_on ? dShort(o.ordered_on) + ' · ' : '') + books(o.books.length) + '</div></div><b class="num">' + money(orderTotal(o)) + '</b></div>'; }).join('') + m.btn;
+    if (done.length) h += '<div class="h2">Отримані</div>' + m.list.map(function (o) { return '<div class="card tap row" data-a="orderc" data-id="' + o.id + '"><div class="g"><div class="t1">' + esc(o.shop || 'Замовлення') + (o.order_no ? ' · №' + esc(o.order_no) : '') + '</div><div class="t2">' + (o.ordered_on ? dShort(o.ordered_on) + ' · ' : '') + books(o.books.length) + '</div></div><b class="num">' + money(orderTotal(o)) + '</b></div>'; }).join('') + m.btn;
     return h;
   };
   function orderCard(o) {
@@ -1069,14 +1079,33 @@
     return p.then(function () { toast(books(ids.length) + ' у Києві, чекають посилки'); return load(); }).catch(function (e) { toast(e.message, true); load(); });
   }
   /* посилка з Києва: мама збирає, перевізник, ~70 € */
-  function kyivSend() {
-    var list = D.books.filter(function (b) { return inKyiv(b) && !(b.parcel_id && S.parcel[b.parcel_id] && S.parcel[b.parcel_id].kind === 'kyiv' && !S.parcel[b.parcel_id].got_on); });
-    if (!list.length) return toast('У Києві немає книг, що чекають посилки');
-    var h = head('Посилка з Києва', 'Познач, що їде цією посилкою');
-    h += list.map(function (b) { return '<label class="card row" style="cursor:pointer"><input type="checkbox" class="ksel" value="' + b.id + '" checked style="width:22px;height:22px">' + cov(b) + '<div class="g"><div class="t1 one">' + esc(b.title) + '</div><div class="t2">' + esc(b.author) + '</div></div></label>'; }).join('');
+  var KSEL = null;
+  function prioBtns(b) { return '<span class="prio">' + ['1', '2', '3'].map(function (n) { return '<button data-a="kprio" data-id="' + b.id + '" data-v="' + n + '" class="' + (b.kyiv_prio === n ? 'on' : '') + '" aria-label="Пріоритет ' + n + '">' + n + '</button>'; }).join('') + '</span>'; }
+  function kyivList() { return D.books.filter(function (b) { return inKyiv(b) && !(b.parcel_id && S.parcel[b.parcel_id] && S.parcel[b.parcel_id].kind === 'kyiv' && !S.parcel[b.parcel_id].got_on); }); }
+  function prioOf(b) { return ['1', '2', '3'].indexOf(b.kyiv_prio) > -1 ? b.kyiv_prio : ''; }
+  function kyivSheet() {
+    var list = kyivList();
+    if (!KSEL) { var hasP = list.some(function (b) { return b.kyiv_prio === '1'; }); KSEL = {}; list.forEach(function (b) { KSEL[b.id] = hasP ? b.kyiv_prio === '1' : true; }); }
+    var n = list.filter(function (b) { return KSEL[b.id]; }).length;
+    var h = head('Посилка з Києва', 'Познач, що їде цією посилкою. Цифри 1–3 справа: що везти першим.');
+    [['1', 'Пріоритет 1'], ['2', 'Пріоритет 2'], ['3', 'Пріоритет 3'], ['', 'Без пріоритету']].forEach(function (g) {
+      var gl = list.filter(function (b) { return prioOf(b) === g[0]; });
+      if (!gl.length) return;
+      gl.sort(function (a, b) { return (a.author || '').localeCompare(b.author || '', 'uk'); });
+      var allOn = gl.every(function (b) { return KSEL[b.id]; });
+      h += '<div class="h2"><span>' + g[1] + ' <span class="mut">· ' + gl.length + '</span></span><button class="lnk" data-a="kgrp" data-v="' + g[0] + '" data-on="' + (allOn ? '0' : '1') + '">' + (allOn ? 'зняти всі' : 'вибрати всі') + '</button></div>';
+      h += gl.map(function (b) { return '<div class="card row"><label class="row g" style="cursor:pointer;gap:10px;min-width:0"><input type="checkbox" class="ksel" value="' + b.id + '"' + (KSEL[b.id] ? ' checked' : '') + ' style="width:22px;height:22px;flex:none">' + cov(b) + '<div class="g"><div class="t1 one">' + esc(b.title) + '</div><div class="t2 one">' + esc(b.author) + '</div></div></label>' + prioBtns(b) + '</div>'; }).join('');
+    });
     h += '<div class="f2"><label class="fld"><span>Відправили</span><input id="k-sent" type="date" value="' + TODAY + '"></label><label class="fld"><span>Ціна, €</span><input id="k-cost" inputmode="decimal" value="70"></label></div>' +
-      '<div class="sm mut">У гривні перерахую за курсом НБУ на день, коли посилка приїде й ти заплатиш.</div><div class="btns"><button class="btn p" data-a="ksendgo">Посилка поїхала</button></div>';
-    openSheet(h);
+      '<div class="sm mut">У гривні перерахую за курсом НБУ на день, коли посилка приїде й ти заплатиш.</div><div class="btns"><button class="btn p" data-a="ksendgo">Посилка поїхала · <span id="k-n">' + books(n) + '</span></button></div>';
+    return h;
+  }
+  function kyivSend() {
+    if (!kyivList().length) return toast('У Києві немає книг, що чекають посилки');
+    KSEL = null;
+    SHEET_RENDER = function () { var el = sheetTop(); if (el && el.dataset.kyiv) { var sh = $('.sheet', el), sc = sh.scrollTop; refillSheet(kyivSheet()); $('.sheet', el).scrollTop = sc; } };
+    var el = openSheet(kyivSheet(), function () { SHEET_RENDER = null; KSEL = null; }); el.dataset.kyiv = '1';
+    el.addEventListener('change', function (e) { var c = e.target; if (c.classList && c.classList.contains('ksel') && KSEL) { KSEL[Number(c.value)] = c.checked; var k = $('#k-n', el); if (k) k.textContent = books(Object.keys(KSEL).filter(function (x) { return KSEL[x]; }).length); } });
   }
   function kyivParcel(pid) {
     var p = S.parcel[pid]; if (!p) return;
@@ -1106,7 +1135,7 @@
     var sug = suggestPlace(b);
     var h = head('Розкласти · ' + list.length) + '<div class="row">' + cov(b, 'lg') + '<div class="g"><div class="t1">' + esc(b.title) + '</div><div class="t2">' + esc(b.author) + '</div>' + (sug ? '<div class="sm" style="margin-top:6px">Серія чи автор уже стоять тут: <b>' + esc(placeName(sug, true)) + '</b></div>' : '') + '</div></div>';
     if (sug) h += '<div class="btns"><button class="btn p w" data-a="shelveto" data-id="' + b.id + '" data-v="' + sug + '">Сюди: ' + esc(placeName(sug, true)) + '</button></div>';
-    h += '<div class="chips" style="margin-top:10px">' + spots.map(function (p) { return '<button data-a="shelveto" data-id="' + b.id + '" data-v="' + p.id + '">' + esc(placeName(p.id, true)) + '</button>'; }).join('') + '</div><div class="btns"><button class="btn" data-a="shelveskip" data-id="' + b.id + '">Пізніше</button></div>';
+    h += '<div class="chips" style="margin-top:10px">' + spots.map(function (p) { return '<button data-a="shelveto" data-id="' + b.id + '" data-v="' + p.id + '">' + esc(placeName(p.id, true)) + '</button>'; }).join('') + '</div><div class="btns">' + (S.kyiv ? '<button class="btn" data-a="shelveto" data-id="' + b.id + '" data-v="' + S.kyiv.id + '">Насправді в Києві</button>' : '') + '<button class="btn" data-a="shelveskip" data-id="' + b.id + '">Пізніше</button></div>';
     if (SHEETS.length && sheetTop().dataset.shelve) refillSheet(h); else { var el = openSheet(h); el.dataset.shelve = '1'; }
   }
   function suggestPlace(b) {
@@ -1318,6 +1347,8 @@
     opre: function (t) { var o = S.order[Number(t.dataset.id)]; saveRow('orders', o.id, { preorder: !o.preorder }); },
     odel: function (t) { if (!confirmInline(t, 'Точно видалити?')) return; closeSheet(); api('lbV2Delete', { table: 'orders', id: Number(t.dataset.id) }).then(function () { toast('Видалено'); load(); }).catch(function (e) { toast(e.message, true); }); },
     ksend: function () { kyivSend(); },
+    kprio: function (t) { var id = Number(t.dataset.id), b = S.book[id], v = b.kyiv_prio === t.dataset.v ? null : t.dataset.v; saveBook(id, { kyiv_prio: v }, v ? 'Пріоритет ' + v : 'Без пріоритету'); },
+    kgrp: function (t) { if (!KSEL) return; kyivList().forEach(function (b) { if (prioOf(b) === t.dataset.v) KSEL[b.id] = t.dataset.on === '1'; }); if (SHEET_RENDER) SHEET_RENDER(); },
     ksendgo: function () {
       var el = sheetTop(), ids = $$('.ksel', el).filter(function (c) { return c.checked; }).map(function (c) { return Number(c.value); });
       if (!ids.length) return toast('Не вибрано жодної книги', true);
