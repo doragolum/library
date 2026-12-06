@@ -2267,7 +2267,9 @@ h1,h2,h3,h4{letter-spacing:0}
     openModal(heads() + '<div class="bhero"><div class="bg" style="background:' + genreColor(w.genre) + '"></div><div class="bookhead">' + coverPick(w, 'wish') +
       '<div class="grow"><h2 style="margin-top:0">' + esc(w.title) + '</h2><div>' + lk('author', w.author) + '</div>' + (hasSer ? '<div class="small">' + lk('series', w.series) + (w.part ? ' · #' + esc(numTxt(w.part)) : '') + '</div>' : '') + '<div class="chips" style="margin-top:6px">' + wishChip(w.status) + (w._lib ? '<a class="chip b" data-go="' + esc('book|' + w._lib.row) + '">📚 за ISBN уже є в бібліотеці ›</a>' : '') + '</div></div></div></div>' +
       (wv.length > 1 ? '<div class="card"><div class="row"><h3 class="grow" style="margin:0">Серія</h3><a class="link small" data-go="' + esc('series|' + w.series) + '">Уся серія ›</a></div>' + trackHtml(wv) + '</div>' : '') + '<div class="edits">' + editSelect('wish', w, 'status', 'Статус') + editSelect('wish', w, 'avail', 'Наявність') +
-      (D.cols.wishOrdered && (ORDERED.indexOf(w.status) !== -1 || w.ordered || w.order) ? '<label class="edit"><span>Дата замовлення</span><input type="date" data-wdate="ordered|' + w.row + '" value="' + esc(w.ordered || '') + '"></label>' : '') + '</div>' +
+      (D.cols.wishOrdered && (ORDERED.indexOf(w.status) !== -1 || w.ordered || w.order) ? '<label class="edit"><span>Дата замовлення</span><input type="date" data-wdate="ordered|' + w.row + '" value="' + esc(w.ordered || '') + '"></label>' : '') +
+      // ціна: видно й можна змінити просто в картці (06.12: після «Замовлено» не було де вписати)
+      '<label class="edit"><span>Ціна, грн</span><input inputmode="decimal" enterkeyhint="done" data-wprice="' + w.row + '" value="' + esc(w.price != null ? String(w.price) : '') + '" placeholder="0"></label>' + '</div>' +
       // одна головна дія (розбір ієрархії 15.11): «Замовила» для бажанки, «Отримала» для замовленої; «Видалити» — тихим текстом окремо
       '<div class="row" style="margin-bottom:12px">' + (ORDERED.indexOf(w.status) === -1 && !w.order && w.status !== 'В бібліотеці' ? '<button class="btn p" data-action="wish-ordered" data-row="' + w.row + '">🛒 Замовила</button>' : '') + wishGotBtn(w) + '<button class="btn" data-action="wish-edit" data-row="' + w.row + '">✎ Редагувати</button>' + (window.LB_DB && !w.ttn && w.status !== 'В бібліотеці' && (ORDERED.indexOf(w.status) !== -1 || w.order) ? '<button class="btn" data-action="wish-ttn" data-row="' + w.row + '">🚚 Додати ТТН</button>' : '') + '</div><button class="lnk" style="display:block;color:var(--bad);margin:0 0 14px" data-action="wish-del" data-row="' + w.row + '">Видалити бажанку</button><div id="wdel"></div>' +
       '<table class="kv">' + rows.map(function (r) {
@@ -5441,7 +5443,7 @@ h1,h2,h3,h4{letter-spacing:0}
     var h = '<button class="close" data-action="wish-back" data-row="' + w.row + '">×</button><h2>✎ Редагувати бажанку</h2>' +
       '<div class="form">' + inp('we-author', 'Автор', w.author) + inp('we-title', 'Назва', w.title) +
       inp('we-series', 'Назва серії', hasSer ? w.series : '', 'placeholder="порожньо — одиночна"') + inp('we-part', '№ у серії', w.part, 'inputmode="decimal"') + inp('we-total', 'Всього томів', w.total, 'inputmode="numeric"') +
-      inp('we-pub', 'Видавництво', w.pub) + inp('we-release', 'Реліз', w.release || '', 'type="date"') +
+      inp('we-pub', 'Видавництво', w.pub) + inp('we-price', 'Ціна, грн', w.price != null ? String(w.price) : '', 'inputmode="decimal"') + inp('we-release', 'Реліз', w.release || '', 'type="date"') +
       (c.wishCover ? inp('we-cover', 'Обкладинка (посилання)', w.cover, 'placeholder="https://…"') : '') +
       (c.wishOrig ? inp('we-orig', 'Оригінальна назва', w.orig) : '') + (c.wishSrc ? inp('we-src', 'Джерело (посилання)', w.src, 'placeholder="https://…"') : '') +
       // замовлення й ТТН редагуються лише в новій базі (у таблиці ці колонки веде код Нової пошти)
@@ -5496,12 +5498,13 @@ h1,h2,h3,h4{letter-spacing:0}
     });
   }
   function wishEditSave(w) {
-    var map = { author: 'we-author', title: 'we-title', series: 'we-series', part: 'we-part', total: 'we-total', pub: 'we-pub', release: 'we-release', isbn: 'we-isbn', cover: 'we-cover', orig: 'we-orig', src: 'we-src', where: 'we-where', site: 'we-site', order: 'we-order', ttn: 'we-ttn' };
+    var map = { author: 'we-author', title: 'we-title', series: 'we-series', part: 'we-part', total: 'we-total', pub: 'we-pub', price: 'we-price', release: 'we-release', isbn: 'we-isbn', cover: 'we-cover', orig: 'we-orig', src: 'we-src', where: 'we-where', site: 'we-site', order: 'we-order', ttn: 'we-ttn' };
     var set = {}, hasSer = w.series && w.series !== '-' && w.series !== 'нонфік';
     Object.keys(map).forEach(function (f) {
       var e = document.getElementById(map[f]); if (!e) return;
       var v = String(e.value).trim(), cur = f === 'series' && !hasSer ? '' : w[f] == null ? '' : String(w[f]);
       if (f === 'part' || f === 'total') { v = v.replace(',', '.'); cur = cur.replace(',', '.'); }
+      if (f === 'price') { v = v.replace(/[^\d.,]/g, '').replace(',', '.'); cur = cur.replace(',', '.'); }
       if (f === 'isbn') { v = v.replace(/[^0-9Xx]/g, ''); cur = cur.replace(/[^0-9Xx]/g, ''); }
       if (f === 'ttn') { v = v.replace(/[\s-]/g, ''); cur = cur.replace(/\s/g, ''); }
       if (v !== cur) set[f] = f === 'release' && v ? dmy(v) : v;
@@ -6083,7 +6086,7 @@ h1,h2,h3,h4{letter-spacing:0}
           return load();
         }).catch(function (e) { act.disabled = false; act.textContent = 'Зберегти в бажанки'; toast(e.message, true); });
     }
-    if (a === 'wish-ordered') { var wo = D.wish.filter(function (x) { return x.row === row; })[0]; if (wo) saveSet('wish', wo, { status: 'Замовлено' }); return; }
+    if (a === 'wish-ordered') { var wo = D.wish.filter(function (x) { return x.row === row; })[0]; if (wo) saveSet('wish', wo, { status: 'Замовлено' }).then(function () { var pi = document.querySelector('#modal [data-wprice="' + row + '"]'); if (pi) { pi.scrollIntoView({ block: 'center', behavior: 'smooth' }); pi.classList.add('lack'); toast('Замовлено ✓ Перевір ціну, за яку замовила'); } }); return; }
     if (a === 'wish-edit') { var we = D.wish.filter(function (x) { return x.row === row; })[0]; if (we) editWish(we); return; }
     if (a === 'wish-ttn') {
       var wt = D.wish.filter(function (x) { return x.row === row; })[0]; if (!wt) return;
@@ -6304,6 +6307,12 @@ h1,h2,h3,h4{letter-spacing:0}
       document.getElementById('f-shelfbox').style.display = t.value === 'home' ? 'block' : 'none';
       document.getElementById('f-priobox').style.display = t.value === 'kyiv' ? 'block' : 'none';
       highlightNeeds();
+    }
+    if (t.hasAttribute('data-wprice')) {
+      var wpw = D.wish.filter(function (x) { return x.row === Number(t.getAttribute('data-wprice')); })[0];
+      var pv = String(t.value || '').replace(/[^\d.,]/g, '').replace(',', '.');
+      if (wpw && pv !== String(wpw.price == null ? '' : wpw.price)) saveSet('wish', wpw, { price: pv }).then(function () { wpw.price = pv === '' ? null : Number(pv); S = derive(D); toast('Ціну збережено ✓'); });
+      return;
     }
     if (t.hasAttribute('data-wdate')) {
       var wdp = t.getAttribute('data-wdate').split('|'), wdw = D.wish.filter(function (x) { return x.row === Number(wdp[1]); })[0];
