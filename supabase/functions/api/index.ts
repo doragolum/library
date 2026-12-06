@@ -1002,7 +1002,7 @@ async function apiLookup(q: Row) {
 const V2_BOOK = new Set(["title", "author", "orig_title", "series_id", "series_num", "publisher", "lang", "pages", "genre", "genres", "tropes", "tags", "cover",
   "price", "cost", "sale_status", "release", "shop", "order_no", "ordered_on", "ttn", "bought_on", "avail", "read_status", "started_on", "finished_on",
   "rating", "lent_to", "lent_on", "return_by", "sold_on", "sold_price", "plan_month", "wish_kind", "stage", "place_id", "place_pos", "lying", "order_id",
-  "parcel_id", "isbn", "source_url", "cur_page"]);
+  "parcel_id", "kyiv_prio", "isbn", "source_url", "cur_page"]);
 const V2_TABLES: Record<string, Set<string>> = {
   series: new Set(["name", "author", "total", "main_total", "extra_total", "finished", "full_ua", "publisher", "kind"]),
   authors: new Set(["name", "aliases"]),
@@ -1050,7 +1050,7 @@ async function v2Event(bookId: number, kind: string, day: string | null, data: R
 }
 async function v2Data() {
   const [books, series, authors, places, orders, parcels, events, kvRows] = await Promise.all([
-    allRows("books", "id,stage,wish_kind,isbn,author,title,orig_title,series_id,series_num,publisher,lang,pages,genre,genres,tropes,moods,tags,cover,price,cost,sale_status,release,shop,order_no,ordered_on,ttn,np_status,bought_on,avail,place,shelf,place_id,place_pos,lying,order_id,parcel_id,lent_to,lent_on,return_by,read_status,started_on,finished_on,rating,cur_page,plan_month,sold_on,sold_price,source_url,legacy,created_at,updated_at"),
+    allRows("books", "id,stage,wish_kind,isbn,author,title,orig_title,series_id,series_num,publisher,lang,pages,genre,genres,tropes,moods,tags,cover,price,cost,sale_status,release,shop,order_no,ordered_on,ttn,np_status,bought_on,avail,place,shelf,place_id,place_pos,lying,kyiv_prio,order_id,parcel_id,lent_to,lent_on,return_by,read_status,started_on,finished_on,rating,cur_page,plan_month,sold_on,sold_price,source_url,legacy,created_at,updated_at"),
     allRows("series", "*", (q) => q.is("merged_into", null)), allRows("authors"), v2Places(), allRows("orders"), allRows("parcels"), allRows("book_events"),
     db.from("kv").select("key,value").in("key", ["goals", "v2", "places"].map(kk)),
   ]);
