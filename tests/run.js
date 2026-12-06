@@ -79,6 +79,18 @@ test('refresh: повернення в додаток через 5+ хв оно�
   assert.ok(calls.filter((c) => c.fn === 'lbApiData').length > before, 'дані не оновились');
 });
 
+test('wish: ціну можна змінити в картці й у «Редагувати»', async ({ page, calls }) => {
+  await tab(page, 'wish'); await page.click('text=Бажанка >> nth=0'); await page.waitForTimeout(250);
+  await page.fill('#modal [data-wprice="900"]', '671'); await page.dispatchEvent('#modal [data-wprice="900"]', 'change'); await page.waitForTimeout(300);
+  const s1 = calls.filter((c) => c.fn === 'lbApiSave').pop();
+  assert.ok(s1 && String(s1.args[0][0].set.price) === '671', 'ціна з картки не збереглась');
+  await page.click('#modal [data-action="wish-edit"]'); await page.waitForTimeout(250);
+  assert.strictEqual(await page.inputValue('#we-price'), '671');
+  await page.fill('#we-price', '700,5'); await page.click('#modal [data-action="wish-edit-save"]'); await page.waitForTimeout(300);
+  const s2 = calls.filter((c) => c.fn === 'lbApiSave').pop();
+  assert.strictEqual(String(s2.args[0][0].set.price), '700.5');
+});
+
 /* ---------- 3. Полиці ---------- */
 const saves = (calls) => calls.filter((c) => c.fn === 'lbApiSave');
 test('shelves: один вигляд, натиск на полицю відкриває її списком', async ({ page }) => {
