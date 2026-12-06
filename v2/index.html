@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="denim" data-dark="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nookly</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="theme-color" content="#f7f7f5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=20261206a">
+</head>
+<body>
+<div id="shell">
+  <aside id="side">
+    <div class="logo"><b>Nookly</b></div>
+    <nav id="sidenav"></nav>
+    <a class="side-old" href="../">Старий сайт</a>
+  </aside>
+  <div id="col">
+    <header id="top">
+      <h1 id="ttl">Nookly</h1>
+      <span id="sync" aria-live="polite"></span>
+      <button class="ib" data-a="search" aria-label="Пошук"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <button class="ib" data-a="me" aria-label="Налаштування"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+    </header>
+    <main id="app"><div class="empty">Завантажую…</div></main>
+  </div>
+  <nav id="tabs"></nav>
+</div>
+<div id="layer"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="coverfile" accept="image/*" hidden>
+<script src="../config.js"></script>
+<script src="app.js?v=20261206a"></script>
+</body>
+</html>
