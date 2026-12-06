@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
     const guess = genreModel(all.filter((b) => LIBLIKE.includes(b.stage)), cat);
     const ctx = { cat, wf, used, guess, offline: !!body.offline };
     const gapOf = (b: Row) => empty(b.isbn) || empty(b.cover) || !b.pages || empty(b.orig_title) || empty(b.genre) || !(b.isbn && cat.get(b.isbn)?.description);
-    const todo = all.filter((b) => ACTIVE.includes(b.stage) && gapOf(b) && (body.id ? b.id === Number(body.id) : !scanned.has(b.id)))
+    const todo = all.filter((b) => ACTIVE.includes(b.stage) && gapOf(b) && (body.id ? b.id === Number(body.id) : !scanned.has(b.id)) && (!body.mod || b.id % Number(body.mod) === Number(body.part || 0)))
       .sort((a, b) => Number(a.stage === "library") - Number(b.stage === "library") || a.id - b.id);
     const started = Date.now(), out = [];
     for (const b of todo.slice(0, n)) {

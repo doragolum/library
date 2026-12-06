@@ -20,7 +20,7 @@ const raw = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_S
 const ctx = new AsyncLocalStorage<Who>();
 const me = (): Who => ctx.getStore() || { uid: 1, role: "owner", name: "", via: "service" };
 const uid = () => me().uid;
-const PERSONAL = new Set(["books", "series", "wish_found", "log", "reading_log", "authors", "places", "orders", "parcels", "book_events"]);  // 06.12: + таблиці нової структури
+const PERSONAL = new Set(["books", "series", "wish_found", "log", "reading_log", "authors", "places", "orders", "parcels", "book_events", "fill_proposals"]);  // 06.12: + таблиці нової структури
 const withOwner = (v: any, u: number) => Array.isArray(v) ? v.map((x) => ({ ...x, owner_id: u })) : { ...v, owner_id: u };
 const db: any = {
   from(table: string) {
@@ -1227,6 +1227,88 @@ async function v2NewOrder(p: Row) {
   return { ...r, order: o.row };
 }
 
+
+/* ---------- «Чого бракує» (06.12.2026): пропуски й пропозиції з інтернету на погодження ---------- */
+const FILL_ACTIVE = ["wish", "ordered", "ttn", "shipped", "delivered", "library"];
+const FILL_NAMES: Row = { isbn: "ISBN", cover: "обкладинка", pages: "сторінок", orig_title: "оригінальна назва", genre: "жанр", description: "опис", publisher: "видавництво", lang: "мова" };
+async function fillList() {
+  const books: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const part = chk(await db.from("books").select("id,stage,wish_kind,isbn,author,title,series_id,series_num,publisher,cover,pages,orig_title,genre,lang").in("stage", FILL_ACTIVE).range(from, from + 999), "books") as Row[];
+    books.push(...part);
+    if (part.length < 1000) break;
+  }
+  const isbns = [...new Set(books.map((b) => b.isbn).filter(Boolean))];
+  const desc = new Set<string>();
+  for (let i = 0; i < isbns.length; i += 300) for (const c of chk(await raw.from("catalog").select("isbn,description").in("isbn", isbns.slice(i, i + 300)), "catalog") as Row[]) if (s(c.description)) desc.add(c.isbn);
+  const series = new Map(((chk(await db.from("series").select("id,name"), "series")) as Row[]).map((r) => [r.id, r.name]));
+  const props = chk(await db.from("fill_proposals").select("id,book_id,field,new_value,source,url,note,sure").eq("status", "new").order("id"), "fill_proposals") as Row[];
+  const ids = new Set(books.map((b) => b.id));
+  const scanned = new Set(((chk(await raw.from("fill_scanned").select("book_id"), "fill_scanned")) as Row[]).map((r) => r.book_id).filter((id) => ids.has(id)));
+  const list = books.map((b) => {
+    const miss: string[] = [];
+    if (!s(b.genre)) miss.push("genre");
+    if (!s(b.cover)) miss.push("cover");
+    if (!s(b.isbn)) miss.push("isbn");
+    if (!(b.isbn && desc.has(b.isbn))) miss.push("description");
+    if (!b.pages) miss.push("pages");
+    if (!s(b.orig_title)) miss.push("orig_title");
+    if (!s(b.publisher)) miss.push("publisher");
+    return { id: b.id, kind: b.stage === "library" ? "library" : b.stage === "wish" ? "wish" : "way", title: b.title, author: b.author, series: b.series_id ? series.get(b.series_id) || "" : "", num: b.series_num,
+      publisher: b.publisher || "", cover: b.cover || "", isbn: b.isbn || "", genre: b.genre || "", pages: b.pages, orig: b.orig_title || "", miss, scanned: scanned.has(b.id) };
+  });
+  return { books: list, proposals: props.filter((p) => ids.has(p.book_id)), names: FILL_NAMES };
+}
+async function fillDecide(p: Row) {
+  const okIds = (Array.isArray(p?.ok) ? p.ok : []).map(Number).filter((x: number) => x > 0);
+  const noIds = (Array.isArray(p?.no) ? p.no : []).map(Number).filter((x: number) => x > 0);
+  const now = new Date().toISOString();
+  let saved = 0, stale = 0;
+  if (noIds.length) chk(await db.from("fill_proposals").update({ status: "no", decided_at: now }).in("id", noIds).eq("status", "new"), "fill_proposals");
+  if (okIds.length) {
+    const props = chk(await db.from("fill_proposals").select("*").in("id", okIds).eq("status", "new"), "fill_proposals") as Row[];
+    const byBook = new Map<number, Row[]>();
+    for (const x of props) byBook.set(x.book_id, [...(byBook.get(x.book_id) || []), x]);
+    const order = ["isbn", "cover", "pages", "orig_title", "publisher", "lang", "genre", "description"];
+    for (const [bookId, list] of byBook) {
+      list.sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field));
+      const b = chk(await db.from("books").select("id,stage,isbn,title,author,cover,pages,orig_title,publisher,lang,genre").eq("id", bookId).maybeSingle(), "books") as Row;
+      if (!b) continue;
+      const set: Row = {}, notes: string[] = [], done: number[] = [], late: number[] = [];
+      for (const x of list) {
+        if (x.field === "description") continue;
+        if (!(x.field in b) || s(b[x.field]) || x.field in set) { late.push(x.id); continue; }
+        if (x.field === "isbn") {
+          const dup = chk(await db.from("books").select("id").eq("isbn", x.new_value).not("stage", "in", "(sold,gifted)").neq("id", b.id).limit(1), "books") as Row[];
+          if (dup.length) { late.push(x.id); continue; }
+        }
+        set[x.field] = x.field === "pages" ? Math.round(Number(x.new_value)) || null : x.new_value;
+        notes.push(x.field === "cover" ? "обкладинка" : `${FILL_NAMES[x.field] || x.field}: ${x.new_value}`);
+        done.push(x.id);
+      }
+      if (Object.keys(set).length) chk(await db.from("books").update(set).eq("id", b.id), "books");
+      const isbn = set.isbn || b.isbn;
+      if (set.isbn) await raw.from("catalog").upsert({ isbn: set.isbn }, { onConflict: "isbn", ignoreDuplicates: true });
+      for (const x of list.filter((y) => y.field === "description")) {
+        if (!isbn) { late.push(x.id); continue; }
+        const c = (await raw.from("catalog").select("isbn,description,sources").eq("isbn", isbn).maybeSingle()).data as Row | null;
+        if (c && s(c.description)) { late.push(x.id); continue; }
+        if (c) chk(await raw.from("catalog").update({ description: x.new_value, sources: { ...(c.sources || {}), description: x.source } }).eq("isbn", isbn), "catalog");
+        else chk(await raw.from("catalog").insert({ isbn, description: x.new_value, sources: { description: x.source } }), "catalog");
+        notes.push("опис"); done.push(x.id);
+      }
+      if (done.length) {
+        chk(await db.from("fill_proposals").update({ status: "ok", decided_at: now }).in("id", done), "fill_proposals");
+        const src = [...new Set(list.filter((x) => done.includes(x.id)).map((x) => x.source).filter(Boolean))].join(", ");
+        await log("🔎 Доповнено з інтернету (погоджено)", b.title, b.author, notes.join("; ") + (src ? ` (${src})` : ""), b.id);
+        saved += done.length;
+      }
+      if (late.length) { chk(await db.from("fill_proposals").update({ status: "stale", decided_at: now }).in("id", late), "fill_proposals"); stale += late.length; }
+    }
+  }
+  return { saved, stale, rejected: noIds.length };
+}
+
 const API: Record<string, (...a: any[]) => Promise<unknown>> = {
   lbApiLookup: (q: Row) => apiLookup(q),
   lbApiData: () => readAll(),
@@ -1261,6 +1343,8 @@ const API: Record<string, (...a: any[]) => Promise<unknown>> = {
   lbV2Order: (p: Row) => v2Order(p || {}),
   lbV2NewOrder: (p: Row) => v2NewOrder(p || {}),
   lbV2Settings: (p: Row) => v2Settings(p || {}),
+  lbFillList: () => fillList(),
+  lbFillDecide: (p: Row) => fillDecide(p || {}),
   lbApiAutoFill: async () => ({ started: false, note: "У новій базі дані про книги доповнюються самі, кнопка не потрібна." }),
 };
 
