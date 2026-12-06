@@ -1,0 +1,176 @@
+// «Чого бракує» (06.12.2026): проходить по книгах (бібліотека, бажанки, у дорозі) з пропусками
+// і складає ПРОПОЗИЦІЇ в таблицю fill_proposals. У books нічого не пише: записує лише api (lbFillDecide)
+// після її «так». Джерела: каталог за ISBN, знахідки wish_found, MEGOGO Books, Goodreads, Yakaboo.
+// Жанр — з її ж книг: та сама серія → той самий автор → рубрики MEGOGO, навчені на її бібліотеці.
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { fromMegogo, authorOk, norm } from "../_shared/megogo.ts";
+import { fromGoodreads } from "../_shared/goodreads.ts";
+import { fromYakaboo } from "../_shared/yakaboo.ts";
+import { samePub } from "../_shared/pub.ts";
+import { wishKey } from "../_shared/wishfill.ts";
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+type Row = Record<string, any>;
+const chk = <T>(r: { data: T; error: any }, what: string): T => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
+const ACTIVE = ["wish", "ordered", "ttn", "shipped", "delivered", "library"];
+const LIBLIKE = ["library", "sold", "gifted"];
+const isbn13 = (v: unknown) => { const d = String(v ?? "").replace(/[^0-9Xx]/g, ""); return d.length === 13 || d.length === 10 ? d : null; };
+const empty = (v: unknown) => v == null || String(v).trim() === "";
+// рубрики, що нічого не кажуть про жанр
+const GENERIC = /художня література|подарунков|ілюстрованим зрізом|іноземними мовами|сучасна проза|^fiction$|audiobook|ebooks|екранізов|young adult|new adult|книги для дітей|для підлітків|бестселер|новинки/i;
+
+/** Модель жанрів з її бібліотеки: серія, автор, рубрики. */
+function genreModel(lib: Row[], cat: Map<string, Row>) {
+  const bySeries = new Map<number, Record<string, number>>(), byAuthor = new Map<string, Record<string, number>>();
+  const byCat = new Map<string, Record<string, number>>();
+  const inc = (m: Map<any, Record<string, number>>, k: any, g: string) => { const o = m.get(k) || {}; o[g] = (o[g] || 0) + 1; m.set(k, o); };
+  for (const b of lib) {
+    if (!b.genre) continue;
+    if (b.series_id) inc(bySeries, b.series_id, b.genre);
+    for (const a of String(b.author || "").split(/,\s*/)) if (a.trim()) inc(byAuthor, norm(a), b.genre);
+    const c = b.isbn ? cat.get(b.isbn) : null;
+    for (const r of (c?.genres || []) as string[]) if (!GENERIC.test(r)) inc(byCat, r.toLowerCase(), b.genre);
+  }
+  const top = (o?: Record<string, number>) => {
+    if (!o) return null;
+    const e = Object.entries(o).sort((a, b) => b[1] - a[1]);
+    const n = e.reduce((s, x) => s + x[1], 0);
+    return { g: e[0][0], k: e[0][1], n, share: e[0][1] / n };
+  };
+  return (b: Row, rubrics: string[]): Row | null => {
+    if (b.series_id) {
+      const t = top(bySeries.get(b.series_id));
+      if (t && t.share >= 0.6) return { value: t.g, sure: t.share === 1, note: `так позначені твої книги цієї серії (${t.k} з ${t.n})`, source: "твої книги серії" };
+    }
+    for (const a of String(b.author || "").split(/,\s*/)) {
+      const t = top(byAuthor.get(norm(a)));
+      if (t && t.n >= 2 && t.share >= 0.6) return { value: t.g, sure: t.share >= 0.8 && t.n >= 3, note: `так позначені твої книги цього автора (${t.k} з ${t.n})`, source: "твої книги автора" };
+    }
+    const score: Record<string, number> = {};
+    const used: string[] = [];
+    for (const r of rubrics) {
+      if (GENERIC.test(r)) continue;
+      const o = byCat.get(r.toLowerCase());
+      if (!o) continue;
+      const n = Object.values(o).reduce((s, x) => s + x, 0);
+      if (n < 2) continue;
+      used.push(r);
+      for (const [g, k] of Object.entries(o)) score[g] = (score[g] || 0) + k / n;
+    }
+    const e = Object.entries(score).sort((a, b) => b[1] - a[1]);
+    if (!e.length) return null;
+    return { value: e[0][0], sure: false, note: `за рубриками MEGOGO: ${used.slice(0, 3).join(", ")}`, source: "рубрики MEGOGO" };
+  };
+}
+
+async function scanOne(b: Row, ctx: Row) {
+  const props: Row[] = [];
+  const add = (field: string, value: unknown, f: Row, sure: boolean, note = "") => {
+    if (empty(value)) return;
+    if (props.some((p) => p.field === field)) return; // перше (найкраще) джерело
+    props.push({ owner_id: b.owner_id ?? 1, book_id: b.id, field, old_value: null, new_value: String(value).slice(0, 2500), source: f.source || null, url: f.url || null, sure, note: note || null });
+  };
+  const found: string[] = [];
+  const myCat = b.isbn ? ctx.cat.get(b.isbn) : null;
+  const needDesc = !myCat?.description;
+  const gaps = () => ({ isbn: empty(b.isbn) && !props.some((p) => p.field === "isbn"), cover: empty(b.cover) && !props.some((p) => p.field === "cover"),
+    pages: !b.pages && !props.some((p) => p.field === "pages"), orig: empty(b.orig_title) && !props.some((p) => p.field === "orig_title"),
+    desc: needDesc && !props.some((p) => p.field === "description") });
+  const anyGap = () => Object.values(gaps()).some(Boolean);
+  let rubrics: string[] = (myCat?.genres || []) as string[];
+  // кандидати на ISBN, якщо в книги його ще немає
+  let newIsbn: string | null = null;
+
+  const take = (f: Row, sure: boolean, note: string, edition: boolean) => {
+    found.push(f.source);
+    if (!b.isbn && edition) { const i = isbn13(f.isbn); if (i && !ctx.used.has(i)) { add("isbn", i, f, sure, note); if (!newIsbn) { newIsbn = i; ctx.used.add(i); } } }
+    if (edition || b.isbn) { // дані видання — лише з того самого видання
+      if (empty(b.cover)) add("cover", f.cover, f, sure, note);
+      if (!b.pages && Number(f.pages) > 0) add("pages", Number(f.pages), f, sure, note);
+    }
+    if (empty(b.orig_title)) add("orig_title", f.orig_title, f, sure, note);
+    if (needDesc && (b.isbn || newIsbn)) add("description", f.description, f, sure, note);
+    if (Array.isArray(f.genres) && f.genres.length && !rubrics.length) rubrics = f.genres;
+  };
+
+  // 1) каталог за її ISBN — те саме видання
+  if (myCat) take({ ...myCat, source: myCat.sources?.title || myCat.sources?.cover || "каталог", url: (myCat.sources?.urls || [])[0] }, true, "", true);
+  // 2) уже знайдене раніше для бажанок
+  const wf = ctx.wf.get(wishKey(b.author, b.title));
+  if (wf && wf.status !== "none" && wf.data && anyGap()) {
+    const d = wf.data, sure = wf.status === "auto";
+    take({ ...d, source: d.source, url: d.source_url, genres: [] }, sure, sure ? "" : (d.why || "назва не зовсім збігається") + (d.found_title ? ` · там: «${d.found_title}»` : ""), true);
+  }
+  // 3) пошук в інтернеті, якщо ще є пропуски (бажанки, які вже не знайшлися нещодавно, не шукаємо вдруге)
+  const recentNone = wf?.status === "none" && Date.now() - new Date(wf.tried_at).getTime() < 14 * 864e5 && !b.isbn;
+  if (anyGap() && !recentNone && !ctx.offline) {
+    const mg = await fromMegogo(b.isbn || "", b.title, b.author, b.publisher || "").catch(() => null);
+    if (mg) {
+      const exact = mg.match === "isbn";
+      const pubOk = !b.publisher || !mg.publisher || samePub(b.publisher, mg.publisher);
+      const sure = exact || ((mg.score ?? 0) >= 0.85 && authorOk(b.author, mg.author) && pubOk && !mg.pubMismatch);
+      const note = exact ? "" : [mg.pubMismatch || !pubOk ? `інше видання: ${mg.publisher}` : "", (mg.score ?? 0) < 0.85 ? `там: «${mg.title}»` : ""].filter(Boolean).join(" · ");
+      take(mg, sure, note, !(mg.pubMismatch || !pubOk) || !b.isbn);
+    }
+    const gi = b.isbn || newIsbn;
+    const g = gaps();
+    if (gi && (g.cover || g.desc || g.orig || g.pages)) {
+      const gr = await fromGoodreads(gi).catch(() => null);
+      if (gr) take({ ...gr, genres: [] }, b.isbn ? true : false, b.isbn ? "" : "за знайденим ISBN", true);
+    }
+    if (!b.isbn && !newIsbn) {
+      const y = await fromYakaboo(b.title, b.author, b.publisher || "").catch(() => null);
+      if (y) {
+        const sure = (y.score ?? 0) >= 0.85 && authorOk(b.author, y.author) && !y.pubMismatch;
+        take(y, sure, y.pubMismatch ? `інше видання: ${y.publisher}` : sure ? "" : `там: «${y.title}»`, !y.pubMismatch);
+      }
+    }
+  }
+  // 4) жанр
+  if (empty(b.genre)) {
+    const g = ctx.guess(b, rubrics);
+    if (g) props.push({ owner_id: b.owner_id ?? 1, book_id: b.id, field: "genre", old_value: null, new_value: g.value, source: g.source, url: null, sure: g.sure, note: g.note });
+  }
+  // опис без жодного ISBN зберегти нікуди: прибираємо
+  const out = props.filter((p) => p.field !== "description" || b.isbn || props.some((q) => q.field === "isbn"));
+  if (out.length) chk(await db.from("fill_proposals").upsert(out, { onConflict: "book_id,field,new_value", ignoreDuplicates: true }), "fill_proposals");
+  chk(await db.from("fill_scanned").upsert({ book_id: b.id, scanned_at: new Date().toISOString(), found: [...new Set(found)] }), "fill_scanned");
+  return { id: b.id, title: b.title, props: out.map((p) => p.field), found: [...new Set(found)] };
+}
+
+Deno.serve(async (req) => {
+  const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
+  try {
+    const tok = (await db.from("kv").select("value").eq("key", "import_token").maybeSingle()).data?.value;
+    if (!tok || req.headers.get("x-import-token") !== tok) return json({ ok: false, error: "forbidden" }, 403);
+    const body = await req.json().catch(() => ({}));
+    const n = Math.min(Number(body.n) || 8, 40);
+    const all: Row[] = [];
+    for (let from = 0; ; from += 1000) {
+      const part = chk(await db.from("books").select("id,owner_id,stage,isbn,author,title,series_id,publisher,cover,pages,orig_title,genre").range(from, from + 999), "books") as Row[];
+      all.push(...part);
+      if (part.length < 1000) break;
+    }
+    const cat = new Map<string, Row>();
+    const isbns = [...new Set(all.map((b) => b.isbn).filter(Boolean))];
+    for (let i = 0; i < isbns.length; i += 300) {
+      for (const c of chk(await db.from("catalog").select("isbn,cover,pages,orig_title,description,genres,sources").in("isbn", isbns.slice(i, i + 300)), "catalog") as Row[]) cat.set(c.isbn, c);
+    }
+    const wf = new Map(((chk(await db.from("wish_found").select("key,status,data,tried_at"), "wish_found")) as Row[]).map((r) => [r.key, r]));
+    const scanned = new Set(((chk(await db.from("fill_scanned").select("book_id"), "fill_scanned")) as Row[]).map((r) => r.book_id));
+    const used = new Set(all.filter((b) => b.isbn && !["sold", "gifted"].includes(b.stage)).map((b) => b.isbn));
+    const guess = genreModel(all.filter((b) => LIBLIKE.includes(b.stage)), cat);
+    const ctx = { cat, wf, used, guess, offline: !!body.offline };
+    const gapOf = (b: Row) => empty(b.isbn) || empty(b.cover) || !b.pages || empty(b.orig_title) || empty(b.genre) || !(b.isbn && cat.get(b.isbn)?.description);
+    const todo = all.filter((b) => ACTIVE.includes(b.stage) && gapOf(b) && (body.id ? b.id === Number(body.id) : !scanned.has(b.id)))
+      .sort((a, b) => Number(a.stage === "library") - Number(b.stage === "library") || a.id - b.id);
+    const started = Date.now(), out = [];
+    for (const b of todo.slice(0, n)) {
+      if (Date.now() - started > 100000) break;
+      try { out.push(await scanOne(b, ctx)); } catch (e) { out.push({ id: b.id, error: String((e as Error).message) }); }
+    }
+    return json({ ok: true, done: out, left: todo.length - out.length });
+  } catch (e) {
+    return json({ ok: false, error: String((e as Error)?.message ?? e) }, 500);
+  }
+});
