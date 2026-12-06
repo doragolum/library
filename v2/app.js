@@ -61,7 +61,7 @@
       D = d; TODAY = localToday(); MONTH = TODAY.slice(0, 7);
       try { localStorage.setItem(CACHE, JSON.stringify(d)); } catch (e) { try { localStorage.removeItem(CACHE); } catch (e2) {} }
       $('#sync').textContent = '';
-      derive(); render();
+      derive(); render(); fillLoad();
     }).catch(function (e) { $('#sync').textContent = D ? 'офлайн' : ''; if (!D) $('#app').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; else toast(e.message, true); });
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && D && Date.now() - (S && S.at || 0) > 120000) load(); });
@@ -351,6 +351,48 @@
     if (table === 'books') saveBook(id, set, 'Збережено'); else saveRow(table, id, set, 'Збережено');
   }
 
+  /* ---------- «Чого бракує» (06.12): пропуски й знахідки з книгарень, записується лише після «Так» ---------- */
+  var FILL = { miss: {}, props: {}, n: 0, books: 0, at: 0 };
+  var FILLN = { genre: 'жанр', cover: 'обкладинка', isbn: 'ISBN', description: 'опис', pages: 'сторінок', orig_title: 'оригінальна назва', publisher: 'видавництво' };
+  function fillLoad() {
+    return api('lbFillList').then(function (d) {
+      var f = { miss: {}, props: {}, n: 0, books: 0, at: Date.now() };
+      d.books.forEach(function (b) { if (b.miss.length) { f.miss[b.id] = b.miss; f.books++; } });
+      d.proposals.forEach(function (p) { (f.props[p.book_id] = f.props[p.book_id] || []).push(p); f.n++; });
+      FILL = f;
+      refreshAll();
+    }).catch(function () {});
+  }
+  function fillSoon() { setTimeout(function () { var n = FILL.n; fillLoad().then(function () { if (FILL.n > n) toast('Знайшла, чим доповнити нові книги: глянь у картці'); }); }, 20000); }
+  function cap(t) { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function fillMiss(id) { return FILL.miss[id] || []; }
+  function fillBlock(id) {
+    var ps = FILL.props[id] || [], miss = fillMiss(id).filter(function (f) { return !ps.some(function (p) { return p.field === f; }); });
+    if (!ps.length && !miss.length) return '';
+    var h = '<div class="h2">' + (ps.length ? 'Знайшла, чим доповнити' : 'Бракує') + '</div><div class="card" style="background:var(--ws);border-color:transparent">';
+    h += ps.map(function (p) {
+      var fix = p.old_value != null && p.old_value !== '';
+      var val = p.field === 'cover' ? '<span class="cv sm" style="display:inline-block;vertical-align:middle;width:40px;height:60px;background-image:url(&quot;' + esc(p.new_value) + '&quot;)"></span>' : p.new_value === '' ? 'прибрати' : esc(p.field === 'description' ? p.new_value.slice(0, 220) + (p.new_value.length > 220 ? '…' : '') : p.new_value);
+      return '<div class="kv" style="align-items:flex-start;gap:10px"><div class="g"><div class="sm"><b>' + cap(FILLN[p.field] || p.field) + '</b>' + (fix ? ' <span class="pill p-b">виправити</span>' : '') + '</div>' +
+        (fix ? '<div class="xs mut">було: ' + esc(String(p.old_value).slice(0, 120)) + (String(p.old_value).length > 120 ? '…' : '') + '</div>' : '') +
+        '<div class="sm">' + (fix ? 'стане: ' : '') + val + '</div>' +
+        '<div class="xs mut">' + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.source || 'джерело') + ' ↗</a>' : esc(p.source || '')) + (p.note ? ' · ' + esc(p.note) : '') + '</div></div>' +
+        '<div class="btns" style="margin:0;flex:none"><button class="btn p sm" data-a="fillyes" data-id="' + p.id + '">Так</button><button class="btn sm" data-a="fillno" data-id="' + p.id + '">Ні</button></div></div>';
+    }).join('');
+    if (miss.length) h += '<div class="sm" style="margin-top:6px">Ще бракує: ' + miss.map(function (f) { return FILLN[f] || f; }).join(', ') + '</div>' +
+      '<div class="btns"><button class="btn sm" data-a="fillrun" data-id="' + id + '">Пошукати в книгарнях</button><span class="xs mut" style="align-self:center">або впиши сама в «Деталях»</span></div>';
+    return h + '</div>';
+  }
+  function fillDecide(pid, ok, btn) {
+    if (btn) btn.disabled = true;
+    return api('lbFillDecide', ok ? { ok: [pid] } : { no: [pid] }).then(function (r) {
+      Object.keys(FILL.props).forEach(function (k) { FILL.props[k] = FILL.props[k].filter(function (p) { return p.id !== pid; }); if (!FILL.props[k].length) delete FILL.props[k]; });
+      FILL.n = Math.max(0, FILL.n - 1);
+      toast(ok ? (r.saved ? 'Записала ✓' : 'Поле вже заповнене, пропустила') : 'Добре, не беру');
+      if (ok) load(); else if (SHEET_RENDER) SHEET_RENDER();
+    }).catch(function (e) { toast(e.message, true); if (btn) btn.disabled = false; });
+  }
+
   /* ---------- картка книги ---------- */
   var CARD = { id: null, desc: {} };
   function openBook(id) {
@@ -371,6 +413,7 @@
       (x ? '<div class="sm"><button class="lnk" data-a="series" data-id="' + x.id + '">' + esc(x.name) + '</button>' + (b.series_num != null ? ' · ' + ed('books', id, 'series_num', b.series_num, '#' + String(b.series_num).replace(/\.0+$/, ''), 'num') + ' з ' + (serTotal(x) || '?') : '') + (isNovella(b) ? ' · новела' : '') + '</div>' : '') +
       '<div class="btns" style="margin:8px 0 0">' + (isLib(b) ? '<button class="btn sm" data-a="moveone" data-id="' + id + '">📍 ' + esc(placeName(b.place_id, true)) + (b.place_pos ? ' · ' + b.place_pos : '') + '</button>' : '') + stagePill(b) + '</div>' +
       '</div></div>';
+    h += fillBlock(id);
     if (isLib(b) || isGone(b)) {
       var rs = b.read_status || 'не читала';
       h += '<div class="stat4">' + ['не читала', 'читаю', 'прочитано', 'закинула'].map(function (s) { return '<button data-a="rstat" data-id="' + id + '" data-v="' + s + '" class="' + (rs === s ? 'on' : '') + '">' + s + '</button>'; }).join('') + '</div>';
@@ -488,6 +531,7 @@
       if (v.kind && b.wish_kind !== v.kind) return false;
       if (v.f === 'sale' && b.sale_status !== 'Є у продажу') return false;
       if (v.f === 'soon' && !(b.release && b.release >= TODAY)) return false;
+      if (v.f === 'gap' && !fillMiss(b.id).length && !FILL.props[b.id]) return false;
       return match(b, v.q);
     });
     list = sortBooks(list, v.sort);
@@ -495,11 +539,11 @@
     var priced = list.filter(function (b) { return b.price; });
     var h = '<div class="bar"><input type="search" placeholder="Пошук у бажанках" data-a="q" data-v="wish" value="' + esc(v.q || '') + '">' + sortSel('wish', v.sort) + '</div>' +
       '<div class="chips">' + [['', 'Усі · ' + all.length], ['Хочу купити', 'Хочу купити · ' + cnt('Хочу купити')], ['На майбутнє', 'На майбутнє · ' + cnt('На майбутнє')]].map(function (c) { return '<button data-a="vset" data-k="wish.kind" data-v="' + c[0] + '" class="' + (v.kind === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') +
-      [['sale', 'Є у продажу'], ['soon', 'Скоро вийдуть']].map(function (c) { return '<button data-a="vset" data-k="wish.f" data-v="' + (v.f === c[0] ? '' : c[0]) + '" class="' + (v.f === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+      [['sale', 'Є у продажу'], ['soon', 'Скоро вийдуть'], ['gap', 'Чого бракує']].map(function (c) { return '<button data-a="vset" data-k="wish.f" data-v="' + (v.f === c[0] ? '' : c[0]) + '" class="' + (v.f === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       '<div class="sm mut" style="margin-bottom:8px">Показано ' + list.length + (priced.length ? ' · з ціною ' + priced.length + ' на ' + money(priced.reduce(function (t, b) { return t + Number(b.price); }, 0)) : '') + '</div>';
     var m = more(list, 40, 'wishn');
     return h + '<div class="list-tight">' + m.list.map(function (b) {
-      return bookRow(b, [b.price ? '<b>' + money(b.price) + '</b>' : '', b.sale_status && b.sale_status !== 'Є у продажу' ? esc(b.sale_status) : '', b.release && b.release >= TODAY ? 'вийде ' + dShort(b.release) : '', b.publisher ? esc(b.publisher) : ''].filter(Boolean).join(' · '));
+      return bookRow(b, [v.f === 'gap' ? (FILL.props[b.id] ? '<span class="pill p-ok">є знахідка</span>' : '') + ' бракує: ' + fillMiss(b.id).map(function (f) { return FILLN[f]; }).join(', ') : '', b.price ? '<b>' + money(b.price) + '</b>' : '', b.sale_status && b.sale_status !== 'Є у продажу' ? esc(b.sale_status) : '', b.release && b.release >= TODAY ? 'вийде ' + dShort(b.release) : '', b.publisher ? esc(b.publisher) : ''].filter(Boolean).join(' · '));
     }).join('') + '</div>' + m.btn + (list.length ? '' : '<div class="empty">Нічого не знайшла.</div>');
   };
   function sortSel(key, cur) { return '<select data-a="sort" data-v="' + key + '" aria-label="Сортування">' + Object.keys(SORTS).map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>↕ ' + SORTS[k] + '</option>'; }).join('') + '</select>'; }
@@ -565,7 +609,7 @@
   };
 
   /* ---------- Бібліотека: книги ---------- */
-  function libFilters() { return R.view.books = R.view.books || { sort: 'new', grid: true, rs: '', where: '', genre: '', author: '', series: '', pub: '', lang: '', size: '', rate: '', open: false }; }
+  function libFilters() { return R.view.books = R.view.books || { sort: 'new', grid: true, rs: '', where: '', genre: '', author: '', series: '', pub: '', lang: '', size: '', rate: '', gap: '', open: false }; }
   function bookPass(b, v) {
     if (v.rs && (b.read_status || 'не читала') !== v.rs) return false;
     if (v.where === 'lent' && !b.lent_to) return false;
@@ -581,13 +625,14 @@
     if (v.size === 'm' && !(b.pages >= 300 && b.pages <= 500)) return false;
     if (v.size === 'l' && !(b.pages > 500)) return false;
     if (v.rate && String(Math.round(b.rating || 0)) !== v.rate) return false;
+    if (v.gap && (v.gap === 'prop' ? !FILL.props[b.id] : fillMiss(b.id).indexOf(v.gap) === -1)) return false;
     return match(b, v.q);
   }
   function opts(label, key, cur, pairs) { return '<label class="fld"><span>' + label + '</span><select data-a="vsel" data-k="books.' + key + '"><option value="">усі</option>' + pairs.map(function (p) { return '<option value="' + esc(p[0]) + '"' + (String(cur) === String(p[0]) ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></label>'; }
   VIEWS['lib.books'] = function () {
     var v = libFilters(), lib = D.books.filter(isLib), gone = D.books.filter(isGone);
     var base = v.gone ? gone : lib, list = sortBooks(base.filter(function (b) { return bookPass(b, v); }), v.sort);
-    var active = ['rs', 'where', 'genre', 'author', 'series', 'pub', 'lang', 'size', 'rate', 'tag', 'place'].filter(function (k) { return v[k]; }).length;
+    var active = ['rs', 'where', 'genre', 'author', 'series', 'pub', 'lang', 'size', 'rate', 'tag', 'place', 'gap'].filter(function (k) { return v[k]; }).length;
     var h = '<div class="bar"><input type="search" placeholder="Пошук: назва, автор, серія" data-a="q" data-v="books" value="' + esc(v.q || '') + '"><button class="btn' + (active ? ' p' : '') + '" data-a="vset" data-k="books.open" data-v="' + (v.open ? '' : '1') + '">Фільтри' + (active ? ' · ' + active : '') + '</button></div>' +
       '<div class="bar">' + sortSel('books', v.sort) + '<div class="seg" style="margin:0"><button data-a="vset" data-k="books.grid" data-v="1" class="' + (v.grid ? 'on' : '') + '">Обкладинки</button><button data-a="vset" data-k="books.grid" data-v="" class="' + (!v.grid ? 'on' : '') + '">Список</button></div>' +
       '<button class="lnk" data-a="selstart">Вибрати</button></div>';
@@ -602,7 +647,8 @@
         opts('Серія', 'series', v.series, sers.map(function (x) { return [x.id, x.name]; })) + opts('Видавництво', 'pub', v.pub, uniq(lib.map(function (b) { return b.publisher; })).sort().map(function (p) { return [p, p]; })) +
         opts('Полиця', 'place', v.place, D.places.filter(function (p) { return p.kind !== 'row'; }).map(function (p) { return [p.id, placeName(p.id)]; })) + opts('Мова', 'lang', v.lang, uniq(lib.map(function (b) { return b.lang; })).map(function (p) { return [p, p]; })) +
         opts('Обсяг', 'size', v.size, [['s', 'до 300 сторінок'], ['m', '300–500'], ['l', 'понад 500']]) + opts('Оцінка', 'rate', v.rate, [['5', '★★★★★'], ['4', '★★★★'], ['3', '★★★'], ['2', '★★'], ['1', '★']]) +
-        (tags.length ? opts('Тег', 'tag', v.tag, tags.map(function (t) { return [t, t]; })) : '') + '</div>' +
+        (tags.length ? opts('Тег', 'tag', v.tag, tags.map(function (t) { return [t, t]; })) : '') +
+        opts('Чого бракує', 'gap', v.gap, [['prop', 'є знахідка, чекає «Так»']].concat(Object.keys(FILLN).map(function (f) { return [f, 'без: ' + FILLN[f] + ' · ' + lib.filter(function (b) { return fillMiss(b.id).indexOf(f) !== -1; }).length]; }))) + '</div>' +
         '<div class="btns"><button class="btn p" data-a="vset" data-k="books.open" data-v="">Показати ' + list.length + '</button>' + (active ? '<button class="btn" data-a="fclear">Скинути</button>' : '') + '</div></div>';
     }
     var pages = list.reduce(function (t, b) { return t + (b.pages || 0); }, 0);
@@ -973,7 +1019,7 @@
   function addWish() {
     var items = addItems(); if (!items) return;
     ADD.busy = 'Зберігаю…'; addRedraw();
-    api('lbApiOrder', { mode: 'wish', items: items }).then(function (r) { closeSheet(); toast('У бажанках: ' + (r.added + r.updated)); load(); }).catch(function (e) { ADD.busy = ''; addRedraw(); toast(e.message, true); });
+    api('lbApiOrder', { mode: 'wish', items: items }).then(function (r) { closeSheet(); toast('У бажанках: ' + (r.added + r.updated) + '. Шукаю, чого бракує…'); load(); fillSoon(); }).catch(function (e) { ADD.busy = ''; addRedraw(); toast(e.message, true); });
   }
   function addOrder() {
     var items = addItems(); if (!items) return;
@@ -987,6 +1033,7 @@
     var items = addItems(); if (!items) return;
     ADD.busy = 'Додаю в бібліотеку…'; addRedraw();
     api('lbApiOrder', { mode: 'wish', items: items }).then(function (r) {
+      fillSoon();
       return Promise.all(r.rows.map(function (id) { return api('lbV2Set', { table: 'books', id: id, set: { stage: 'library', bought_on: TODAY, place_id: S.home ? S.home.id : null } }); }));
     }).then(function () { closeSheet(); toast('Додано. Тепер розклади на полицю.'); load(); }).catch(function (e) { ADD.busy = ''; addRedraw(); toast(e.message, true); });
   }
@@ -1078,6 +1125,8 @@
       '<div class="seg">' + [['auto', 'Як у телефоні'], ['day', 'День'], ['night', 'Ніч']].map(function (t) { return '<button data-a="look" data-k="dark" data-v="' + t[0] + '" class="' + (dark === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
     h += '<div class="h2">Цілі й гроші</div><div class="card">' + kvRow('Бюджет на місяць', ed('settings', 0, 'budget', st.budget || 5000, money(st.budget || 5000), 'num')) +
       kvRow('Мета на рік', (D.goals && D.goals.year) || '—') + kvRow('Мета на місяць', (D.goals && D.goals.month) || '—') + '</div><div class="xs mut">Мету читання поки змінюй у старому сайті.</div>';
+    h += '<div class="h2">Перевірка даних</div><div class="card">' + kvRow('Знахідки чекають «Так»', '<b>' + FILL.n + '</b>') + kvRow('Книг із пропусками', FILL.books) +
+      '<div class="btns"><a class="btn p" href="fill.html">Відкрити всі пропозиції</a><button class="btn" data-a="fillall">Перевірити все зараз</button></div><div class="xs mut">Шукаю в MEGOGO, Goodreads і Yakaboo, перевіряю жанри й описи. Нічого не записую без твого «Так».</div></div>';
     h += '<div class="h2">Інше</div><div class="btns"><a class="btn" href="../">Відкрити старий сайт</a><button class="btn" data-a="reload">Оновити дані</button></div>';
     openSheet(h);
   }
@@ -1121,7 +1170,11 @@
     kparcel: function (t) { kyivParcel(Number(t.dataset.id)); },
     more: function (t) { R.view[t.dataset.v] = Number(t.dataset.n); render(); },
     vset: function (t) { var v = t.dataset.v; setView(t.dataset.k, v === '1' ? true : v); render(); },
-    fclear: function () { var v = libFilters(); ['rs', 'where', 'genre', 'author', 'series', 'pub', 'lang', 'size', 'rate', 'tag', 'place'].forEach(function (k) { v[k] = ''; }); render(); },
+    fillyes: function (t) { fillDecide(Number(t.dataset.id), true, t); },
+    fillno: function (t) { fillDecide(Number(t.dataset.id), false, t); },
+    fillrun: function (t) { var id = Number(t.dataset.id); t.disabled = true; t.textContent = 'Шукаю…'; api('lbFillRun', { id: id }).then(function (r) { FILL.props[id] = r.proposals; if (!r.proposals.length) { delete FILL.props[id]; toast('Нічого нового не знайшла'); } else toast('Знайшла: ' + r.proposals.length); if (SHEET_RENDER) SHEET_RENDER(); }).catch(function (e) { toast(e.message, true); t.disabled = false; }); },
+    fillall: function (t) { t.disabled = true; t.textContent = 'Перевіряю… (до 2 хвилин)'; api('lbFillRun', {}).then(function (r) { return fillLoad().then(function () { toast('Готово. Знахідок чекає: ' + FILL.n + (r.left ? ' · ще ' + r.left + ' перевірю наступного разу' : '')); closeSheet(); openMe(); }); }).catch(function (e) { toast(e.message, true); t.disabled = false; }); },
+    fclear: function () { var v = libFilters(); ['rs', 'where', 'genre', 'author', 'series', 'pub', 'lang', 'size', 'rate', 'tag', 'place', 'gap'].forEach(function (k) { v[k] = ''; }); render(); },
     pickg: function (t) { var v = R.view.pick, g = t.dataset.v; if (!g) v.g = []; else if (v.g.indexOf(g) !== -1) v.g = v.g.filter(function (x) { return x !== g; }); else v.g.push(g); render(); },
     ed: function (t) {
       if (t.dataset.t === 'settings') {
