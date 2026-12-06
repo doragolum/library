@@ -1287,9 +1287,10 @@ async function fillDecide(p: Row) {
         notes.push(x.field === "cover" ? "обкладинка" : `${FILL_NAMES[x.field] || x.field}: ${fix ? `«${x.old_value}» → ` : ""}${x.new_value}`);
         done.push(x.id);
       }
+      // ISBN у books посилається на catalog: спершу запис у каталозі (його потім доповнить enrich)
+      if (set.isbn) chk(await raw.from("catalog").upsert({ isbn: set.isbn }, { onConflict: "isbn", ignoreDuplicates: true }), "catalog");
       if (Object.keys(set).length) chk(await db.from("books").update(set).eq("id", b.id), "books");
       const isbn = set.isbn || b.isbn;
-      if (set.isbn) await raw.from("catalog").upsert({ isbn: set.isbn }, { onConflict: "isbn", ignoreDuplicates: true });
       for (const x of list.filter((y) => y.field === "description")) {
         if (!isbn) { late.push(x.id); continue; }
         const c = (await raw.from("catalog").select("isbn,description,sources").eq("isbn", isbn).maybeSingle()).data as Row | null;
