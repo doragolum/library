@@ -130,7 +130,7 @@ const FIELDS: Record<string, Record<string, FD>> = {
     pub: { col: "publisher", type: "text", label: "Видавництво" },
   },
   wish: {
-    status: { type: "list", def: ["Хочу купити", "На майбутнє", "Докупити серію", "Замовлено", "Створено ТТН", "Відправлено", "Доставлено", "В бібліотеці"], label: "Статус" },
+    status: { type: "list", def: ["Хочу купити", "На майбутнє", "Замовлено", "Створено ТТН", "Відправлено", "Доставлено", "В бібліотеці"], label: "Статус" },
     avail: { col: "sale_status", type: "list", def: ["Є у продажу", "Анонс", "Передзамовлення", "Немає у продажу", "Не видана"], label: "Наявність" },
     cover: { col: "cover", type: "url", label: "Обкладинка" },
     author: { col: "author", type: "text", label: "Автор" },
@@ -434,7 +434,7 @@ async function saveOne(options: Row, ch: Row) {
     values[f] = c.show;
     if (f === "status" && kind === "wish") {
       const v = s(c.db);
-      if (!v || WISH_KINDS.includes(v)) { upd.stage = "wish"; upd.wish_kind = v || "Хочу купити"; }
+      if (!v || WISH_KINDS.includes(v)) { upd.stage = "wish"; upd.wish_kind = v && v !== "Докупити серію" ? v : "Хочу купити"; }
       else { upd.stage = STATUS_STAGE[v]; upd.wish_kind = null; }
       notes.push(`Статус: ${b.stage === "wish" ? b.wish_kind : STAGE_STATUS[b.stage]} → ${v || "—"}`);
       continue;
@@ -587,7 +587,8 @@ async function apiAddWish(req: Row) {
     if (own && LIB_STAGES.includes(own.stage) && !req.force) return { inLibrary: true, row: own.id, title: own.title };
     if (own && WISH_STAGES.includes(own.stage)) return { duplicate: true, row: own.id, byIsbn: true, title: own.title };
   }
-  const status = s(req.status) || (req.series ? "Докупити серію" : "Хочу купити");
+  // 06.12: «Докупити серію» більше немає (її рішення) — нова бажанка йде в «Хочу купити»
+  const status = s(req.status) === "Докупити серію" ? "Хочу купити" : s(req.status) || "Хочу купити";
   const row: Row = {
     stage: WISH_KINDS.includes(status) ? "wish" : STATUS_STAGE[status] || "wish", wish_kind: WISH_KINDS.includes(status) ? status : null,
     author: s(req.author), title: s(req.title), series_id: sid, series_num: num(req.part), publisher: pubCanon(req.pub) || null,
