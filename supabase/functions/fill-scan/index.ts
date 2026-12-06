@@ -63,6 +63,82 @@ function genreModel(lib: Row[], cat: Map<string, Row>) {
   };
 }
 
+
+/* ---------- перевірка вже заповненого (06.12): жанр і опис ---------- */
+const PROMO = /(купи|купуй|замовля|замовит|замовте|доставк|megogo|yakaboo|ціна|в наявності|у наявності|оформ\S* замовлення|кошик|інтернет-магазин)/i;
+const CYR = /[а-яіїєґ]/i;
+/** Прибирає з опису рекламні речення книгарні. */
+function cleanDesc(d: string) {
+  const parts = String(d || "").split(/(?<=[.!?…])\s+/);
+  return parts.filter((x) => !PROMO.test(x)).join(" ").replace(/\s+\n/g, "\n").trim();
+}
+async function checkOne(b: Row, ctx: Row) {
+  const props: Row[] = [];
+  const P = (field: string, oldV: unknown, newV: unknown, f: Row, sure: boolean, note: string) =>
+    props.push({ owner_id: b.owner_id ?? 1, book_id: b.id, field, old_value: String(oldV ?? ""), new_value: String(newV ?? ""), source: f.source || null, url: f.url || null, sure, note });
+  // жанр
+  if (b.genre) {
+    const alt = ctx.genreCheck(b);
+    if (alt) P("genre", b.genre, alt.value, { source: alt.source }, false, alt.note);
+  }
+  // опис
+  const c = b.isbn ? ctx.cat.get(b.isbn) : null;
+  const d = String(c?.description || "").trim();
+  if (d) {
+    const ukr = !b.lang || /укр/i.test(b.lang);
+    const foreign = ukr && !CYR.test(d);
+    const weird = /[؀-ۿ֐-׿一-鿿]/.test(d);
+    const short = d.length < 120;
+    if (foreign || weird || short) {
+      const mg = await fromMegogo(b.isbn || "", b.title, b.author, b.publisher || "").catch(() => null);
+      const nd = mg?.description ? cleanDesc(mg.description) : "";
+      const why = weird ? "опис іншою мовою (не та книга)" : foreign ? "опис англійською, а книга українською" : "опис надто короткий";
+      if (nd && nd !== d && (!ukr || CYR.test(nd)) && nd.length >= 120) P("description", d, nd, mg!, mg!.match === "isbn", why + (mg!.match === "isbn" ? "" : ` · знайдено за назвою: «${mg!.title}»`));
+      else if (weird || d.length < 60) P("description", d, "", { source: "перевірка" }, false, why + ": кращого опису не знайшла, можна прибрати");
+    } else if (PROMO.test(d)) {
+      const nd = cleanDesc(d);
+      if (nd.length >= 100 && nd !== d) P("description", d, nd, { source: "без реклами книгарні" }, true, "прибрано речення на кшталт «Купуй на MEGOGO, доставка…»");
+    }
+  }
+  if (props.length) chk(await db.from("fill_proposals").upsert(props, { onConflict: "book_id,field,nv_hash", ignoreDuplicates: true }), "fill_proposals");
+  chk(await db.from("fill_scanned").upsert({ book_id: b.id, checked_at: new Date().toISOString() }, { onConflict: "book_id" }), "fill_scanned");
+  return { id: b.id, title: b.title, props: props.map((p) => p.field) };
+}
+
+
+/** Перевірка наявного жанру: інші книги серії або рубрики MEGOGO впевнено кажуть інше. */
+function genreChecker(lib: Row[], cat: Map<string, Row>) {
+  const bySeries = new Map<number, Row[]>();
+  const byCat = new Map<string, Record<string, number>>();
+  for (const b of lib) {
+    if (!b.genre) continue;
+    if (b.series_id) bySeries.set(b.series_id, [...(bySeries.get(b.series_id) || []), b]);
+    const c = b.isbn ? cat.get(b.isbn) : null;
+    for (const r of (c?.genres || []) as string[]) if (!GENERIC.test(r)) { const o = byCat.get(r.toLowerCase()) || {}; o[b.genre] = (o[b.genre] || 0) + 1; byCat.set(r.toLowerCase(), o); }
+  }
+  return (b: Row): Row | null => {
+    if (b.series_id) {
+      const others = (bySeries.get(b.series_id) || []).filter((x) => x.id !== b.id);
+      const gs = new Set(others.map((x) => x.genre));
+      if (others.length >= 2 && gs.size === 1 && !gs.has(b.genre)) return { value: others[0].genre, source: "твої книги серії", note: `інші книги цієї серії (${others.length}) позначені «${others[0].genre}»` };
+    }
+    const c = b.isbn ? cat.get(b.isbn) : null;
+    const score: Record<string, number> = {}; const used: string[] = [];
+    for (const r of (c?.genres || []) as string[]) {
+      if (GENERIC.test(r)) continue;
+      const o = byCat.get(r.toLowerCase()); if (!o) continue;
+      const n = Object.values(o).reduce((s, x) => s + x, 0); if (n < 3) continue;
+      used.push(r);
+      for (const [g, k] of Object.entries(o)) score[g] = (score[g] || 0) + k / n;
+    }
+    const e = Object.entries(score).sort((x, y) => y[1] - x[1]);
+    if (!e.length || used.length < 2) return null;
+    const [best, s1] = e[0], own = score[b.genre] || 0;
+    if (best !== b.genre && s1 >= 1.2 && own < 0.2 * s1) return { value: best, source: "рубрики MEGOGO", note: `рубрики MEGOGO (${used.slice(0, 3).join(", ")}) зазвичай у тебе «${best}»` };
+    return null;
+  };
+}
+
 async function scanOne(b: Row, ctx: Row) {
   const props: Row[] = [];
   const add = (field: string, value: unknown, f: Row, sure: boolean, note = "") => {
@@ -133,8 +209,8 @@ async function scanOne(b: Row, ctx: Row) {
   }
   // опис без жодного ISBN зберегти нікуди: прибираємо
   const out = props.filter((p) => p.field !== "description" || b.isbn || props.some((q) => q.field === "isbn"));
-  if (out.length) chk(await db.from("fill_proposals").upsert(out, { onConflict: "book_id,field,new_value", ignoreDuplicates: true }), "fill_proposals");
-  chk(await db.from("fill_scanned").upsert({ book_id: b.id, scanned_at: new Date().toISOString(), found: [...new Set(found)] }), "fill_scanned");
+  if (out.length) chk(await db.from("fill_proposals").upsert(out, { onConflict: "book_id,field,nv_hash", ignoreDuplicates: true }), "fill_proposals");
+  chk(await db.from("fill_scanned").upsert({ book_id: b.id, scanned_at: new Date().toISOString(), found: [...new Set(found)] }, { onConflict: "book_id" }), "fill_scanned");
   return { id: b.id, title: b.title, props: out.map((p) => p.field), found: [...new Set(found)] };
 }
 
@@ -147,7 +223,7 @@ Deno.serve(async (req) => {
     const n = Math.min(Number(body.n) || 8, 40);
     const all: Row[] = [];
     for (let from = 0; ; from += 1000) {
-      const part = chk(await db.from("books").select("id,owner_id,stage,isbn,author,title,series_id,publisher,cover,pages,orig_title,genre").range(from, from + 999), "books") as Row[];
+      const part = chk(await db.from("books").select("id,owner_id,stage,isbn,author,title,series_id,publisher,cover,pages,orig_title,genre,lang").range(from, from + 999), "books") as Row[];
       all.push(...part);
       if (part.length < 1000) break;
     }
@@ -157,10 +233,23 @@ Deno.serve(async (req) => {
       for (const c of chk(await db.from("catalog").select("isbn,cover,pages,orig_title,description,genres,sources").in("isbn", isbns.slice(i, i + 300)), "catalog") as Row[]) cat.set(c.isbn, c);
     }
     const wf = new Map(((chk(await db.from("wish_found").select("key,status,data,tried_at"), "wish_found")) as Row[]).map((r) => [r.key, r]));
-    const scanned = new Set(((chk(await db.from("fill_scanned").select("book_id"), "fill_scanned")) as Row[]).map((r) => r.book_id));
+    const scanRows = chk(await db.from("fill_scanned").select("book_id,scanned_at,checked_at"), "fill_scanned") as Row[];
+    const scanned = new Set(scanRows.filter((r) => r.scanned_at).map((r) => r.book_id));
+    const checked = new Set(scanRows.filter((r) => r.checked_at).map((r) => r.book_id));
     const used = new Set(all.filter((b) => b.isbn && !["sold", "gifted"].includes(b.stage)).map((b) => b.isbn));
     const guess = genreModel(all.filter((b) => LIBLIKE.includes(b.stage)), cat);
     const ctx = { cat, wf, used, guess, offline: !!body.offline };
+    if (body.check) {
+      const genreCheck = genreChecker(all.filter((b) => LIBLIKE.includes(b.stage)), cat);
+      const cctx = { cat, genreCheck };
+      const todo = all.filter((b) => ACTIVE.includes(b.stage) && (b.genre || (b.isbn && cat.get(b.isbn)?.description)) && (body.id ? b.id === Number(body.id) : !checked.has(b.id)) && (!body.mod || b.id % Number(body.mod) === Number(body.part || 0)));
+      const started = Date.now(), out = [];
+      for (const b of todo.slice(0, n)) {
+        if (Date.now() - started > 100000) break;
+        try { out.push(await checkOne(b, cctx)); } catch (e) { out.push({ id: b.id, error: String((e as Error).message) }); }
+      }
+      return json({ ok: true, check: true, done: out.filter((x: Row) => x.props?.length || x.error), left: todo.length - out.length });
+    }
     const gapOf = (b: Row) => empty(b.isbn) || empty(b.cover) || !b.pages || empty(b.orig_title) || empty(b.genre) || !(b.isbn && cat.get(b.isbn)?.description);
     const todo = all.filter((b) => ACTIVE.includes(b.stage) && gapOf(b) && (body.id ? b.id === Number(body.id) : !scanned.has(b.id)) && (!body.mod || b.id % Number(body.mod) === Number(body.part || 0)))
       .sort((a, b) => Number(a.stage === "library") - Number(b.stage === "library") || a.id - b.id);

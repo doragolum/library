@@ -26,7 +26,7 @@
   var NAMES = { genre: 'Жанр', cover: 'Обкладинка', isbn: 'ISBN', description: 'Опис', pages: 'Сторінок', orig_title: 'Оригінальна назва', publisher: 'Видавництво' };
   var ORDER = ['genre', 'cover', 'isbn', 'description', 'pages', 'orig_title', 'publisher'];
   var KINDS = { all: 'Усі', library: 'Бібліотека', wish: 'Бажанки', way: 'У дорозі' };
-  var D = null, S = { tab: 'props', kind: 'all', field: 'all', sure: 'all', gfield: 'genre', open: {} }, pick = {}, gone = {};
+  var D = null, S = { tab: 'props', kind: 'all', field: 'all', sure: 'all', what: 'all', gfield: 'genre', open: {} }, pick = {}, gone = {};
 
   function load() {
     return api('lbFillList').then(function (d) {
@@ -35,6 +35,7 @@
       render();
     }).catch(function (e) { $('#fw').innerHTML = '<div class="empty">' + esc(e.message) + '<br><br>Відкрий цю сторінку зі свого посилання на Nookly.</div>'; });
   }
+  function isFix(p) { return p.old_value != null && p.old_value !== ''; }
   function kindOk(b) { return S.kind === 'all' || b.kind === S.kind; }
   function chips(list, cur, act) {
     return '<div class="fchips">' + list.map(function (x) { return '<button class="fchip' + (x[0] === cur ? ' on' : '') + '" data-a="' + act + '" data-v="' + esc(x[0]) + '">' + esc(x[1]) + (x[2] != null ? '<b>' + x[2] + '</b>' : '') + '</button>'; }).join('') + '</div>';
@@ -49,7 +50,7 @@
   function visibleProps() {
     return D.proposals.filter(function (p) {
       var b = D.byId[p.book_id];
-      return b && !gone[p.id] && kindOk(b) && (S.field === 'all' || p.field === S.field) && (S.sure === 'all' || (S.sure === 'sure') === !!p.sure);
+      return b && !gone[p.id] && kindOk(b) && (S.field === 'all' || p.field === S.field) && (S.sure === 'all' || (S.sure === 'sure') === !!p.sure) && (S.what === 'all' || (S.what === 'fix') === isFix(p));
     });
   }
   function propsView() {
@@ -58,10 +59,12 @@
     var scanned = D.books.filter(function (b) { return b.scanned; }).length, withGaps = D.books.filter(function (b) { return b.miss.length; }).length;
     h += '<p class="prog">Пошук пройшов ' + scanned + ' з ' + withGaps + ' книг із пропусками.' + (scanned < withGaps ? ' Решта ще шукається: онови сторінку пізніше.' : '') + '</p>';
     if (!all.length) return h + '<div class="empty">Пропозицій поки немає.</div>';
-    h += '<p class="lead">Зелена позначка: збіг певний (той самий ISBN або назва, автор і видавництво збігаються), такі вже відмічені. Жовта: сумнівно, глянь і відміть сама. Нічого не запишеться, поки не натиснеш «Зберегти».</p>';
+    h += '<p class="lead">Зелена позначка: збіг певний (той самий ISBN або назва, автор і видавництво збігаються), такі вже відмічені. Жовта: сумнівно, глянь і відміть сама. «Виправити наявне»: де твій жанр чи опис, схоже, неправильний. Нічого не запишеться, поки не натиснеш «Зберегти».</p>';
     h += kindChips(function (k) { return all.filter(function (p) { return k === 'all' || D.byId[p.book_id].kind === k; }).length; });
     var fl = [['all', 'Усі поля', null]].concat(ORDER.filter(function (f) { return all.some(function (p) { return p.field === f; }); }).map(function (f) { return [f, NAMES[f], all.filter(function (p) { return p.field === f && kindOk(D.byId[p.book_id]); }).length]; }));
     h += chips(fl, S.field, 'field');
+    var nFix = all.filter(isFix).length;
+    if (nFix) h += chips([['all', 'Усе', all.length], ['fill', 'Доповнити порожнє', all.length - nFix], ['fix', 'Виправити наявне', nFix]], S.what, 'what');
     h += chips([['all', 'Певні й сумнівні'], ['sure', 'Лише певні'], ['doubt', 'Лише сумнівні']], S.sure, 'sure');
     var vis = visibleProps(), books = [], seen = {};
     vis.forEach(function (p) { if (!seen[p.book_id]) { seen[p.book_id] = []; books.push(p.book_id); } seen[p.book_id].push(p); });
@@ -78,12 +81,14 @@
     var h = '<div class="fb" data-book="' + b.id + '"><div class="fhead"><div class="covs">' + cvx(b.cover, 'немає') + (nc ? '<span class="arr">→</span>' + cvx(nc.new_value) : '') + '</div><div>' +
       '<div class="fttl">' + esc(b.title) + '</div><div class="fsub">' + sub(b) + '</div><span class="kind">' + KINDS[b.kind] + (b.publisher ? ' · ' + esc(b.publisher) : '') + '</span></div></div>';
     ps.forEach(function (p) {
-      var was = b[p.field === 'orig_title' ? 'orig' : p.field];
-      var will = p.field === 'cover' ? 'нова обкладинка (угорі після стрілки)' : p.new_value;
+      var fix = isFix(p);
+      var was = fix ? p.old_value : b[p.field === 'orig_title' ? 'orig' : p.field];
+      var will = p.field === 'cover' ? 'нова обкладинка (угорі після стрілки)' : p.new_value === '' ? 'прибрати' : p.new_value;
+      var long = p.field === 'description';
       h += '<label class="frow"><input type="checkbox" data-p="' + p.id + '"' + (pick[p.id] ? ' checked' : '') + '><div>' +
-        '<div class="fname">' + NAMES[p.field] + '</div>' +
-        '<div class="was">Було: ' + (was ? esc(was) : '—') + '</div>' +
-        '<div class="will' + (p.field === 'description' ? ' desc' + (S.open[p.id] ? ' open' : '') : '') + '"' + (p.field === 'description' ? ' data-a="desc" data-v="' + p.id + '"' : '') + '>Стане: ' + (p.field === 'description' ? esc(will) : '<b>' + esc(will) + '</b>') + '</div>' +
+        '<div class="fname">' + NAMES[p.field] + (fix ? ' · <span class="fixl">виправити</span>' : '') + '</div>' +
+        '<div class="was' + (long && was ? ' desc' + (S.open['w' + p.id] ? ' open' : '') : '') + '"' + (long && was ? ' data-a="desc" data-v="w' + p.id + '"' : '') + '>Було: ' + (was ? esc(was) : '—') + '</div>' +
+        '<div class="will' + (long ? ' desc' + (S.open[p.id] ? ' open' : '') : '') + '"' + (long ? ' data-a="desc" data-v="' + p.id + '"' : '') + '>Стане: ' + (long && p.new_value ? esc(will) : '<b>' + esc(will) + '</b>') + '</div>' +
         '<div class="src">' + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.source || 'джерело') + ' ↗</a>' : esc(p.source || '')) + (p.sure ? ' · <span class="sure">✓ певно</span>' : '') + '</div>' +
         (p.note ? '<div class="note">' + esc(p.note) + '</div>' : '') + '</div></label>';
     });
@@ -147,7 +152,7 @@
     var a = t.getAttribute('data-a'), v = t.getAttribute('data-v');
     if (a === 'desc') { e.preventDefault(); S.open[v] = !S.open[v]; t.classList.toggle('open'); return; }
     if (a === 'tab') { S.tab = v; render(); window.scrollTo(0, 0); return; }
-    if (a === 'kind' || a === 'field' || a === 'sure' || a === 'gfield') { S[a] = v; S.limit = 0; render(); return; }
+    if (a === 'kind' || a === 'field' || a === 'sure' || a === 'gfield' || a === 'what') { S[a] = v; S.limit = 0; render(); return; }
     if (a === 'more') { S.limit = (S.limit || 60) + 60; render(); return; }
     if (a === 'all-on' || a === 'all-off') { visibleProps().forEach(function (p) { pick[p.id] = a === 'all-on'; }); render(); return; }
     var bookProps = function (id) { return D.proposals.filter(function (p) { return String(p.book_id) === String(id) && !gone[p.id]; }); };

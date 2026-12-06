@@ -27,3 +27,13 @@ create table if not exists public.fill_scanned (
   found text[]
 );
 alter table public.fill_scanned enable row level security;
+
+-- 06.12: перевірка вже заповнених жанрів і описів (окрема позначка)
+alter table public.fill_scanned add column if not exists checked_at timestamptz;
+alter table public.fill_scanned alter column scanned_at drop not null;
+alter table public.fill_scanned alter column scanned_at drop default;
+
+-- довгі описи не влазять у звичайний унікальний індекс: ключ за md5
+alter table public.fill_proposals add column if not exists nv_hash text generated always as (md5(new_value)) stored;
+alter table public.fill_proposals drop constraint if exists fill_proposals_book_id_field_new_value_key;
+alter table public.fill_proposals add constraint fill_proposals_book_field_hash unique (book_id, field, nv_hash);

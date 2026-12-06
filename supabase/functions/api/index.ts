@@ -1242,9 +1242,9 @@ async function fillList() {
   const desc = new Set<string>();
   for (let i = 0; i < isbns.length; i += 300) for (const c of chk(await raw.from("catalog").select("isbn,description").in("isbn", isbns.slice(i, i + 300)), "catalog") as Row[]) if (s(c.description)) desc.add(c.isbn);
   const series = new Map(((chk(await db.from("series").select("id,name"), "series")) as Row[]).map((r) => [r.id, r.name]));
-  const props = chk(await db.from("fill_proposals").select("id,book_id,field,new_value,source,url,note,sure").eq("status", "new").order("id"), "fill_proposals") as Row[];
+  const props = chk(await db.from("fill_proposals").select("id,book_id,field,old_value,new_value,source,url,note,sure").eq("status", "new").order("id"), "fill_proposals") as Row[];
   const ids = new Set(books.map((b) => b.id));
-  const scanned = new Set(((chk(await raw.from("fill_scanned").select("book_id"), "fill_scanned")) as Row[]).map((r) => r.book_id).filter((id) => ids.has(id)));
+  const scanned = new Set(((chk(await raw.from("fill_scanned").select("book_id").not("scanned_at", "is", null), "fill_scanned")) as Row[]).map((r) => r.book_id).filter((id) => ids.has(id)));
   const list = books.map((b) => {
     const miss: string[] = [];
     if (!s(b.genre)) miss.push("genre");
@@ -1277,13 +1277,14 @@ async function fillDecide(p: Row) {
       const set: Row = {}, notes: string[] = [], done: number[] = [], late: number[] = [];
       for (const x of list) {
         if (x.field === "description") continue;
-        if (!(x.field in b) || s(b[x.field]) || x.field in set) { late.push(x.id); continue; }
+        const fix = x.old_value != null && x.old_value !== "";   // виправлення наявного: лише якщо там досі те саме
+        if (!(x.field in b) || x.field in set || (fix ? s(b[x.field]) !== s(x.old_value) : s(b[x.field]))) { late.push(x.id); continue; }
         if (x.field === "isbn") {
           const dup = chk(await db.from("books").select("id").eq("isbn", x.new_value).not("stage", "in", "(sold,gifted)").neq("id", b.id).limit(1), "books") as Row[];
           if (dup.length) { late.push(x.id); continue; }
         }
         set[x.field] = x.field === "pages" ? Math.round(Number(x.new_value)) || null : x.new_value;
-        notes.push(x.field === "cover" ? "обкладинка" : `${FILL_NAMES[x.field] || x.field}: ${x.new_value}`);
+        notes.push(x.field === "cover" ? "обкладинка" : `${FILL_NAMES[x.field] || x.field}: ${fix ? `«${x.old_value}» → ` : ""}${x.new_value}`);
         done.push(x.id);
       }
       if (Object.keys(set).length) chk(await db.from("books").update(set).eq("id", b.id), "books");
@@ -1292,10 +1293,12 @@ async function fillDecide(p: Row) {
       for (const x of list.filter((y) => y.field === "description")) {
         if (!isbn) { late.push(x.id); continue; }
         const c = (await raw.from("catalog").select("isbn,description,sources").eq("isbn", isbn).maybeSingle()).data as Row | null;
-        if (c && s(c.description)) { late.push(x.id); continue; }
-        if (c) chk(await raw.from("catalog").update({ description: x.new_value, sources: { ...(c.sources || {}), description: x.source } }).eq("isbn", isbn), "catalog");
-        else chk(await raw.from("catalog").insert({ isbn, description: x.new_value, sources: { description: x.source } }), "catalog");
-        notes.push("опис"); done.push(x.id);
+        const fix = x.old_value != null && x.old_value !== "";
+        if (fix ? s(c?.description) !== s(x.old_value) : (c && s(c.description))) { late.push(x.id); continue; }
+        const nd = s(x.new_value) || null;
+        if (c) chk(await raw.from("catalog").update({ description: nd, sources: { ...(c.sources || {}), description: x.source } }).eq("isbn", isbn), "catalog");
+        else chk(await raw.from("catalog").insert({ isbn, description: nd, sources: { description: x.source } }), "catalog");
+        notes.push(!fix ? "опис" : nd ? "опис замінено" : "опис прибрано"); done.push(x.id);
       }
       if (done.length) {
         chk(await db.from("fill_proposals").update({ status: "ok", decided_at: now }).in("id", done), "fill_proposals");
