@@ -26,7 +26,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 #tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;font-size:12px;color:var(--mut);min-height:48px;cursor:pointer;padding:0}
 #tabs button.on{color:var(--acc);font-weight:600}
 #tabs svg{width:23px;height:23px}
-#tabs .plus{flex:none;width:56px;height:56px;border-radius:50%;background:var(--accf);color:var(--on);margin:-18px 6px 0;box-shadow:0 4px 14px #0003}
+#tabs .plus{flex:none;width:50px;height:50px;min-height:0;border-radius:50%;background:var(--accf);color:var(--on);margin:0 6px;justify-content:center;gap:0;box-shadow:0 4px 12px #0002}
 #tabs .plus svg{width:26px;height:26px;stroke-width:2.2}
 @media (min-width:900px){
   #shell{display:grid;grid-template-columns:220px 1fr}
@@ -191,7 +191,8 @@ body{background:var(--glow),var(--bg);background-attachment:fixed}
   .cv.lg{box-shadow:0 14px 30px -10px #0008}
   #top{background:transparent;border-bottom:0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
   #tabs{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));border:1px solid var(--g-edge);border-radius:26px;background:var(--g-card);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 12px 30px -12px var(--g-shadow);padding:6px 4px}
-  #tabs .plus{margin-top:-14px;box-shadow:0 8px 20px -6px var(--accf)}
+  #tabs .plus{box-shadow:0 6px 16px -6px var(--accf)}
+  #app{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
   #side{margin:12px;height:calc(100vh - 24px);border:1px solid var(--g-edge);border-radius:24px;background:var(--g-card);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
   #side button.on{background:var(--g-card2);border-radius:99px}
   .sheet{background:var(--g-sheet);-webkit-backdrop-filter:blur(28px) saturate(1.6);backdrop-filter:blur(28px) saturate(1.6);border-top:1px solid var(--g-edge)}
