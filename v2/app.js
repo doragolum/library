@@ -171,10 +171,15 @@
     var h = location.hash.replace(/^#/, '').split('/');
     var t = TABS.filter(function (x) { return x.id === h[0] && x.id !== 'add'; })[0];
     R.tab = t ? t.id : 'today';
-    if (t && t.subs) R.sub[t.id] = t.subs.some(function (s) { return s[0] === h[1]; }) ? h[1] : R.sub[t.id] || t.subs[0][0];
+    if (t && t.subs && h[1]) R.sub[t.id] = h[1];
+    subOk(R.tab);
+  }
+  function subOk(tab) {
+    var t = TABS.filter(function (x) { return x.id === tab; })[0];
+    if (t && t.subs && !t.subs.some(function (s) { return s[0] === R.sub[tab]; })) R.sub[tab] = t.subs[0][0];
   }
   function go(tab, sub, push) {
-    R.tab = tab; if (sub) R.sub[tab] = sub; R.sel = null;
+    R.tab = tab; if (sub) R.sub[tab] = sub; subOk(tab); R.sel = null;
     var h = '#' + tab + (R.sub[tab] ? '/' + R.sub[tab] : '');
     if (location.hash !== h) history[push === false ? 'replaceState' : 'pushState'](null, '', h);
     render(); window.scrollTo(0, 0);
@@ -197,6 +202,7 @@
     $('#tabs').innerHTML = navHtml(false);
     $('#sidenav').innerHTML = navHtml(true);
     if (!D) return;
+    subOk(R.tab);
     var t = TABS.filter(function (x) { return x.id === R.tab; })[0];
     $('#ttl').textContent = R.tab === 'today' ? 'Nookly' : t.name;
     var html = '';
