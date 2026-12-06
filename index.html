@@ -5527,8 +5527,10 @@ h1,h2,h3,h4{letter-spacing:0}
     });
     if (!Object.keys(set).length) return showBook(b.row);
     if (set.title === '' || set.author === '') { document.getElementById('e-err').innerHTML = '<p class="msg small">Автор і назва не можуть бути порожніми.</p>'; return; }
+    // вписала серію — книга стає томом серії (інакше серії й полиці її не бачили); стерла — одиночна
+    if ('series' in set && !set.type) { var st = set.series && set.series !== '-' ? 'Серія' : 'Одиночна'; if (st !== b.type) set.type = st; }
     closeModal();
-    saveSet('library', b, set).then(function () { if (set.type || set.series || set.genre || set.genres) S = derive(D); showBook(b.row); });
+    saveSet('library', b, set).then(function () { if (set.type || 'series' in set || 'num' in set || 'total' in set || set.genre || set.genres) S = derive(D); showBook(b.row); });
   }
   /* ================= v4: досягнення за рівнями ================= */
   function achievements() {
