@@ -181,7 +181,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   --g-card:rgba(40,28,50,.52);--g-card2:rgba(90,60,110,.66);--g-pill:rgba(255,255,255,.06);--g-edge:rgba(255,255,255,.1);--g-hi:rgba(255,255,255,.07);--g-shadow:rgba(0,0,0,.8);--g-sheet:rgba(22,16,28,.8);--g-list:rgba(33,26,39,.86);--acc2:#f0c8dc}
 body{background:var(--glow),var(--bg);background-attachment:fixed}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .card,.stats>div,.shelf,.drop{background:var(--g-card);border:1px solid var(--g-edge);border-radius:20px;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 1px 0 var(--g-hi) inset,0 10px 26px -14px var(--g-shadow)}
+  .card,.stats>div,.shelf,.drop{background:var(--g-card);border:1px solid var(--g-edge);border-radius:20px;box-shadow:0 1px 0 var(--g-hi) inset,0 10px 26px -14px var(--g-shadow)}
   .list-tight .card,.grid2 .card,.sheet .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--g-list)}
   .shelf{padding:12px 12px 2px}
   .shead{color:var(--ink)}
@@ -189,7 +189,7 @@ body{background:var(--glow),var(--bg);background-attachment:fixed}
   .cg .mc{border-radius:4px;box-shadow:0 3px 7px -3px #0007}
   .cv{border-radius:6px;box-shadow:0 4px 10px -4px #0006}
   .cv.lg{box-shadow:0 14px 30px -10px #0008}
-  #top{background:transparent;border-bottom:0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+  #top{background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
   #tabs{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));border:1px solid var(--g-edge);border-radius:26px;background:var(--g-card);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 12px 30px -12px var(--g-shadow);padding:6px 4px}
   #tabs .plus{box-shadow:0 6px 16px -6px var(--accf)}
   #app{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
@@ -222,3 +222,9 @@ body{background:var(--glow),var(--bg);background-attachment:fixed}
 .prio{display:flex;gap:4px;flex:none}
 .prio button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mut);font:600 14px var(--ui,inherit);cursor:pointer;padding:0}
 .prio button.on{background:var(--accf);border-color:var(--accf);color:var(--on)}
+/* 07.12: iPhone — тап по затемненню, менше розмиття (обкладинки не зникають) */
+[data-a],#layer .dim{cursor:pointer}
+#layer .dim{-webkit-tap-highlight-color:transparent}
+.sheet{transition:transform .15s}
+.sheet .shelf,.sheet .card{-webkit-backdrop-filter:none;backdrop-filter:none}
+.shd .ib{min-width:44px;min-height:44px;touch-action:manipulation}
