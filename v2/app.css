@@ -167,3 +167,54 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .list-tight .card{margin-bottom:6px;padding:10px 12px}
 .ta-r{text-align:right}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+
+/* ---------- скло (07.12.2026, погоджено): кольорове світло теми під напівпрозорими картками ----------
+   Правила: світло завжди під склом; скло лише верхній шар (картки «Сьогодні», полиці, меню, шторки, плитки);
+   довгі списки — майже непрозорі картки без розмиття (iPhone); текст і числа завжди чіткі. */
+:root,[data-theme=denim]{--glow:radial-gradient(60% 40% at 12% 4%,#b9cdea 0,transparent 70%),radial-gradient(50% 35% at 100% 32%,#f3d9c4 0,transparent 70%),radial-gradient(70% 45% at 40% 100%,#c9dcd6 0,transparent 70%);
+  --g-card:rgba(255,255,255,.58);--g-card2:rgba(255,255,255,.86);--g-pill:rgba(255,255,255,.5);--g-edge:rgba(255,255,255,.75);--g-hi:rgba(255,255,255,.9);--g-shadow:rgba(30,50,80,.32);--g-sheet:rgba(247,247,245,.78);--g-list:rgba(255,255,255,.82);--acc2:#5b86b8}
+[data-theme=plum]{--glow:radial-gradient(60% 40% at 12% 4%,#e2c7f0 0,transparent 70%),radial-gradient(50% 35% at 100% 32%,#f6cfd8 0,transparent 70%),radial-gradient(70% 45% at 40% 100%,#d6d0f2 0,transparent 70%);
+  --g-card:rgba(255,255,255,.58);--g-card2:rgba(255,255,255,.86);--g-pill:rgba(255,255,255,.5);--g-edge:rgba(255,255,255,.78);--g-hi:rgba(255,255,255,.9);--g-shadow:rgba(80,40,100,.32);--g-sheet:rgba(246,243,247,.78);--g-list:rgba(255,255,255,.82);--acc2:#b07acb}
+.night[data-theme=denim]{--glow:radial-gradient(55% 38% at 10% 4%,#1f3b63 0,transparent 70%),radial-gradient(45% 30% at 100% 35%,#3a2a3d 0,transparent 70%),radial-gradient(70% 45% at 45% 100%,#163634 0,transparent 70%);
+  --g-card:rgba(30,36,46,.52);--g-card2:rgba(60,70,88,.72);--g-pill:rgba(255,255,255,.06);--g-edge:rgba(255,255,255,.1);--g-hi:rgba(255,255,255,.07);--g-shadow:rgba(0,0,0,.8);--g-sheet:rgba(18,22,28,.8);--g-list:rgba(26,30,36,.86);--acc2:#c7dbf5}
+.night[data-theme=plum]{--glow:radial-gradient(55% 38% at 10% 4%,#4a2563 0,transparent 70%),radial-gradient(45% 30% at 100% 35%,#5a2038 0,transparent 70%),radial-gradient(70% 45% at 45% 100%,#2a2350 0,transparent 70%);
+  --g-card:rgba(40,28,50,.52);--g-card2:rgba(90,60,110,.66);--g-pill:rgba(255,255,255,.06);--g-edge:rgba(255,255,255,.1);--g-hi:rgba(255,255,255,.07);--g-shadow:rgba(0,0,0,.8);--g-sheet:rgba(22,16,28,.8);--g-list:rgba(33,26,39,.86);--acc2:#f0c8dc}
+body{background:var(--glow),var(--bg);background-attachment:fixed}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .card,.stats>div,.shelf,.drop{background:var(--g-card);border:1px solid var(--g-edge);border-radius:20px;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 1px 0 var(--g-hi) inset,0 10px 26px -14px var(--g-shadow)}
+  .list-tight .card,.grid2 .card,.sheet .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--g-list)}
+  .shelf{padding:12px 12px 2px}
+  .shead{color:var(--ink)}
+  .cg{border-bottom:3px solid var(--g-edge)}
+  .cg .mc{border-radius:4px;box-shadow:0 3px 7px -3px #0007}
+  .cv{border-radius:6px;box-shadow:0 4px 10px -4px #0006}
+  .cv.lg{box-shadow:0 14px 30px -10px #0008}
+  #top{background:transparent;border-bottom:0;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+  #tabs{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));border:1px solid var(--g-edge);border-radius:26px;background:var(--g-card);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 12px 30px -12px var(--g-shadow);padding:6px 4px}
+  #tabs .plus{margin-top:-14px;box-shadow:0 8px 20px -6px var(--accf)}
+  #side{margin:12px;height:calc(100vh - 24px);border:1px solid var(--g-edge);border-radius:24px;background:var(--g-card);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+  #side button.on{background:var(--g-card2);border-radius:99px}
+  .sheet{background:var(--g-sheet);-webkit-backdrop-filter:blur(28px) saturate(1.6);backdrop-filter:blur(28px) saturate(1.6);border-top:1px solid var(--g-edge)}
+  .abar,#toast{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+}
+.seg{background:var(--g-pill);border:1px solid var(--g-edge);border-radius:99px}
+.seg button{border-radius:99px}
+.seg button.on{background:var(--g-card2)}
+.chips button,.btn,.stat4 button,.bar input[type=search],.bar select{border-radius:99px}
+.chips button:not(.on),.stat4 button:not(.on){background:var(--g-pill);border-color:var(--g-edge)}
+.btn:not(.p){background:var(--g-pill);border-color:var(--g-edge)}
+.btn.p{box-shadow:0 8px 18px -8px var(--accf)}
+.pill{border:1px solid var(--g-edge)}
+.meter{background:var(--g-pill)}
+.meter i{background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:5px}
+.meter.over i{background:var(--b)}
+.bars i{background:var(--g-pill)}
+.bars i.c{background:linear-gradient(180deg,var(--acc2),var(--acc))}
+.kv{border-color:var(--g-edge)}
+.fld input,.fld select,.fld textarea{background:var(--g-list)}
+@media (min-width:900px){#app{padding-top:24px}}
+@media (prefers-reduced-transparency:reduce){
+  body{background:var(--bg)}
+  .card,.stats>div,.shelf,.drop,#tabs,#side,.sheet{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .shelf{background:var(--shelfbg)}
+}
