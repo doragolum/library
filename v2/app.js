@@ -184,7 +184,8 @@
     if (location.hash !== h) history[push === false ? 'replaceState' : 'pushState'](null, '', h);
     render(); window.scrollTo(0, 0);
   }
-  window.addEventListener('popstate', function () { if (closeSheet(true)) return; fromHash(); render(); });
+  var SKIP_POP = 0;
+  window.addEventListener('popstate', function () { if (SKIP_POP > 0) { SKIP_POP--; return; } if (closeSheet(true)) return; fromHash(); render(); });
 
   function navHtml(side) {
     return TABS.map(function (t) {
@@ -278,6 +279,10 @@
     el.innerHTML = '<div class="dim" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' + html + '</div>';
     $('#layer').appendChild(el);
     SHEETS.push({ el: el, onClose: onClose });
+    var sh = $('.sheet', el), y0 = null;
+    sh.addEventListener('touchstart', function (e) { y0 = sh.scrollTop <= 0 && e.touches[0].clientY - sh.getBoundingClientRect().top < 90 ? e.touches[0].clientY : null; }, { passive: true });
+    sh.addEventListener('touchmove', function (e) { if (y0 == null) return; var d = e.touches[0].clientY - y0; sh.style.transform = d > 0 ? 'translateY(' + d + 'px)' : ''; }, { passive: true });
+    sh.addEventListener('touchend', function (e) { if (y0 == null) return; var d = e.changedTouches[0].clientY - y0; y0 = null; sh.style.transform = ''; if (d > 80 && sheetTop() === el) closeSheet(); });
     history.pushState({ sheet: SHEETS.length }, '', location.href);
     var f = $('input:not([type=hidden]),textarea', el); if (f && f.dataset.focus) setTimeout(function () { f.focus(); }, 60);
     return el;
@@ -287,7 +292,7 @@
   function closeSheet(fromPop) {
     if (!SHEETS.length) return false;
     var s = SHEETS.pop(); s.el.remove(); if (s.onClose) s.onClose();
-    if (!fromPop) history.back();
+    if (!fromPop) { SKIP_POP++; history.back(); }
     return true;
   }
   function closeAll() { while (SHEETS.length) { var s = SHEETS.pop(); s.el.remove(); } }
@@ -737,7 +742,8 @@
     var h = head(esc(placeName(p.id)), books(countIn(p.id)) + (p.ordered === false ? ' · порядок не важливий' : ''));
     h += '<div class="btns"><button class="btn sm' + (st.mode === 'order' ? ' p' : '') + '" data-s="mode" data-v="' + (st.mode === 'order' ? '' : 'order') + '">' + (st.mode === 'order' ? 'Готово' : 'Змінити порядок') + '</button>' +
       (rows.length ? '<button class="btn sm' + (st.mode === 'rows' ? ' p' : '') + '" data-s="mode" data-v="' + (st.mode === 'rows' ? '' : 'rows') + '">' + (st.mode === 'rows' ? 'Готово' : 'Розставити по рядах') + '</button>' : '') +
-      '<button class="btn sm" data-a="place" data-id="' + p.id + '">Назва, ряди</button></div>';
+      '<button class="btn sm" data-a="place" data-id="' + p.id + '">Назва, ряди</button></div>' +
+      '<div class="btns"><button class="btn p sm w" data-a="addhere" data-id="' + p.id + '">Додати книги на цю полицю</button></div>';
     if (st.mode === 'order') {
       if (!st.order) { st.order = {}; groups.forEach(function (g) { st.order[g.id] = g.list.map(function (b) { return b.id; }); }); }
       groups.forEach(function (g) {
@@ -778,6 +784,30 @@
     ids.forEach(function (id, i) { var b = S.book[id]; b.place_id = placeId; b.place_pos = pos ? pos + i : null; if (lying != null) b.lying = lying; });
     derive(); refreshAll();
     return api('lbV2Move', { ids: ids, place_id: placeId, pos: pos || null, lying: lying }).then(function () { toast(books(ids.length) + ' → ' + placeName(placeId, true)); }).catch(function (e) { toast(e.message, true); load(); });
+  }
+  /* додати книги на полицю: пошук серед усіх книг бібліотеки */
+  function addHere(pid) {
+    var pick = {};
+    var cand = D.books.filter(function (b) { return isLib(b) && b.place_id !== pid; });
+    var norm = function (x) { return String(x || '').toLowerCase().replace(/ё/g, 'е'); };
+    function rowsHtml(q) {
+      var list;
+      if (q.length < 2) list = cand.filter(function (b) { return needsShelf(b) || pick[b.id]; });
+      else list = cand.filter(function (b) { return pick[b.id] || (norm(b.title) + ' ' + norm(b.author) + ' ' + norm(serLine(b))).indexOf(q) !== -1; }).slice(0, 60);
+      if (!list.length) return '<div class="card mut sm">' + (q.length < 2 ? 'Напиши назву, автора чи серію.' : 'Нічого не знайшла.') + '</div>';
+      return (q.length < 2 ? '<div class="sm mut" style="margin:4px 0 6px">Ще не розкладені:</div>' : '') + list.map(function (b) {
+        return '<label class="card row" style="cursor:pointer;padding:8px 12px;margin-bottom:6px"><input type="checkbox" class="hsel" value="' + b.id + '"' + (pick[b.id] ? ' checked' : '') + ' style="width:22px;height:22px;flex:none"><div class="g"><div class="t1 one">' + esc(b.title) + '</div><div class="t2 one">' + esc(b.author) + (b.place_id ? ' · ' + esc(placeName(b.place_id, true)) : '') + '</div></div></label>';
+      }).join('');
+    }
+    var h = head('Додати книги', esc(placeName(pid, true)) + '. Знайди книги й постав позначки.') +
+      '<label class="fld" style="margin-bottom:8px"><input type="search" id="h-q" placeholder="Назва, автор чи серія" autocomplete="off"></label>' +
+      '<div id="h-list">' + rowsHtml('') + '</div>' +
+      '<div class="btns" style="position:sticky;bottom:0;padding:8px 0;background:var(--bg)"><button class="btn p w" id="h-go" data-a="addherego" data-id="' + pid + '">Поставити сюди</button></div>';
+    var el = openSheet(h);
+    var upd = function () { var n = Object.keys(pick).filter(function (k) { return pick[k]; }).length; $('#h-go', el).textContent = n ? 'Поставити сюди · ' + books(n) : 'Поставити сюди'; };
+    $('#h-q', el).addEventListener('input', function (e) { $('#h-list', el).innerHTML = rowsHtml(norm(e.target.value.trim())); });
+    el.addEventListener('change', function (e) { var c = e.target; if (c.classList && c.classList.contains('hsel')) { pick[Number(c.value)] = c.checked; upd(); } });
+    el._pick = pick;
   }
   function placeSheet(id, parent) {
     var p = id ? S.place[id] : null;
@@ -1190,6 +1220,13 @@
     me: function () { openMe(); },
     search: function () { openSearch(); },
     close: function () { closeSheet(); },
+    addhere: function (t) { addHere(Number(t.dataset.id)); },
+    addherego: function (t) {
+      var el = sheetTop(), pick = el && el._pick || {}, pid = Number(t.dataset.id);
+      var ids = Object.keys(pick).filter(function (k) { return pick[k]; }).map(Number);
+      if (!ids.length) return toast('Не вибрано жодної книги', true);
+      closeSheet(); moveBooks(ids, pid, null);
+    },
     reload: function () { closeSheet(); load(); },
     book: function (t) { openBook(Number(t.dataset.id)); },
     author: function (t) { openAuthor(Number(t.dataset.id)); },
