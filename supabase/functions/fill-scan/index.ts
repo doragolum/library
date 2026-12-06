@@ -65,12 +65,12 @@ function genreModel(lib: Row[], cat: Map<string, Row>) {
 
 
 /* ---------- перевірка вже заповненого (06.12): жанр і опис ---------- */
-const PROMO = /(купи|купуй|замовля|замовит|замовте|доставк|megogo|yakaboo|ціна|в наявності|у наявності|оформ\S* замовлення|кошик|інтернет-магазин)/i;
+const PROMO = /(купи|купуй|замовля|замовит|замовте|доставк|megogo|yakaboo|ціна|в наявності|у наявності|оформ\S* замовлення|кошик|інтернет-магазин|у нас на сайті|на нашому сайті)/i;
 const CYR = /[а-яіїєґ]/i;
 /** Прибирає з опису рекламні речення книгарні. */
 function cleanDesc(d: string) {
-  const parts = String(d || "").split(/(?<=[.!?…])\s+/);
-  return parts.filter((x) => !PROMO.test(x)).join(" ").replace(/\s+\n/g, "\n").trim();
+  return String(d || "").split(/\n/).map((line) => line.split(/(?<=[.!?…])[ \t]+/).filter((x) => !PROMO.test(x)).join(" ").trim())
+    .filter(Boolean).join("\n").trim();
 }
 async function checkOne(b: Row, ctx: Row) {
   const props: Row[] = [];
@@ -97,7 +97,9 @@ async function checkOne(b: Row, ctx: Row) {
       else if (weird || d.length < 60) P("description", d, "", { source: "перевірка" }, false, why + ": кращого опису не знайшла, можна прибрати");
     } else if (PROMO.test(d)) {
       const nd = cleanDesc(d);
-      if (nd.length >= 100 && nd !== d) P("description", d, nd, { source: "без реклами книгарні" }, true, "прибрано речення на кшталт «Купуй на MEGOGO, доставка…»");
+      const cut = d.split(/\n/).flatMap((l) => l.split(/(?<=[.!?…])[ \t]+/)).filter((x) => PROMO.test(x));
+      const strong = cut.every((x) => /(megogo|yakaboo|купу?й|купи|замовля|замовит|доставк|сайт|кошик|магазин)/i.test(x));
+      if (nd.length >= 100 && nd !== d) P("description", d, nd, { source: "без реклами книгарні" }, strong, strong ? "прибрано рекламу: «" + cut.join(" ").slice(0, 140) + (cut.join(" ").length > 140 ? "…" : "") + "»" : "прибрано речення, глянь, чи це справді реклама: «" + cut.join(" ").slice(0, 160) + "»");
     }
   }
   if (props.length) chk(await db.from("fill_proposals").upsert(props, { onConflict: "book_id,field,nv_hash", ignoreDuplicates: true }), "fill_proposals");
