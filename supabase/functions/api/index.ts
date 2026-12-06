@@ -20,7 +20,7 @@ const raw = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_S
 const ctx = new AsyncLocalStorage<Who>();
 const me = (): Who => ctx.getStore() || { uid: 1, role: "owner", name: "", via: "service" };
 const uid = () => me().uid;
-const PERSONAL = new Set(["books", "series", "wish_found", "log", "reading_log"]);
+const PERSONAL = new Set(["books", "series", "wish_found", "log", "reading_log", "authors", "places", "orders", "parcels", "book_events"]);  // 06.12: + таблиці нової структури
 const withOwner = (v: any, u: number) => Array.isArray(v) ? v.map((x) => ({ ...x, owner_id: u })) : { ...v, owner_id: u };
 const db: any = {
   from(table: string) {
@@ -130,7 +130,7 @@ const FIELDS: Record<string, Record<string, FD>> = {
     pub: { col: "publisher", type: "text", label: "Видавництво" },
   },
   wish: {
-    status: { type: "list", def: ["Хочу купити", "На майбутнє", "Докупити серію", "Замовлено", "Створено ТТН", "Відправлено", "Доставлено", "В бібліотеці"], label: "Статус" },
+    status: { type: "list", def: ["Хочу купити", "На майбутнє", "Замовлено", "Створено ТТН", "Відправлено", "Доставлено", "В бібліотеці"], label: "Статус" },
     avail: { col: "sale_status", type: "list", def: ["Є у продажу", "Анонс", "Передзамовлення", "Немає у продажу", "Не видана"], label: "Наявність" },
     cover: { col: "cover", type: "url", label: "Обкладинка" },
     author: { col: "author", type: "text", label: "Автор" },
@@ -341,7 +341,7 @@ async function ensureCatalog(isbn: string | null, b: Row) {
 async function seriesId(name: unknown, author: unknown, total?: unknown): Promise<number | null> {
   const n = s(name);
   if (!n || n === "-") return null;
-  const list = chk(await db.from("series").select("id,name,author,total").ilike("name", n), "series") as Row[];
+  const list = chk(await db.from("series").select("id,name,author,total").ilike("name", n).is("merged_into", null), "series") as Row[];  // 06.12: злиті серії не шукаються
   const a = norm(author);
   const hit = list.find((x) => norm(x.author) === a) || list.find((x) => a.split(" ").some((w) => w.length > 3 && norm(x.author).includes(w.slice(0, -2)))) || (list.length === 1 ? list[0] : null);
   const t = num(total);
@@ -362,7 +362,7 @@ const yesNo = (v: boolean | null | undefined) => (v === true ? "Так" : v === 
 const tags = (a: unknown) => (Array.isArray(a) ? a.join(", ") : s(a));
 async function readAll() {
   const [rows, series, kvRows, logRows, journal] = await Promise.all([
-    allRows("books"), allRows("series"),
+    allRows("books"), allRows("series", "*", (q) => q.is("merged_into", null)),  // 06.12: злиті серії сайт не бачить
     db.from("kv").select("key,value").in("key", ["goals", "shelf_marks", "news", "options", "series_catalog", "profile", "streak", "places"].map(kk)),
     db.from("log").select("at,action,title,author,details").order("id", { ascending: false }).limit(30),
     journalAll().catch(() => []),
@@ -434,7 +434,7 @@ async function saveOne(options: Row, ch: Row) {
     values[f] = c.show;
     if (f === "status" && kind === "wish") {
       const v = s(c.db);
-      if (!v || WISH_KINDS.includes(v)) { upd.stage = "wish"; upd.wish_kind = v || "Хочу купити"; }
+      if (!v || WISH_KINDS.includes(v)) { upd.stage = "wish"; upd.wish_kind = v && v !== "Докупити серію" ? v : "Хочу купити"; }
       else { upd.stage = STATUS_STAGE[v]; upd.wish_kind = null; }
       notes.push(`Статус: ${b.stage === "wish" ? b.wish_kind : STAGE_STATUS[b.stage]} → ${v || "—"}`);
       continue;
@@ -587,7 +587,8 @@ async function apiAddWish(req: Row) {
     if (own && LIB_STAGES.includes(own.stage) && !req.force) return { inLibrary: true, row: own.id, title: own.title };
     if (own && WISH_STAGES.includes(own.stage)) return { duplicate: true, row: own.id, byIsbn: true, title: own.title };
   }
-  const status = s(req.status) || (req.series ? "Докупити серію" : "Хочу купити");
+  // 06.12: «Докупити серію» більше немає (її рішення) — нова бажанка йде в «Хочу купити»
+  const status = s(req.status) === "Докупити серію" ? "Хочу купити" : s(req.status) || "Хочу купити";
   const row: Row = {
     stage: WISH_KINDS.includes(status) ? "wish" : STATUS_STAGE[status] || "wish", wish_kind: WISH_KINDS.includes(status) ? status : null,
     author: s(req.author), title: s(req.title), series_id: sid, series_num: num(req.part), publisher: pubCanon(req.pub) || null,
@@ -992,6 +993,240 @@ async function apiLookup(q: Row) {
   return out;
 }
 
+/* ---------- новий сайт (v2, 06.12.2026): книги, автори, місця, замовлення, посилки, події ----------
+   Старі поля (place, shelf, author, stage…) лишаються головними для старого сайту, тому кожна зміна тут
+   синхронізує їх: обидва сайти працюють з тими самими даними. */
+const V2_BOOK = new Set(["title", "author", "orig_title", "series_id", "series_num", "publisher", "lang", "pages", "genre", "genres", "tropes", "tags", "cover",
+  "price", "cost", "sale_status", "release", "shop", "order_no", "ordered_on", "ttn", "bought_on", "avail", "read_status", "started_on", "finished_on",
+  "rating", "lent_to", "lent_on", "return_by", "sold_on", "sold_price", "plan_month", "wish_kind", "stage", "place_id", "place_pos", "lying", "order_id",
+  "parcel_id", "isbn", "source_url", "cur_page"]);
+const V2_TABLES: Record<string, Set<string>> = {
+  series: new Set(["name", "author", "total", "main_total", "extra_total", "finished", "full_ua", "publisher", "kind"]),
+  authors: new Set(["name", "aliases"]),
+  places: new Set(["parent_id", "kind", "name", "pos", "ordered", "note"]),
+  orders: new Set(["shop", "order_no", "ordered_on", "pay_kind", "paid_on", "discount", "delivery", "expected_on", "preorder", "note"]),
+  parcels: new Set(["kind", "order_id", "ttn", "status", "cost", "currency", "cost_uah", "sent_on", "got_on"]),
+  book_events: new Set(["book_id", "kind", "day", "data"]),
+};
+const V2_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const v2Val = (k: string, v: unknown) => {
+  if (v === "" || v === undefined) return null;
+  if (/_on$|^release$|^return_by$|^day$/.test(k)) { const t = s(v); if (!t) return null; if (!V2_DATE.test(t)) fail(`Дата має бути РРРР-ММ-ДД (${k}).`); return t; }
+  if (["price", "cost", "sold_price", "series_num", "rating", "discount", "delivery", "cost_uah"].includes(k)) return num(v);
+  if (["pages", "place_pos", "pos", "total", "main_total", "extra_total", "cur_page", "series_id", "place_id", "order_id", "parcel_id", "parent_id", "book_id"].includes(k)) { const n = num(v); return n == null ? null : Math.round(n); }
+  return v;
+};
+async function v2Places(): Promise<Row[]> { return chk(await db.from("places").select("*").order("pos"), "places") as Row[]; }
+/** Старі текстові поля з місця: місто → place, полиця → shelf (ряд бере назву своєї полиці). */
+function v2PlaceText(all: Row[], id: number | null) {
+  if (!id) return { place: null as string | null, shelf: null as string | null };
+  const by = new Map(all.map((p) => [p.id, p]));
+  let p = by.get(id); let shelf: string | null = null; let city: string | null = null;
+  for (let guard = 0; p && guard < 10; guard++) {
+    if (p.kind === "shelf" && !shelf) { const parent = by.get(p.parent_id); shelf = p.legacy || (parent && parent.kind === "case" && parent.pos > 1 ? `${parent.name}, ${p.name.toLowerCase()}` : p.name); }
+    if (p.kind === "spot" && !shelf) shelf = p.name;
+    if (p.kind === "city") city = p.name;
+    p = by.get(p.parent_id);
+  }
+  return { place: city, shelf };
+}
+async function v2SyncAuthors(bookId: number, author: string) {
+  await raw.from("book_authors").delete().eq("book_id", bookId);
+  const names = s(author).split(/\s*,\s*/).map((x) => x.trim()).filter(Boolean);
+  let pos = 1;
+  for (const name of names) {
+    let a = (chk(await db.from("authors").select("id,name").ilike("name", name), "authors") as Row[])[0];
+    if (!a) a = chk(await db.from("authors").insert({ name }).select("id,name").single(), "authors") as Row;
+    await raw.from("book_authors").upsert({ book_id: bookId, author_id: a.id, pos: pos++ });
+  }
+}
+async function v2Event(bookId: number, kind: string, day: string | null, data: Row = {}) {
+  if (!day) return;
+  const ex = chk(await db.from("book_events").select("id").eq("book_id", bookId).eq("kind", kind).eq("day", day), "book_events") as Row[];
+  if (!ex.length) chk(await db.from("book_events").insert({ book_id: bookId, kind, day, data }), "book_events");
+}
+async function v2Data() {
+  const [books, series, authors, places, orders, parcels, events, kvRows] = await Promise.all([
+    allRows("books", "id,stage,wish_kind,isbn,author,title,orig_title,series_id,series_num,publisher,lang,pages,genre,genres,tropes,moods,tags,cover,price,cost,sale_status,release,shop,order_no,ordered_on,ttn,np_status,bought_on,avail,place,shelf,place_id,place_pos,lying,order_id,parcel_id,lent_to,lent_on,return_by,read_status,started_on,finished_on,rating,cur_page,plan_month,sold_on,sold_price,source_url,legacy,created_at,updated_at"),
+    allRows("series", "*", (q) => q.is("merged_into", null)), allRows("authors"), v2Places(), allRows("orders"), allRows("parcels"), allRows("book_events"),
+    db.from("kv").select("key,value").in("key", ["goals", "v2", "places"].map(kk)),
+  ]);
+  const ids = new Set(books.map((b) => b.id));
+  const ba: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const part = chk(await raw.from("book_authors").select("book_id,author_id,pos").order("book_id").range(from, from + 999), "book_authors") as Row[];
+    ba.push(...part.filter((x) => ids.has(x.book_id)));
+    if (part.length < 1000) break;
+  }
+  const kv: Row = {}; for (const r of (kvRows.data || []) as Row[]) kv[String(r.key).replace(/@u\d+$/, "")] = r.value;
+  for (const b of books) { const L = b.legacy || {}; b.rereads = Array.isArray(L.reads) ? L.reads : []; b.legacy_id = L.id || null; delete b.legacy; }
+  return { today: today(), books, series, authors, bookAuthors: ba, places, orders, parcels, events, goals: kv.goals || {}, settings: { budget: 5000, ...(kv.v2 || {}) } };
+}
+async function v2BookSet(id: number, set: Row) {
+  const b = chk(await db.from("books").select("*").eq("id", id).maybeSingle(), "books") as Row;
+  if (!b) fail("Книгу не знайдено.");
+  const upd: Row = {}; const notes: string[] = [];
+  for (const [k, v] of Object.entries(set || {})) {
+    if (!V2_BOOK.has(k)) fail(`Поле ${k} не можна змінювати.`);
+    const val = v2Val(k, v);
+    if (JSON.stringify(val) === JSON.stringify(b[k] ?? null)) continue;
+    upd[k] = val; notes.push(`${k}: ${b[k] ?? "—"} → ${val ?? "—"}`);
+  }
+  if (!Object.keys(upd).length) return { id, changed: false };
+  if ("place_id" in upd) { const t = v2PlaceText(await v2Places(), upd.place_id); upd.place = t.place; upd.shelf = t.shelf; }
+  if (upd.stage === "sold") { upd.avail = "продана"; upd.sold_on = upd.sold_on ?? b.sold_on ?? today(); }
+  if (upd.stage === "gifted") upd.avail = "подарована";
+  if (upd.stage === "library" && !b.bought_on && !upd.bought_on) upd.bought_on = today();
+  if (upd.stage === "library" && ["продана", "подарована"].includes(b.avail)) upd.avail = "у колекції";
+  if (upd.stage && upd.stage !== "wish") upd.wish_kind = null;
+  if (upd.stage === "wish" && !b.wish_kind && !upd.wish_kind) upd.wish_kind = "Хочу купити";
+  if ("lent_to" in upd) { upd.avail = upd.lent_to ? "позичена" : (b.avail === "позичена" ? "у колекції" : b.avail); if (upd.lent_to && !b.lent_on && !upd.lent_on) upd.lent_on = today(); if (!upd.lent_to) { upd.lent_on = null; upd.return_by = null; } }
+  // перечитування, як у старому сайті: нова дата при вже наявній — стара йде в legacy.reads
+  if (upd.finished_on && b.finished_on && upd.finished_on !== b.finished_on && set.reread) {
+    const reads = Array.from(new Set([...((b.legacy || {}).reads || []), String(b.finished_on)])).sort();
+    upd.legacy = { ...(b.legacy || {}), reads };
+  }
+  if (upd.read_status === "прочитано" && !upd.finished_on && !b.finished_on) upd.finished_on = today();
+  if (upd.read_status === "читаю" && !b.started_on && !upd.started_on) upd.started_on = today();
+  chk(await db.from("books").update(upd).eq("id", id), "books");
+  if ("author" in upd) await v2SyncAuthors(id, upd.author || "");
+  if (upd.started_on) await v2Event(id, "started", upd.started_on);
+  if (upd.finished_on && (upd.read_status || b.read_status) === "прочитано") await v2Event(id, "finished", upd.finished_on);
+  if (upd.stage === "sold") await v2Event(id, "sold", upd.sold_on, { price: upd.sold_price ?? b.sold_price ?? null });
+  if (upd.stage === "gifted") await v2Event(id, "gifted", today());
+  if (upd.lent_to) await v2Event(id, "lent", upd.lent_on || b.lent_on || today(), { to: upd.lent_to });
+  if (upd.stage === "library" && b.stage !== "library") await v2Event(id, "got", upd.bought_on || b.bought_on || today());
+  await log("✏️ Змінено (новий сайт)", b.title, b.author, notes.join("; "), id);
+  const fresh = chk(await db.from("books").select("*").eq("id", id).single(), "books") as Row;
+  const L = fresh.legacy || {}; fresh.rereads = Array.isArray(L.reads) ? L.reads : []; delete fresh.legacy;
+  return { id, changed: true, book: fresh };
+}
+async function v2Set(p: Row) {
+  const table = s(p?.table); const id = Math.round(Number(p?.id));
+  if (table === "books") return v2BookSet(id, p.set || {});
+  const allowed = V2_TABLES[table]; if (!allowed) fail("Невідома таблиця.");
+  const old = chk(await db.from(table).select("*").eq("id", id).maybeSingle(), table) as Row;
+  if (!old) fail("Запис не знайдено.");
+  const upd: Row = {};
+  for (const [k, v] of Object.entries(p.set || {})) { if (!allowed.has(k)) fail(`Поле ${k} не можна змінювати.`); upd[k] = v2Val(k, v); }
+  if (table === "parcels" && upd.currency === "EUR" || (table === "parcels" && old.currency === "EUR" && ("cost" in upd || "got_on" in upd))) {
+    const day = upd.got_on || old.got_on || today(); const cost = "cost" in upd ? upd.cost : old.cost;
+    if (cost != null) upd.cost_uah = Math.round(cost * (await nbuRate("EUR", day)));
+  }
+  chk(await db.from(table).update(upd).eq("id", id), table);
+  if (table === "authors" && upd.name && upd.name !== old.name) {
+    const links = chk(await raw.from("book_authors").select("book_id").eq("author_id", id), "book_authors") as Row[];
+    for (const l of links) {
+      const b = chk(await db.from("books").select("id,author,title").eq("id", l.book_id).maybeSingle(), "books") as Row;
+      if (!b) continue;
+      const na = s(b.author).split(/\s*,\s*/).map((x) => (x === old.name ? upd.name : x)).join(", ");
+      if (na !== b.author) { chk(await db.from("books").update({ author: na }).eq("id", b.id), "books"); await log("✍️ Автора виправлено (новий сайт)", b.title, na, `«${b.author}» → «${na}»`, b.id); }
+    }
+    upd.aliases = Array.from(new Set([...(old.aliases || []), old.name]));
+    chk(await db.from("authors").update({ aliases: upd.aliases }).eq("id", id), "authors");
+  }
+  if (table === "places" && upd.name && upd.name !== old.name) {
+    const all = await v2Places();
+    const kids = (pid: number): number[] => [pid, ...all.filter((x) => x.parent_id === pid).flatMap((x) => kids(x.id))];
+    const ids = kids(id);
+    const bs = chk(await db.from("books").select("id,place_id").in("place_id", ids), "books") as Row[];
+    for (const b of bs) { const t = v2PlaceText(all, b.place_id); chk(await db.from("books").update(t).eq("id", b.id), "books"); }
+  }
+  await log("✏️ Змінено (новий сайт)", table, "", `${table} №${id}: ${Object.entries(upd).map(([k, v]) => `${k}=${v ?? "—"}`).join(", ")}`, null);
+  return { id, row: chk(await db.from(table).select("*").eq("id", id).single(), table) };
+}
+async function nbuRate(code: string, day: string): Promise<number> {
+  const d = (V2_DATE.test(day) ? day : today()).replace(/-/g, "");
+  try {
+    const r = await fetch(`https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=${code}&date=${d}&json`, { signal: AbortSignal.timeout(8000) });
+    const j = await r.json(); const rate = Number(j?.[0]?.rate);
+    if (rate > 0) return rate;
+  } catch { /* */ }
+  fail("Не вдалося взяти курс НБУ. Спробуй ще раз.");
+  return 0;
+}
+async function v2Create(p: Row) {
+  const table = s(p?.table); const allowed = V2_TABLES[table];
+  if (!allowed || table === "authors") fail("Невідома таблиця.");
+  const row: Row = {};
+  for (const [k, v] of Object.entries(p.row || {})) { if (!allowed.has(k)) fail(`Поле ${k} не можна задати.`); row[k] = v2Val(k, v); }
+  if (table === "parcels" && row.currency === "EUR" && row.cost != null) row.cost_uah = Math.round(row.cost * (await nbuRate("EUR", row.got_on || row.sent_on || today())));
+  if (table === "places" && !row.name) fail("Дай місцю назву.");
+  const out = chk(await db.from(table).insert(row).select("*").single(), table) as Row;
+  const ids: number[] = (Array.isArray(p.books) ? p.books : []).map(Number).filter((x: number) => x > 0);
+  if (ids.length && (table === "orders" || table === "parcels")) {
+    const col = table === "orders" ? "order_id" : "parcel_id";
+    const extra: Row = table === "orders" ? { order_no: out.order_no || null, shop: out.shop || null } : {};
+    for (const [k, v] of Object.entries(extra)) if (v == null) delete extra[k];
+    chk(await db.from("books").update({ [col]: out.id, ...extra }).in("id", ids), "books");
+  }
+  await log("＋ Додано (новий сайт)", table, "", `${table} №${out.id}${ids.length ? `, книг: ${ids.length}` : ""}`, null);
+  return { row: out };
+}
+async function v2Delete(p: Row) {
+  const table = s(p?.table); const id = Math.round(Number(p?.id));
+  if (!["places", "orders", "parcels", "book_events"].includes(table)) fail("Це не можна видалити тут.");
+  if (table === "places") {
+    const kids = chk(await db.from("places").select("id").eq("parent_id", id), "places") as Row[];
+    const bs = chk(await db.from("books").select("id").eq("place_id", id).limit(1), "books") as Row[];
+    if (kids.length || bs.length) fail("Спершу прибери звідси книги й вкладені місця.");
+  }
+  if (table === "orders") chk(await db.from("books").update({ order_id: null }).eq("order_id", id), "books");
+  if (table === "parcels") chk(await db.from("books").update({ parcel_id: null }).eq("parcel_id", id), "books");
+  chk(await db.from(table).delete().eq("id", id), table);
+  await log("🗑 Видалено (новий сайт)", table, "", `${table} №${id}`, null);
+  return { ok: true };
+}
+/** Масове переміщення: книги → місце (полиця, ряд, тумбочка, Київ), з порядком, якщо треба. */
+async function v2Move(p: Row) {
+  const ids: number[] = (Array.isArray(p?.ids) ? p.ids : []).map(Number).filter((x: number) => x > 0);
+  if (!ids.length) fail("Не вибрано жодної книги.");
+  const placeId = p.place_id == null || p.place_id === "" ? null : Math.round(Number(p.place_id));
+  const all = await v2Places();
+  if (placeId && !all.some((x) => x.id === placeId)) fail("Такого місця немає.");
+  const t = v2PlaceText(all, placeId);
+  const books = chk(await db.from("books").select("id,title,author,place,shelf").in("id", ids), "books") as Row[];
+  let pos = Number(p.pos) > 0 ? Math.round(Number(p.pos)) : null;
+  for (const id of ids) {
+    const b = books.find((x) => x.id === id); if (!b) continue;
+    const upd: Row = { place_id: placeId, place: t.place, shelf: t.shelf, place_pos: pos };
+    if (p.lying != null) upd.lying = !!p.lying;
+    chk(await db.from("books").update(upd).eq("id", id), "books");
+    await log("📍 Переставлено (новий сайт)", b.title, b.author, `${[b.place, b.shelf].filter(Boolean).join(" · ") || "—"} → ${[t.place, t.shelf].filter(Boolean).join(" · ") || "—"}`, id);
+    if (pos) pos++;
+  }
+  return { moved: ids.length, place: t };
+}
+/** Порядок книг у ряду: ids у потрібному порядку. */
+async function v2Order(p: Row) {
+  const ids: number[] = (Array.isArray(p?.ids) ? p.ids : []).map(Number).filter((x: number) => x > 0);
+  for (let i = 0; i < ids.length; i++) chk(await db.from("books").update({ place_pos: i + 1 }).eq("id", ids[i]), "books");
+  if (ids.length) await log("↕️ Порядок на полиці (новий сайт)", "", "", `книг: ${ids.length}`, null);
+  return { ok: true };
+}
+async function v2Settings(p: Row) {
+  const cur = (await kvGet("v2", {})) || {};
+  const next = { ...cur };
+  for (const k of ["budget", "theme", "dark", "font"]) if (p && k in p) next[k] = p[k];
+  if (next.budget != null) next.budget = Math.max(0, Math.round(Number(next.budget) || 0));
+  await kvSet("v2", next);
+  return next;
+}
+async function v2Book(p: Row) {
+  const b = chk(await db.from("books").select("id,isbn").eq("id", Math.round(Number(p?.id))).maybeSingle(), "books") as Row;
+  if (!b) fail("Книгу не знайдено.");
+  const cat = b.isbn ? (await raw.from("catalog").select("description,year,rating,series_total,sources").eq("isbn", b.isbn).maybeSingle()).data : null;
+  const logRows = (await db.from("log").select("at,action,details").eq("book_id", b.id).order("id", { ascending: false }).limit(20)).data || [];
+  return { id: b.id, description: cat?.description || "", year: cat?.year || null, grRating: cat?.rating || null, log: logRows };
+}
+/** Замовлення з нового сайту: книги (як у старому lbApiOrder) + запис замовлення з оплатою, знижкою й доставкою. */
+async function v2NewOrder(p: Row) {
+  const r = await apiOrder({ items: p.items, mode: "order", date: p.ordered_on, where: p.shop, num: p.order_no }) as Row;
+  const o = await v2Create({ table: "orders", row: { shop: p.shop, order_no: p.order_no, ordered_on: p.ordered_on || today(), pay_kind: p.pay_kind || "pre",
+    paid_on: p.pay_kind === "post" ? null : (p.paid_on || p.ordered_on || today()), discount: p.discount, delivery: p.delivery, expected_on: p.expected_on, preorder: !!p.preorder, note: p.note }, books: r.rows });
+  return { ...r, order: o.row };
+}
+
 const API: Record<string, (...a: any[]) => Promise<unknown>> = {
   lbApiLookup: (q: Row) => apiLookup(q),
   lbApiData: () => readAll(),
@@ -1017,6 +1252,15 @@ const API: Record<string, (...a: any[]) => Promise<unknown>> = {
   lbApiPush: (p: Row) => apiPush(p || {}),
   lbApiInvites: (p: Row) => apiInvites(p || {}),
   lbApiSetPlaces: (p: Row) => apiSetPlaces(p || {}),
+  lbV2Data: () => v2Data(),
+  lbV2Book: (p: Row) => v2Book(p || {}),
+  lbV2Set: (p: Row) => v2Set(p || {}),
+  lbV2Create: (p: Row) => v2Create(p || {}),
+  lbV2Delete: (p: Row) => v2Delete(p || {}),
+  lbV2Move: (p: Row) => v2Move(p || {}),
+  lbV2Order: (p: Row) => v2Order(p || {}),
+  lbV2NewOrder: (p: Row) => v2NewOrder(p || {}),
+  lbV2Settings: (p: Row) => v2Settings(p || {}),
   lbApiAutoFill: async () => ({ started: false, note: "У новій базі дані про книги доповнюються самі, кнопка не потрібна." }),
 };
 
