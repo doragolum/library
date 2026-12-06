@@ -90,7 +90,7 @@
         '<div class="was' + (long && was ? ' desc' + (S.open['w' + p.id] ? ' open' : '') : '') + '"' + (long && was ? ' data-a="desc" data-v="w' + p.id + '"' : '') + '>Було: ' + (was ? esc(was) : '—') + '</div>' +
         '<div class="will' + (long ? ' desc' + (S.open[p.id] ? ' open' : '') : '') + '"' + (long ? ' data-a="desc" data-v="' + p.id + '"' : '') + '>Стане: ' + (long && p.new_value ? esc(will) : '<b>' + esc(will) + '</b>') + '</div>' +
         '<div class="src">' + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.source || 'джерело') + ' ↗</a>' : esc(p.source || '')) + (p.sure ? ' · <span class="sure">✓ певно</span>' : '') + '</div>' +
-        (p.note ? '<div class="note">' + esc(p.note) + '</div>' : '') + '</div></label>';
+        (p.note ? '<div class="note' + (p.sure ? ' ok' : '') + '">' + esc(p.note) + '</div>' : '') + '</div></label>';
     });
     h += '<div class="fact"><button class="btn p sm" data-a="save-book" data-v="' + b.id + '">Зберегти позначене</button><button class="btn sm" data-a="no-book" data-v="' + b.id + '">Не те, відхилити</button></div></div>';
     return h;
