@@ -341,7 +341,7 @@ async function ensureCatalog(isbn: string | null, b: Row) {
 async function seriesId(name: unknown, author: unknown, total?: unknown): Promise<number | null> {
   const n = s(name);
   if (!n || n === "-") return null;
-  const list = chk(await db.from("series").select("id,name,author,total").ilike("name", n), "series") as Row[];
+  const list = chk(await db.from("series").select("id,name,author,total").ilike("name", n).is("merged_into", null), "series") as Row[];  // 06.12: злиті серії не шукаються
   const a = norm(author);
   const hit = list.find((x) => norm(x.author) === a) || list.find((x) => a.split(" ").some((w) => w.length > 3 && norm(x.author).includes(w.slice(0, -2)))) || (list.length === 1 ? list[0] : null);
   const t = num(total);
@@ -362,7 +362,7 @@ const yesNo = (v: boolean | null | undefined) => (v === true ? "Так" : v === 
 const tags = (a: unknown) => (Array.isArray(a) ? a.join(", ") : s(a));
 async function readAll() {
   const [rows, series, kvRows, logRows, journal] = await Promise.all([
-    allRows("books"), allRows("series"),
+    allRows("books"), allRows("series", "*", (q) => q.is("merged_into", null)),  // 06.12: злиті серії сайт не бачить
     db.from("kv").select("key,value").in("key", ["goals", "shelf_marks", "news", "options", "series_catalog", "profile", "streak", "places"].map(kk)),
     db.from("log").select("at,action,title,author,details").order("id", { ascending: false }).limit(30),
     journalAll().catch(() => []),
