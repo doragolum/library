@@ -556,6 +556,7 @@ async function apiAddBook(req: Row) {
   } else {
     row.legacy = { id: await newId() };
     id = (chk(await db.from("books").insert(row).select("id").single(), "books") as Row).id;
+    fillKick(id);
     if (req.wish?.title) wishNote = "not-found";
   }
   await log("➕ Додано з додатку", b.title, b.author, [b.avail, b.place, b.shelf, b.prio ? "пріоритет " + b.prio : ""].filter(Boolean).join(", "), id);
@@ -597,6 +598,7 @@ async function apiAddWish(req: Row) {
   if (row.stage === "wish" && !row.wish_kind) row.wish_kind = "Хочу купити";
   await ensureCatalog(row.isbn, row);
   const id = (chk(await db.from("books").insert(row).select("id").single(), "books") as Row).id;
+  fillKick(id);
   await log("🛒 Додано в бажанки з додатку", req.title, req.author, req.series ? req.series + (req.part ? " #" + req.part : "") : "", id);
   return { ok: true, row: id };
 }
@@ -645,6 +647,7 @@ async function apiOrder(req: Row) {
       if (!isWish) row.ordered_on = od;
       if (xk && !(await isbnOwner(xk))) { await ensureCatalog(xk, row); row.isbn = xk; }
       const id = (chk(await db.from("books").insert(row).select("id").single(), "books") as Row).id;
+      fillKick(id);
       wishes.push({ id, ...row });
       out.added++; out.rows.push(id);
       await log(isWish ? "＋ Нова бажанка (з додатку)" : "🧾 Замовлено, додано в бажанки (з додатку)", x.title, x.author, [req.where, req.num ? "№" + req.num : ""].filter(Boolean).join(" · "), id);
@@ -1153,6 +1156,7 @@ async function v2Create(p: Row) {
   if (table === "parcels" && row.currency === "EUR" && row.cost != null) row.cost_uah = Math.round(row.cost * (await nbuRate("EUR", row.got_on || row.sent_on || today())));
   if (table === "places" && !row.name) fail("Дай місцю назву.");
   const out = chk(await db.from(table).insert(row).select("*").single(), table) as Row;
+  if (table === "books") fillKick(out.id);
   const ids: number[] = (Array.isArray(p.books) ? p.books : []).map(Number).filter((x: number) => x > 0);
   if (ids.length && (table === "orders" || table === "parcels")) {
     const col = table === "orders" ? "order_id" : "parcel_id";
@@ -1259,6 +1263,35 @@ async function fillList() {
   });
   return { books: list, proposals: props.filter((p) => ids.has(p.book_id)), names: FILL_NAMES };
 }
+
+/** Пошук пропусків (функція fill-scan) для книги чи всіх; пише лише пропозиції. */
+async function fillCall(body: Row, ms = 120000) {
+  const tok = await kvGet("import_token", "");
+  const r = await Promise.race([
+    fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/fill-scan", { method: "POST", headers: { "Content-Type": "application/json", "x-import-token": String(tok) }, body: JSON.stringify(body) }).then((x) => x.json()).catch(() => null),
+    new Promise((res) => setTimeout(() => res(null), ms)),
+  ]);
+  return r as Row | null;
+}
+/** Нова книга чи бажанка: шукаємо одразу у фоні (відповідь не чекає). */
+function fillKick(id: number) {
+  if (!(id > 0)) return;
+  const p = fillCall({ id }, 140000).catch(() => null);
+  try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch { /* */ }
+}
+async function fillRun(p: Row) {
+  const id = Math.round(Number(p?.id)) || 0;
+  if (id) {
+    const own = chk(await db.from("books").select("id").eq("id", id).maybeSingle(), "books");
+    if (!own) fail("Книгу не знайдено.");
+    await fillCall({ id }, 60000);
+    await fillCall({ id, check: true }, 40000);
+    const props = chk(await db.from("fill_proposals").select("id,book_id,field,old_value,new_value,source,url,note,sure").eq("book_id", id).eq("status", "new").order("id"), "fill_proposals") as Row[];
+    return { proposals: props };
+  }
+  const [a, b] = await Promise.all([fillCall({ n: 12 }, 120000), fillCall({ n: 60, check: true }, 120000)]);
+  return { scanned: a?.done?.length ?? 0, left: (a?.left ?? 0) + (b?.left ?? 0), checked: b?.done?.length ?? 0 };
+}
 async function fillDecide(p: Row) {
   const okIds = (Array.isArray(p?.ok) ? p.ok : []).map(Number).filter((x: number) => x > 0);
   const noIds = (Array.isArray(p?.no) ? p.no : []).map(Number).filter((x: number) => x > 0);
@@ -1349,6 +1382,7 @@ const API: Record<string, (...a: any[]) => Promise<unknown>> = {
   lbV2Settings: (p: Row) => v2Settings(p || {}),
   lbFillList: () => fillList(),
   lbFillDecide: (p: Row) => fillDecide(p || {}),
+  lbFillRun: (p: Row) => fillRun(p || {}),
   lbApiAutoFill: async () => ({ started: false, note: "У новій базі дані про книги доповнюються самі, кнопка не потрібна." }),
 };
 

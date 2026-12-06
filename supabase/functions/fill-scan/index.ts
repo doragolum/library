@@ -237,6 +237,7 @@ Deno.serve(async (req) => {
     const wf = new Map(((chk(await db.from("wish_found").select("key,status,data,tried_at"), "wish_found")) as Row[]).map((r) => [r.key, r]));
     const scanRows = chk(await db.from("fill_scanned").select("book_id,scanned_at,checked_at"), "fill_scanned") as Row[];
     const scanned = new Set(scanRows.filter((r) => r.scanned_at).map((r) => r.book_id));
+    const scanAt = new Map(scanRows.filter((r) => r.scanned_at).map((r) => [r.book_id, new Date(r.scanned_at).getTime()]));
     const checked = new Set(scanRows.filter((r) => r.checked_at).map((r) => r.book_id));
     const used = new Set(all.filter((b) => b.isbn && !["sold", "gifted"].includes(b.stage)).map((b) => b.isbn));
     const guess = genreModel(all.filter((b) => LIBLIKE.includes(b.stage)), cat);
@@ -253,7 +254,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, check: true, done: out.filter((x: Row) => x.props?.length || x.error), left: todo.length - out.length });
     }
     const gapOf = (b: Row) => empty(b.isbn) || empty(b.cover) || !b.pages || empty(b.orig_title) || empty(b.genre) || !(b.isbn && cat.get(b.isbn)?.description);
-    const todo = all.filter((b) => ACTIVE.includes(b.stage) && gapOf(b) && (body.id ? b.id === Number(body.id) : !scanned.has(b.id)) && (!body.mod || b.id % Number(body.mod) === Number(body.part || 0)))
+    const todo = all.filter((b) => ACTIVE.includes(b.stage) && gapOf(b) && (body.id ? b.id === Number(body.id) : !scanned.has(b.id) || (scanAt.get(b.id) || 0) < Date.now() - 30 * 864e5) && (!body.mod || b.id % Number(body.mod) === Number(body.part || 0)))
       .sort((a, b) => Number(a.stage === "library") - Number(b.stage === "library") || a.id - b.id);
     const started = Date.now(), out = [];
     for (const b of todo.slice(0, n)) {
