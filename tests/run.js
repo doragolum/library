@@ -194,6 +194,15 @@ test('me: без теплокарти й відзнак, налаштуванн�
   await tab(page, 'plan');
   assert.ok(!(await txt(page, '#app')).includes('Полиця грудня'));
 });
+test('plan: закинуту книгу можна знайти й додати в план місяця', async ({ page }) => {
+  await tab(page, 'plan');
+  await page.click('[data-action="plan-pick"]'); await page.waitForTimeout(150);
+  await page.fill('[data-input="pq"]', 'Закинута'); await page.waitForTimeout(200);
+  const t = await txt(page, '#pqres');
+  assert.ok(t.includes('Закинута з датою') && t.includes('закинула'), t.slice(0, 200));
+  await page.click('#pqres [data-action="plan-set"]'); await page.waitForTimeout(200);
+  assert.ok((await txt(page, '#pqres')).includes('у плані'), await txt(page, '#pqres'));
+});
 test('offline: закладка без інтернету чекає в черзі й іде, коли зв\'язок є', async ({ page, calls }) => {
   await page.route('**/functions/v1/**', (r) => r.abort());
   await tab(page, 'shelves');

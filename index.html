@@ -4250,12 +4250,20 @@ h1,h2,h3,h4{letter-spacing:0}
   function readingNow() { return S.inLib.filter(function (b) { return low(b.status) === 'читаю' && low(b.avail) !== 'позичена'; }).sort(function (a, b) { return String(b.started || '').localeCompare(String(a.started || '')); }); }
   /** Книги в плані на місяць (не прочитані): разом із «хвостами» з минулих місяців. */
   function pileFor(ym) {
-    return S.inLib.filter(function (b) { return b.plan && (b.plan === ym || (ym === curYm() && b.plan < ym)) && !isRead(b) && !isDropped(b) && low(b.status) !== 'читаю'; })
+    // 07.12: закинуті й почати книги теж можна планувати; не дублюємо лише ті, що вже в «Зараз читаю»
+    var now = ym === curYm() ? readingNow() : [];
+    return S.inLib.filter(function (b) { return b.plan && (b.plan === ym || (ym === curYm() && b.plan < ym)) && !isRead(b) && now.indexOf(b) === -1; })
       .sort(function (a, b) { return (a.plan < ym ? 0 : 1) - (b.plan < ym ? 0 : 1) || (a.pages || 350) - (b.pages || 350); });
+  }
+  function planStTag(b) {
+    var st = low(b.status);
+    if (st === 'читаю') return ' · читаю' + (b.page ? ', с. ' + b.page : '') + (low(b.avail) === 'позичена' ? ' · позичена' : '');
+    if (st === 'закинула') return ' · закинула' + (b.page ? ' на с. ' + b.page : '');
+    return b.page ? ' · почала, с. ' + b.page : '';
   }
   function planForecast(ym) {
     var pile = pileFor(ym), reading = ym === curYm() ? readingNow() : [];
-    var left = pile.reduce(function (a, b) { return a + (b.pages || 350); }, 0) + reading.reduce(function (a, b) { return a + pagesLeft(b); }, 0);
+    var left = pile.reduce(function (a, b) { return a + (low(b.status) === 'читаю' ? pagesLeft(b) : (b.pages || 350)); }, 0) + reading.reduce(function (a, b) { return a + pagesLeft(b); }, 0);
     var pace = S.pace || 50;
     var daysLeft = ym === curYm() ? dimOf(ym) - Number(D.today.slice(8, 10)) + 1 : dimOf(ym);
     var need = Math.ceil(left / pace);
@@ -4662,7 +4670,7 @@ h1,h2,h3,h4{letter-spacing:0}
     if (!pile.length) return h + '<p class="muted small">У плані поки нічого. Додай книги, які хочеш прочитати цього місяця.</p><button class="btn p" data-action="plan-pick" data-to="' + ym + '">＋ Спланувати ' + MONTHS_ON[mIdx(ym)] + '</button></div>';
     h += '<div class="mpl">' + pile.map(function (b) {
       var d = Math.max(1, Math.ceil(pg(b) / pace));
-      return '<div class="mpr"><span class="mpsw" style="background:' + genreColor(b.genre) + '"></span><div class="grow" style="min-width:0" data-book="' + b.row + '"><b class="el">' + esc(b.title) + (b.plan < ym ? '<span class="mptag">з ' + MONTHS_FROM[mIdx(b.plan)] + '</span>' : '') + '</b><div class="muted small">' + (b.pages ? b.pages + ' стор. · ' : '') + '~' + d + ' ' + dayWord(d) + '</div></div><button class="btn sm" data-action="qm-start" data-row="' + b.row + '">Почати</button></div>';
+      return '<div class="mpr"><span class="mpsw" style="background:' + genreColor(b.genre) + '"></span><div class="grow" style="min-width:0" data-book="' + b.row + '"><b class="el">' + esc(b.title) + (b.plan < ym ? '<span class="mptag">з ' + MONTHS_FROM[mIdx(b.plan)] + '</span>' : '') + '</b><div class="muted small">' + (b.pages ? b.pages + ' стор. · ' : '') + '~' + d + ' ' + dayWord(d) + planStTag(b) + '</div></div>' + (low(b.status) === 'читаю' ? '' : '<button class="btn sm" data-action="qm-start" data-row="' + b.row + '">' + (isDropped(b) ? 'Знову' : 'Почати') + '</button>') + '</div>';
     }).join('') + '</div><button class="lnk" style="margin-top:8px" data-action="plan-pick" data-to="' + ym + '">＋ Додати книгу</button>';
     return h + '</div>';
   }
@@ -5344,7 +5352,7 @@ h1,h2,h3,h4{letter-spacing:0}
   function showPlan() {
     navTo(showPlan, [], 'План читання');
     var ym = curYm();
-    var planned = S.inLib.filter(function (b) { return b.plan && !isRead(b) && !isDropped(b); });
+    var planned = S.inLib.filter(function (b) { return b.plan && !isRead(b); });
     var months = uniq(planned.map(function (b) { return b.plan < ym ? 'old' : b.plan; }).concat([ym, addMonths(ym, 1)])).sort(function (a, b) { return a === 'old' ? -1 : b === 'old' ? 1 : a < b ? -1 : 1; });
     var h = heads() + '<div class="row"><h2 class="grow" style="margin:0">📅 План читання</h2><button class="btn p" data-action="plan-pick" data-to="' + ym + '">＋ Додати книги</button></div>';
     h += '<p class="muted small">Щоб перенести книгу, утримуй її (або правий клік) і вибери місяць. Також місяць можна змінити в картці книги.</p>';
@@ -5367,12 +5375,12 @@ h1,h2,h3,h4{letter-spacing:0}
     var ym = curYm(), q = norm(view.pq || '');
     var chips = [0, 1, 2, 3, 4, 5].map(function (i) { var m = addMonths(ym, i); return '<button data-action="plan-pick" data-to="' + m + '" class="' + (m === to ? 'on' : '') + '">' + monthLabel(m) + '</button>'; }).join('');
     var scores = {}; recommend().forEach(function (r, i) { scores[r.b.row] = 1000 - i; });
-    var list = S.inLib.filter(function (b) { return !isRead(b) && !isDropped(b) && (!q || q.split(' ').every(function (w) { return b._q.indexOf(w) !== -1; })); })
+    var list = S.inLib.filter(function (b) { return !isRead(b) && (!q || q.split(' ').every(function (w) { return b._q.indexOf(w) !== -1; })); })
       .sort(function (a, b) { return (b.plan === to) - (a.plan === to) || (scores[b.row] || 0) - (scores[a.row] || 0) || a.author.localeCompare(b.author, 'uk'); }).slice(0, 60);
-    var h = heads() + '<h2 style="margin-top:0">Додати в план</h2><div class="pick">' + chips + '</div>' + sbox('<input type="search" data-input="pq" placeholder="Пошук серед непрочитаних" value="' + esc(view.pq || '') + '">', '', 'margin:6px 0 10px');
+    var h = heads() + '<h2 style="margin-top:0">Додати в план</h2><div class="pick">' + chips + '</div>' + sbox('<input type="search" data-input="pq" placeholder="Пошук серед непрочитаних і закинутих" value="' + esc(view.pq || '') + '">', '', 'margin:6px 0 10px');
     h += '<div id="pqres">' + list.map(function (b) {
       var on = b.plan === to;
-      return '<div class="lst" data-book="' + b.row + '">' + cover(b) + '<div class="grow"><b>' + esc(b.title) + '</b><div class="muted small">' + esc(b.author) + (b.pages ? ' · ' + b.pages + ' стор.' : '') + (b.plan && !on ? ' · у плані на ' + MONTHS_ON[mIdx(b.plan)] : '') + (!atHome(b) ? ' · ' + esc(b.avail) : '') + '</div></div>' +
+      return '<div class="lst" data-book="' + b.row + '">' + cover(b) + '<div class="grow"><b>' + esc(b.title) + '</b><div class="muted small">' + esc(b.author) + (b.pages ? ' · ' + b.pages + ' стор.' : '') + planStTag(b) + (b.plan && !on ? ' · у плані на ' + MONTHS_ON[mIdx(b.plan)] : '') + (!atHome(b) ? ' · ' + esc(b.avail) : '') + '</div></div>' +
         '<button class="btn' + (on ? ' p' : '') + '" data-action="plan-set" data-row="' + b.row + '" data-to="' + (on ? '' : to) + '">' + (on ? '✓ у плані' : '＋ ' + MONTHS_ON[mIdx(to)]) + '</button></div>';
     }).join('') + '</div>';
     openModal(h, true);
@@ -5849,7 +5857,7 @@ h1,h2,h3,h4{letter-spacing:0}
     }
     if (a === 'plan-move-old') {
       var to3 = act.getAttribute('data-to');
-      saveMany(S.inLib.filter(function (x) { return x.plan && x.plan < curYm() && !isRead(x) && !isDropped(x); }).map(function (x) { return { kind: 'library', item: x, set: { plan: to3 } }; }));
+      saveMany(S.inLib.filter(function (x) { return x.plan && x.plan < curYm() && !isRead(x); }).map(function (x) { return { kind: 'library', item: x, set: { plan: to3 } }; }));
     }
     if (a === 'tip-hide') { view.tipHide = act.getAttribute('data-ym'); render(); }
     if (a === 'page-dlg' && b) pageDialog(b);
