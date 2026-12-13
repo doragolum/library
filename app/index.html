@@ -205,10 +205,12 @@ const shelfOf=b=>{let p=PL[b.pl];while(p&&p.kind==='row')p=PL[p.parent];return p
 /* covers */
 const PAL=[['#3B3530','#EEEEF3'],['#7A5C4A','#F3F3F7'],['#A47E62','#FFF6EC'],['#CDBBA7','#3A2C22'],['#5E6B62','#EEF1EA'],['#8C6E7E','#F8EEF3'],['#2F3A44','#E6ECF1'],['#B5643D','#FFF1E6'],['#E2D6C9','#3A2C22'],['#4E4038','#F0E4D6'],['#6F7F86','#F1F5F6'],['#9A4E4E','#FCEDEA']];
 const hh=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const MRC={"1996": "як корол", "2018": "орден фе", "2019": "гаррі по", "2020": "гаррі по", "2029": "гордість", "2033": "прихован", "2064": "пташиний", "2095": "паперова", "2102": "кров гер", "2110": "небажани", "2111": "зраджені", "2128": "веріті", "2132": "клітемне", "2142": "тюремна ", "2158": "проклятт", "2176": "дружина ", "2182": "зіпсован", "2208": "одне тем", "2209": "дві круч", "2230": "двір роз", "2235": "корона о", "2236": "клинок а", "2237": "спадкоєм", "2238": "королева", "2239": "імперія ", "2245": "алхімізо", "2263": "дівчинка", "2277": "голодні ", "2312": "донька к", "2317": "незаверш", "2319": "лабіринт", "2326": "служниця", "2327": "блок d", "2328": "бойфренд", "2331": "вчитель", "2581": "у його о", "2583": "диявол н", "2595": "ця мрія ", "2596": "агент"}; /* обкладинки з прототипу MonthRead, якщо в базі немає своєї */
 function cov(b,w,h,extra=''){
   const st=h?`width:${w}px;height:${h}px;`:'';
   const ok=b.rs==='прочитано'?`<span class="ok">${I('check',12,2.6)}</span>`:'';
-  if(b.c)return `<div class="bk" style="${st}${extra}"><img src="${esc(b.c)}" alt="" loading="lazy" referrerpolicy="no-referrer">${ok}</div>`;
+  const src=b.c||(MRC[b.id]&&b.t.toLowerCase().replace(/\s+/g,' ').startsWith(MRC[b.id])?'covers/c'+b.id+'.jpg':'');
+  if(src)return `<div class="bk" style="${st}${extra}"><img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">${ok}</div>`;
   const[bg,fg]=PAL[hh(b.t)%PAL.length];const W=w||100;
   const fs=Math.max(7,Math.round(W*.12)),pad=Math.max(5,Math.round(W*.09));
   return `<div class="bk" style="${st}background:${bg};color:${fg};padding:${pad}px ${pad}px ${pad}px ${pad+3}px;${extra}"><b style="font-size:${fs}px">${esc(b.t)}</b>${W>=56?`<small style="font-size:${Math.max(6.5,fs*.68)}px">${esc(b.a)}</small>`:''}${ok}</div>`;
@@ -705,7 +707,7 @@ function jarSheet(spin){const pm=pls.m==='none'?CUR:pls.m,P=jarPool(),r=jr.res&&
 /* ---------- BOOK BATTLE ---------- */
 const BT={best:{m:[],w:{}},worst:{m:[],w:{}}};const bt={k:'best'};let duel=null;
 const QS=[['q1',[0,1,2]],['q2',[3,4,5]],['q3',[6,7,8]],['q4',[9,10,11]]];
-function btEnt(slot){const x=BT[bt.k];const q=QS.find(q=>q[0]===slot);if(q)return q[1].map(i=>x.m[i]);return slot==='h1'?[x.w.q1,x.w.q2]:slot==='h2'?[x.w.q3,x.w.q4]:[x.w.h1,x.w.h2]}
+function btEnt(slot,k){const x=BT[k||bt.k];const q=QS.find(q=>q[0]===slot);if(q)return q[1].map(i=>x.m[i]);return slot==='h1'?[x.w.q1,x.w.q2]:slot==='h2'?[x.w.q3,x.w.q4]:[x.w.h1,x.w.h2]}
 const bb=id=>id&&B.find(b=>b.id===id);
 function btSlot(slot,w,h){const x=BT[bt.k],id=x.w[slot],b=bb(id),E=btEnt(slot),ready=E.every(Boolean);
   if(b)return `<button data-act="duel" data-slot="${slot}" style="position:relative;border-radius:8px;box-shadow:0 0 0 2.5px #4B5A8C,0 0 24px rgba(75,90,140,.45)" aria-label="${esc(b.t)}">${cov(b,w,h)}</button>`;
@@ -727,9 +729,17 @@ function duelSheet(){const d=duel,a=bb(d.cur),b=bb(d.ents[d.i]);const best=bt.k=
   const card=o=>`<button data-act="duelpick" data-id="${o.id}" class="col" style="flex:1;gap:10px;align-items:center;text-align:center">${cov(o,120,180)}<div class="b" style="font-size:13.5px;line-height:1.2">${esc(o.t)}</div><div class="xs">${esc(o.a)}</div></button>`;
   sheet(`<div class="row"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">${best?'Яка краща?':'Яка гірша?'}</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div><div class="xs" style="margin-top:4px">Дуель ${d.i} з ${d.ents.length-1}</div>
   <div class="row" style="gap:12px;margin-top:20px;align-items:flex-start">${card(a)}<div style="align-self:center;font-size:13px;font-weight:700;color:#4B5A8C">VS</div>${card(b)}</div>`)}
-function btMonthSheet(i){const y=String(TODAY.getFullYear()),k=y+'-'+String(i+1).padStart(2,'0');const L=B.filter(b=>(b.fin||'').startsWith(k)).sort((a,c)=>(c.r||0)-(a.r||0));const cur=BT[bt.k].m[i];
-  sheet(`<div class="ttl" style="font-size:24px">${bt.k==='best'?'Найкраща':'Найгірша'} у ${MONN[i].replace(/ень$/,'ні').replace(/ий$/,'ому')}</div><div class="sm" style="margin-top:4px">Дочитані цього місяця</div>
-  <div style="margin-top:14px">${L.map(b=>`<button class="gl lrow" data-act="btset" data-i="${i}" data-id="${b.id}">${cov(b,34,51)}<div class="grow"><div class="b" style="font-size:14px">${esc(b.t)}</div><div class="xs">${esc(b.a)}${b.r?' · '+'★'.repeat(b.r):''}</div></div><span class="chk ${cur===b.id?'on':''}">${cur===b.id?I('check',14,2.4):''}</span></button>`).join('')||`<div class="empty">Цього місяця ще нічого не дочитано. Коли дочитаєш, книжка зʼявиться тут.</div>`}</div>`)}
+const btq={q:'',i:0};
+function btList(i){const y=String(TODAY.getFullYear()),k=y+'-'+String(i+1).padStart(2,'0'),s=btq.q.trim().toLowerCase(),cur=BT[bt.k].m[i];
+  const inM=B.filter(b=>(b.fin||'').startsWith(k)).sort((a,c)=>(c.r||0)-(a.r||0));
+  const L=s?B.filter(b=>b.st!=='wish'&&(b.t.toLowerCase().includes(s)||(b.a||'').toLowerCase().includes(s))).sort((a,c)=>(c.rs==='прочитано')-(a.rs==='прочитано')).slice(0,40)
+    :inM.concat(cur&&!inM.some(b=>b.id===cur)?[bb(cur)].filter(Boolean):[]);
+  const row=b=>`<button class="gl lrow" data-act="btset" data-i="${i}" data-id="${b.id}">${cov(b,34,51)}<div class="grow"><div class="b" style="font-size:14px">${esc(b.t)}</div><div class="xs">${esc(b.a)}${b.r?' · '+'★'.repeat(b.r):''}${b.fin?' · '+esc(b.fin):''}</div></div><span class="chk ${cur===b.id?'on':''}">${cur===b.id?I('check',14,2.4):''}</span></button>`;
+  return (s?'':`<div class="sm" style="margin:2px 0 8px">Дочитані цього місяця</div>`)+(L.map(row).join('')||`<div class="empty">${s?'Нічого не знайшла.':'Цього місяця в базі ще немає дочитаних. Знайди книжку пошуком угорі.'}</div>`)+(cur?`<button class="lnk" data-act="btclr" data-i="${i}" style="margin-top:10px">Прибрати вибір</button>`:'')}
+function btMonthSheet(i){btq.q='';btq.i=i;
+  sheet(`<div class="row"><div class="grow ttl" style="font-size:24px">${bt.k==='best'?'Найкраща':'Найгірша'}: ${MONN[i].toLowerCase()}</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
+  <input class="field gl" id="btq" type="search" placeholder="Знайти будь-яку книжку: назва або автор" style="margin-top:14px" autocomplete="off">
+  <div id="btlist" style="margin-top:10px">${btList(i)}</div>`)}
 function storyView(kind){const y=TODAY.getFullYear();
   let inner;
   if(kind==='year'){const R=repData(String(y)),lb=bb(BT.best.w.y||BT.best.w.h1);inner=`<div style="font-size:12px;color:#A3A8BD">Nookly · підсумки</div><div class="big" style="font-size:72px;font-weight:300;margin-top:10px">${y}</div><div style="font-size:15px;margin-top:4px">мій рік у книжках</div>
@@ -987,6 +997,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'duel':{const E=btEnt(d.slot);if(!E.every(Boolean))return;duel={slot:d.slot,ents:E,i:1,cur:E[0]};duelSheet();return}
     case 'duelpick':{duel.cur=+d.id;duel.i++;if(duel.i<duel.ents.length){duelSheet();return}const x=BT[bt.k];const old=x.w[duel.slot];x.w[duel.slot]=duel.cur;const set={[duel.slot]:duel.cur};if(old!==duel.cur){const dep={q1:['h1','y'],q2:['h1','y'],q3:['h2','y'],q4:['h2','y'],h1:['y'],h2:['y'],y:[]};dep[duel.slot].forEach(s=>{if(x.w[s])set[s]=null;delete x.w[s]})}closeSheet();refreshTop(battleView);save(nk('nkBattle',{year:TODAY.getFullYear(),kind:bt.k,set}),'Записала переможницю');return}
     case 'btmonth':btMonthSheet(+d.i);return;
+    case 'btclr':{const x=BT[bt.k],i=+d.i;const set={['m'+(i+1)]:null};x.m[i]=null;const q=QS.find(q=>q[1].includes(i))[0];[q,q<'q3'?'h1':'h2','y'].forEach(s=>{if(x.w[s])set[s]=null;delete x.w[s]});closeSheet();refreshTop(battleView);save(nk('nkBattle',{year:TODAY.getFullYear(),kind:bt.k,set}),'Прибрала');return}
     case 'btset':{const x=BT[bt.k],i=+d.i,id=+d.id;const set={['m'+(i+1)]:id};if(x.m[i]!==id){x.m[i]=id;const q=QS.find(q=>q[1].includes(i))[0];[q,q<'q3'?'h1':'h2','y'].forEach(s=>{if(x.w[s])set[s]=null;delete x.w[s]})}closeSheet();refreshTop(battleView);save(nk('nkBattle',{year:TODAY.getFullYear(),kind:bt.k,set}));return}
     case 'story':push(storyView(d.k),'story',true);return;
     case 'storysave':toast('Зроби знімок екрана: картинка вже в розмірі сторіс');return;
@@ -1050,6 +1061,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
 }
 function onInput(e){const t=e.target;
   if(t.dataset.k==='maxp'){const v=$('#maxpv');v&&(v.textContent=t.value);return}
+  if(t.id==='btq'){btq.q=t.value;$('#btlist').innerHTML=btList(btq.i);return}
   if(t.id==='pq'){pla.q=t.value;const tmp=document.createElement('div');tmp.innerHTML=planAddSheet();$('#plist').innerHTML=tmp.querySelector('#plist').innerHTML;return}
   if(t.dataset.ia!==undefined){add.items[+t.dataset.ia].a=t.value;return}
   if(t.id==='tx'){voice.text=t.value;return}
@@ -1374,11 +1386,31 @@ function refreshAll(){if(!$('#main'))return;const y=$('#main').scrollTop;render(
 let booted=false,loadedAt=0,loading=null;
 function boot(){if(!booted){booted=true;shell();render()}else refreshAll()}
 function reload(){if(loading)return loading;
-  loading=qFlush().catch(()=>0).then(()=>Promise.all([api('lbV2Data'),nk('nkData').catch(()=>null)])).then(([D,N])=>{loading=null;loadedAt=Date.now();try{localStorage.setItem(CK,JSON.stringify({D,N}))}catch(e){try{localStorage.removeItem(CK)}catch(e2){}}build(D,N);boot();afterLoad()})
+  loading=qFlush().catch(()=>0).then(()=>Promise.all([api('lbV2Data'),nk('nkData').catch(()=>null)])).then(([D,N])=>{loading=null;loadedAt=Date.now();try{localStorage.setItem(CK,JSON.stringify({D,N}))}catch(e){try{localStorage.removeItem(CK)}catch(e2){}}NKOK=!!N;build(D,N);boot();afterLoad()})
   .catch(e=>{loading=null;if(needLogin(e.message)){loginScreen(e.message);return}if(!booted)$('#app').innerHTML=`<div class="empty" style="padding-top:38vh">${esc(e.message)}<br><br><button class="ghost" onclick="location.reload()">Спробувати ще раз</button></div>`;else toast(e.message)});
   return loading}
+/* разове перенесення з прототипу MonthRead (13.12.2026): план по місяцях і Book Battle 2026. Лише порожні місця, лише якщо назва збігається. */
+let NKOK=false;
+const MR={plan:[[2018,'2026-12','Орден Фенікса'],[2019,'2027-01','Гаррі Поттер і Напівкровний'],[2020,'2027-01','Гаррі Поттер і Смертельні'],[2033,'2026-12','Приховані малюнки'],[2067,'2027-03','Герцог і я'],[2230,'2027-03','Двір розколотої'],[2238,'2026-12','Королева тіней'],[2239,'2027-01','Імперія штормів'],[2245,'2026-12','Алхімізовані'],[2277,'2026-12','Голодні ігри']],
+ year:2026,
+ best:[[2317,'Незавершений рукопис'],[2208,'Одне темне вікно'],[2331,'Вчитель'],[2328,'Бойфренд'],[2583,'Диявол носить чорне'],[2312,'Донька королеви сирен'],[2110,'Небажаний шлюб'],[2235,'Корона опівночі'],[2237,'Спадкоємиця вогню'],[2327,'Блок D'],[2111,'Зраджені обітниці'],null],
+ bestW:{q1:2208,q2:2312,h1:2208},
+ worst:[[1996,'Як король Ельфгейму'],[2029,'Гордість і упередження'],[2263,'Дівчинка, яка любила'],[2326,'Служниця спостерігає'],[2581,'У його очах'],[2595,'Ця мрія поглине'],[2596,'Агент'],[2128,'Веріті'],[2236,'Клинок асасинки'],[2209,'Дві кручені корони'],null,null],
+ worstW:{q1:2263,q2:2581,h1:2581}};
+const mrOk=(id,t)=>{const b=B.find(x=>x.id===id);if(!b)return false;const n=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();return n(b.t).includes(n(t))||n(t).includes(n(b.t))};
+function mrImport(){const F='lb.app.mr1';
+  try{if(localStorage.getItem(F)||!NKOK||!EX.me||EX.me.uid!==1)return}catch(e){return}
+  const jobs=[];let np=0,nb=0;const ttl={};for(const r of MR.best.concat(MR.worst))if(r)ttl[r[0]]=r[1];
+  for(const[id,m,t]of MR.plan)if(!PLAN[id]&&mrOk(id,t)){PLAN[id]=m;np++;jobs.push(()=>nk('nkPlan',{book_id:id,month:m}))}
+  if(TODAY.getFullYear()===MR.year)for(const k of ['best','worst']){const x=BT[k],set={};
+    MR[k].forEach((r,i)=>{if(r&&!x.m[i]&&mrOk(r[0],r[1])){x.m[i]=r[0];set['m'+(i+1)]=r[0]}});
+    for(const[sl,id]of Object.entries(MR[k+'W']))if(!x.w[sl]&&mrOk(id,ttl[id])&&btEnt(sl,k).includes(id)){x.w[sl]=id;set[sl]=id}
+    const n=Object.keys(set).length;if(n){nb+=n;jobs.push(()=>nk('nkBattle',{year:MR.year,kind:k,set}))}}
+  if(!jobs.length){try{localStorage.setItem(F,'1')}catch(e){}return}
+  const top=stack[stack.length-1];if(top&&top.dataset.key==='bat')refreshTop(battleView);else if(top&&top.dataset.key==='plan')refreshTop(planView);else if(!stack.length)render();
+  jobs.reduce((p,j)=>p.then(j),Promise.resolve()).then(()=>{try{localStorage.setItem(F,'1')}catch(e){}toast(`Перенесла з MonthRead: план — ${np}, Book Battle — ${nb}`)}).catch(e=>toast('Не все перенеслося: '+e.message+'. Спробую ще раз пізніше.'))}
 let exDone=false;
-function afterLoad(){if(exDone)return;exDone=true;loadEx().then(()=>{if(EX.me&&EX.me.uid!==1)ME.name=(EX.profile&&EX.profile.name)||EX.me.name||'Я';refreshMe();pushSync();maybeOnboard();if(OPEN_AT)setTimeout(()=>pushOpen(OPEN_AT),300)}).catch(()=>{exDone=false})}
+function afterLoad(){if(exDone)return;exDone=true;loadEx().then(()=>{if(EX.me&&EX.me.uid!==1)ME.name=(EX.profile&&EX.profile.name)||EX.me.name||'Я';refreshMe();pushSync();maybeOnboard();mrImport();if(OPEN_AT)setTimeout(()=>pushOpen(OPEN_AT),300)}).catch(()=>{exDone=false})}
 const TOK=(/[#&]access_token=([^&]+)/.exec(location.hash)||[])[1];
 if(TOK)loginMailFinish(decodeURIComponent(TOK));
 else if(!KEY&&!SES)loginScreen();
