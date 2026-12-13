@@ -1,0 +1,14 @@
+{
+  "name": "Нуклі",
+  "short_name": "Нуклі",
+  "lang": "uk",
+  "display": "standalone",
+  "scope": "./",
+  "background_color": "#E7DED4",
+  "theme_color": "#E7DED4",
+  "icons": [
+    { "src": "../icons/icon-192.png?v=3", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icons/icon-512.png?v=3", "sizes": "512x512", "type": "image/png" },
+    { "src": "../icons/maskable-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
