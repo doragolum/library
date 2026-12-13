@@ -43,7 +43,7 @@ async function open(browser, srv, data, opts = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
-  await page.goto('http://127.0.0.1:' + srv.address().port + '/?k=test', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://127.0.0.1:' + srv.address().port + '/old/?k=test', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#app') && document.querySelector('#app').innerText.length > 50, null, { timeout: 20000 });
   return { ctx, page, calls, errors };
 }

@@ -497,8 +497,8 @@ function me(){const lib=B.filter(isLib),y=String(TODAY.getFullYear()),m=y+'-'+St
   <div class="gl" style="padding:16px;margin-top:10px"><div class="lbl">Жанри вдома</div>${genres.map(([g,v])=>`<div class="hbar"><span>${esc(g)}</span><div><i style="width:${v/gx*100}%;background:#4B5A8C"></i></div><span class="xs" style="width:40px;text-align:right">${v}</span></div>`).join('')}</div>
   <div class="sec"><h2>Налаштування</h2></div>
   ${meSettings()}
-  <button class="ghost" style="width:100%;margin-top:14px" data-act="old">Відкрити звичний сайт</button>
-  <div class="note">Нова версія Nookly. Дані ті самі, що на звичному сайті: зміни видно і там, і тут.</div>`}
+  <button class="ghost" style="width:100%;margin-top:14px" data-act="old">Старий сайт (архів)</button>
+  <div class="note">Старий сайт лишився в архіві на всякий випадок. Дані ті самі: зміни видно і там, і тут.</div>`}
 
 /* ---------- MONEY ---------- */
 let SPEND=[];
@@ -1016,9 +1016,9 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'move2':{const b=B.find(x=>x.id===Number(d.id));b.pl=Number(d.p);closeSheet();refreshTop(()=>bookView(b.id));save(api('lbV2Move',{ids:[b.id],place_id:b.pl}),'Переставила');return}
     case 'edit':editSheet(+d.id);return;
     case 'edit2':{const b=B.find(x=>x.id===Number(d.id));const g=k=>($('#e_'+k).value||'').trim();const set={title:g('t'),author:g('a'),pages:g('p')||null,genre:g('g')||null,price:g('pr')||null,publisher:g('pub')||null,series_num:g('sn')||null,isbn:g('isbn')||null,release:g('rel')||null};if(!set.title){toast('Впиши назву');return}closeSheet();save(api('lbV2Set',{table:'books',id:b.id,set}),'Збережено').then(reload);return}
-    case 'soon':toast('Це поки є на звичному сайті');return;
+    case 'soon':toast('Це поки є лише на старому сайті (архів)');return;
     case 'fill':location.href='../v2/fill.html';return;
-    case 'old':location.href='../';return;
+    case 'old':location.href='../old/'+location.search;return;
     case 'copy':Object.assign(cpc,{cond:'',plan:'',note:'',pl:''});copySheet(+d.id);return;
     case 'copy2':{const id=+d.id,pl=+$('#cp_pl').value||null,note=($('#cp_note').value||'').trim();closeSheet();save(nk('nkCopy',{book_id:id,note,condition:cpc.cond,place_id:pl,plan:cpc.plan}),'Додала примірник').then(reload);return}
     case 'cprm':{closeSheet();save(nk('nkCopy',{id:+d.id,remove:true}),'Прибрала примірник').then(reload);return}
