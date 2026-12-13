@@ -108,6 +108,8 @@ textarea.field{border-radius:22px;padding:14px 18px;min-height:130px;resize:vert
 .mini{flex:1;padding:12px 14px;border-radius:20px}
 .mini .v{font-size:16px;font-weight:600}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tgl{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:rgba(24,26,36,.16);position:relative;transition:background .2s;cursor:pointer;margin:0}.tgl::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 2px 6px rgba(24,26,36,.25);transition:transform .2s}.tgl:checked{background:#4B5A8C}.tgl:checked::after{transform:translateX(18px)}.tgl:disabled{opacity:.4}
+select.field{appearance:none;-webkit-appearance:none}
 .note{font-size:12px;color:var(--mut);text-align:center;margin:18px 0 0}
 .spin{width:54px;height:54px;border-radius:27px;border:3px solid rgba(24,26,36,.12);border-top-color:#4B5A8C;animation:sp 1s linear infinite;margin:0 auto}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -177,17 +179,17 @@ const ARR=`<i>${I('arr',16,2)}</i>`;
 let B=[],SER={},PL={},AUTH={};
 /* api: ті самі функції бази, що й старий сайт і v2 (api, ai) + нова nookly (примірники, продажі, план, Book Battle) */
 const API=window.LB_API_URL||'',AIURL=window.LB_AI_URL||'',NK=API.replace(/\/api$/,'/nookly');
-let KEY='',SES='';try{const m=/[?&]k=([^&#]+)/.exec(location.search);if(m){KEY=decodeURIComponent(m[1]);localStorage.setItem('lb.k',KEY)}else KEY=localStorage.getItem('lb.k')||'';SES=localStorage.getItem('lb.session')||''}catch(e){}
+let KEY='',SES='';try{const m=/[?&]k=([^&#]+)/.exec(location.search);if(m){KEY=decodeURIComponent(m[1]);localStorage.setItem('lb.k',KEY)}else KEY=localStorage.getItem('lb.k')||'';SES=localStorage.getItem('lb.s')||localStorage.getItem('lb.session')||''}catch(e){}
 function call(url,fn,arg,slow){const ctl=window.AbortController?new AbortController():null,tm=ctl?setTimeout(()=>ctl.abort(),slow?75000:30000):0;
   return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl?ctl.signal:undefined,body:JSON.stringify({fn,args:arg===undefined?[]:[arg],key:KEY,session:KEY?'':SES,initData:''})})
-  .then(r=>{clearTimeout(tm);return r.json()},()=>{clearTimeout(tm);throw new Error(ctl&&ctl.signal.aborted?'Довго немає відповіді. Спробуй ще раз.':'Немає звʼязку')})
+  .then(r=>{clearTimeout(tm);return r.json()},()=>{clearTimeout(tm);const ab=ctl&&ctl.signal.aborted;throw Object.assign(new Error(ab?'Довго немає відповіді. Спробуй ще раз.':'Немає звʼязку'),{offline:!ab})})
   .then(r=>{if(!r||!r.ok)throw new Error(r&&r.error||'Не вдалося');return r.data})}
 const AIFN=/^lbApi(Ai|AiParts|Genre|Tropes|FromLink|SeriesCheck|Official|CoverUpload|News)$/;
 const api=(fn,a)=>call(AIURL&&AIFN.test(fn)?AIURL:API,fn,a,/^lbApi(Ai|FromLink|Lookup)$|^lbFillRun$/.test(fn));
 const nk=(fn,a)=>call(NK,fn,a);
 /** Записати в базу. Екран уже змінено одразу; якщо не вдалось, кажу про це й беру свіжі дані. */
 const save=(p,ok)=>p.then(r=>{ok&&toast(ok);return r}).catch(e=>{toast('Не збереглося: '+e.message);reload();throw e});
-const setB=(id,set,ok)=>save(api('lbV2Set',{table:'books',id,set}),ok);
+const setB=(id,set,ok)=>api('lbV2Set',{table:'books',id,set}).then(r=>{ok&&toast(ok);return r}).catch(e=>{if(e&&e.offline){qPush('lbV2Set',{table:'books',id,set});toast('Немає інтернету. Зміну збережено на телефоні, відправлю сама');return {queued:true}}toast('Не збереглося: '+e.message);reload();throw e});
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function copyText(t){try{navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
 let ORD={},ME={name:'Даша'};
@@ -494,7 +496,7 @@ function me(){const lib=B.filter(isLib),y=String(TODAY.getFullYear()),m=y+'-'+St
   <div class="tiles" style="margin-top:10px">${[['report','chart','Підсумки '+y,'як стратсесія'],['parcel','truck','Посилка з Києва',plural(B.filter(b=>isLib(b)&&kyiv(b)).length,'книжка','книжки','книжок')+' у мами'],['sell','grid','Продаж і дублікати','Vinted, 2 примірники'],['battle','star','Book Battle','книга року']].map(([a,i,t,sub])=>`<button class="tile ${a==='battle'?'dkbg':'gl'}" data-act="${a}"><span class="ic" ${a==='battle'?'style="background:#4B5A8C"':''}>${I(i,20)}</span><div><div class="b" style="font-size:14.5px">${t}</div><div class="xs" style="margin-top:2px;${a==='battle'?'color:#A3A8BD':''}">${sub}</div></div></button>`).join('')}</div>
   <div class="gl" style="padding:16px;margin-top:10px"><div class="lbl">Жанри вдома</div>${genres.map(([g,v])=>`<div class="hbar"><span>${esc(g)}</span><div><i style="width:${v/gx*100}%;background:#4B5A8C"></i></div><span class="xs" style="width:40px;text-align:right">${v}</span></div>`).join('')}</div>
   <div class="sec"><h2>Налаштування</h2></div>
-  ${[['send','Сповіщення й Телеграм-бот','як і раніше, на звичному сайті','old'],['pin','Мої місця','шафи, полиці, Київ','old'],['list','Журнал змін','кожна зміна записується','old'],['spark','Чого бракує','знахідки з книгарень на погодження','fill']].map(([i,t,s,act])=>`<button class="gl lrow" data-act="${act}" style="border-radius:22px"><span class="ib" style="width:40px;height:40px;background:rgba(255,255,255,.7)">${I(i,19)}</span><div class="grow"><div class="b" style="font-size:14px">${t}</div><div class="xs">${s}</div></div>${I('arr',16)}</button>`).join('')}
+  ${meSettings()}
   <button class="ghost" style="width:100%;margin-top:14px" data-act="old">Відкрити звичний сайт</button>
   <div class="note">Нова версія Nookly. Дані ті самі, що на звичному сайті: зміни видно і там, і тут.</div>`}
 
@@ -951,6 +953,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
   if(d.bp!==undefined){const id=+d.id;if(d.bp)PLAN[id]=d.bp;else delete PLAN[id];closeSheet();refreshTop(()=>bookView(id));save(nk('nkPlan',{book_id:id,month:d.bp||null}),d.bp?'У плані на '+mFull(d.bp).toLowerCase():'Прибрала з плану');return}
   if(d.bk){bt.k=d.bk;refreshTop(battleView);return}
   if(d.cond){vt.cond=d.cond;vintedSheet(+d.id,+d.ser||0,+d.copy||0);return}
+  if(d.act&&XA[d.act]){XA[d.act](d,t);return}
   switch(d.act){
     case 'back':pop();if(!stack.length)render();return;
     case 'fin':push(finView(),'fin');return;
@@ -1053,11 +1056,295 @@ function onInput(e){const t=e.target;
   if(t.id==='sq'){q=t.value;$('#sres').innerHTML=searchRes();return}
   if(t.id==='oon'||t.id==='osh'||t.id==='osum'){add[{oon:'on',osh:'shop',osum:'sum'}[t.id]]=t.value;if(t.id==='oon'){const dup=add.on&&orders().find(o=>o.on===add.on.trim());const m=$('#onmsg');m.textContent=dup?`Замовлення №${add.on} вже є (${dup.sh||''}). Не додам вдруге.`:'Номер перевірю, щоб не було дубля.';m.style.color=dup?'#B5473A':'';m.style.fontWeight=dup?'600':'';const s=document.querySelector('[data-act=save]');if(s){s.disabled=!!dup;s.style.opacity=dup?'.4':''}}}
 }
-function onChange(e){const t=e.target;
+function onChange(e){const t=e.target;if(xChange(t))return;
   if(t.dataset.k==='maxp'){sg.size='custom';sg.eve=0;sg.maxP=+t.value;refreshTop(suggestView);return}
   if(t.dataset.k==='lsort'){st.lsort=t.value;render();return}
-  if(t.dataset.k==='shot'&&t.files&&t.files.length){const fs=[...t.files].slice(0,6);startLoading(Promise.all(fs.map(f=>shrink(f))).then(images=>api('lbApiAi',{images,text:''})).then(r=>{if(r&&r.order&&add.to==='order'){add.shop=r.order.shop||add.shop;add.on=r.order.num||add.on}return r.items}))}
+  if(t.dataset.k==='shot'&&t.files&&t.files.length){const fs=[...t.files].slice(0,6);startLoading(Promise.all(fs.map(f=>shrink(f))).then(images=>shotItems(images)))}
 }
+
+/* ---------- 13.12.2026: перенесено зі звичного сайту ----------
+   сповіщення, вхід поштою й через Телеграм, друзі, знайомство, імпорт з Goodreads, мої місця й пояс,
+   журнал читання з виправленням, журнал змін, черга без інтернету, запасне розпізнавання скриншотів (Google Диск). */
+Object.assign(P,{bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>',down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',users:'<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M16 14.2c2.3.1 4 1.6 4.5 4.3"/>',open:'<path d="M3 5.5c3-1.2 6-1.2 9 .8 3-2 6-2 9-.8V19c-3-1.2-6-1.2-9 .8-3-2-6-2-9-.8z"/><path d="M12 6.3V19.8"/>',out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'});
+let EX=null;
+const loadEx=()=>api('lbV2Extra').then(r=>{EX=r;return r});
+const DOWS=['нд','пн','вт','ср','чт','пт','сб'];
+const dmyS=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4):'';
+const addD=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const sheetHead=t=>`<div class="row" style="margin-bottom:6px"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">${t}</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>`;
+const p2=t=>`<div class="sm" style="margin:6px 4px 10px;line-height:1.45">${t}</div>`;
+const lbl=t=>`<label class="xs" style="display:block;margin:12px 6px 4px">${t}</label>`;
+
+/* — черга без інтернету: зміни книг чекають на телефоні й ідуть самі, щойно є звʼязок — */
+const QK='lb.app.queue';let QB=false;
+const qGet=()=>{try{return JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){return[]}};
+const qSet=q=>{try{q.length?localStorage.setItem(QK,JSON.stringify(q)):localStorage.removeItem(QK)}catch(e){}};
+const qPush=(fn,a)=>{const q=qGet();q.push({fn,a,at:Date.now()});qSet(q)};
+function qFlush(){const q=qGet();if(!q.length||QB)return Promise.resolve(0);QB=true;let sent=0;
+  const step=()=>{const q2=qGet();if(!q2.length)return Promise.resolve();const it=q2[0];
+    return api(it.fn,it.a).then(()=>{sent++;qSet(qGet().slice(1));return step()},e=>{if(e&&e.offline)return;qSet(qGet().slice(1));return step()})};
+  return step().then(()=>{QB=false;if(sent)toast(`Відправила ${plural(sent,'зміну','зміни','змін')}, збережених без інтернету`);return sent},()=>{QB=false;return 0})}
+window.addEventListener('online',()=>{qFlush().then(n=>{if(n)reload()})});
+
+/* — вхід — */
+const INVITE=(location.search.match(/[?&]invite=([A-Za-z0-9_-]+)/)||[])[1]||'';
+let LOGIN=null;
+function loginScreen(msg){LOGIN=null;
+  $('#app').innerHTML=`<div class="scr" style="padding:0 24px"><div style="max-width:380px;margin:0 auto;padding-top:14vh;text-align:center">
+  <img src="icons/icon.svg" width="84" height="84" alt="" style="border-radius:22px;box-shadow:0 20px 40px -24px rgba(30,36,70,.5)">
+  <div class="h1" style="font-size:34px;margin-top:18px">Nookly</div>
+  <div class="sm" style="margin-top:8px;line-height:1.45">${INVITE?'Тебе запросили в Nookly: книги, бажанки, замовлення й читання в одному місці.':'Твої книги, бажанки, замовлення й читання в одному місці.'}</div>
+  ${msg&&!/Немає доступу/.test(msg)?`<div class="gl" style="padding:12px 16px;margin-top:16px;font-size:13px">${esc(msg)}</div>`:''}
+  <div id="lgtg" style="margin-top:22px"><button class="blk full" disabled style="justify-content:center">Готую вхід…</button></div>
+  <div class="xs" style="margin-top:8px">Відкриється Телеграм, натисни там «Start». Потім повертайся сюди, сторінка відкриється сама.</div>
+  <div class="xs" style="margin:22px 0 10px">або поштою</div>
+  <div id="lgmail"><input class="field gl" id="lgem" type="email" inputmode="email" autocomplete="email" placeholder="твоя@пошта"><button class="ghost" style="width:100%;margin-top:10px" data-act="lgmail">Надіслати посилання на пошту</button></div>
+  ${INVITE?'':'<div class="xs" style="margin-top:18px">Поки Nookly працює за запрошенням. Якщо ти тут уперше, попроси посилання.</div>'}
+  </div></div>`;
+  api('lbAuthStart',{invite:INVITE}).then(r=>{LOGIN={nonce:r.nonce,t0:Date.now()};const b=$('#lgtg');if(b)b.innerHTML=`<a class="blk full" style="justify-content:center;text-decoration:none" href="${esc(r.url)}" target="_blank" rel="noopener">Увійти через Телеграм</a>`;loginPoll()})
+  .catch(e=>{const b=$('#lgtg');if(b)b.innerHTML=`<div class="sm">${esc(e.message)}</div>`})}
+function loginDone(s){try{localStorage.setItem('lb.s',s);localStorage.removeItem(CK)}catch(e){}location.replace(location.pathname)}
+function loginPoll(){if(!LOGIN)return;if(Date.now()-LOGIN.t0>14*60e3)return loginScreen('Час на вхід минув. Спробуй ще раз.');
+  api('lbAuthPoll',{nonce:LOGIN.nonce,agent:navigator.userAgent}).then(r=>{if(r&&r.session)return loginDone(r.session);setTimeout(loginPoll,document.hidden?4000:2000)}).catch(e=>loginScreen(e.message))}
+function loginMail(){const em=($('#lgem')||{}).value||'',box=$('#lgmail');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.trim()))return toast('Перевір адресу пошти');
+  box.innerHTML='<div class="sm">Надсилаю…</div>';
+  api('lbAuthEmailStart',{email:em.trim(),invite:INVITE}).then(()=>{box.innerHTML=`<div class="gl" style="padding:12px 16px;font-size:13px;line-height:1.45">Лист надіслано на <b>${esc(em)}</b>. Відкрий його й натисни посилання. Якщо листа немає кілька хвилин, глянь у «Спам».</div>`})
+  .catch(e=>{box.innerHTML=`<div class="sm">${esc(e.message)}</div><button class="ghost" style="width:100%;margin-top:10px" data-act="lgretry">Спробувати ще раз</button>`})}
+function loginMailFinish(tok){$('#app').innerHTML='<div class="empty" style="padding-top:42vh">Входжу…</div>';history.replaceState(null,'',location.pathname);
+  api('lbAuthEmailFinish',{access_token:tok,agent:navigator.userAgent}).then(r=>loginDone(r.session)).catch(e=>loginScreen(e.message))}
+function logout(){api('lbApiLogout').catch(()=>{}).then(()=>{try{localStorage.removeItem('lb.s');localStorage.removeItem('lb.session');localStorage.removeItem('lb.k');localStorage.removeItem(CK)}catch(e){}location.replace(location.pathname)})}
+const needLogin=m=>/Увійди|запрошенням|Немає доступу/.test(m||'');
+
+/* — сповіщення (Web Push). Підписка пристрою — у базі (push_subs), нагадування шле функція daily. На iPhone — лише зі значка на екрані «Додому». — */
+const PU={reg:null,sub:null,key:'',prefs:null,synced:false};
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STAND=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const pushCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function pushState(){if(!pushCan())return IOS&&!STAND?'home':'no';if(Notification.permission==='denied')return 'denied';return PU.sub?'on':'off'}
+const pushLabel=()=>({on:'увімкнено на цьому пристрої',off:'вимкнено',denied:'заборонено в налаштуваннях',home:'лише зі значка на екрані «Додому»',no:'недоступно в цьому браузері'})[pushState()];
+function pushReg(){if(PU.reg)return Promise.resolve(PU.reg);return navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>(PU.reg=r))}
+function pushAgent(){const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad/.test(u)||IOS?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Пристрій')+(/Edg\//.test(u)?' · Edge':/Firefox/.test(u)?' · Firefox':/Chrome/.test(u)&&!IOS?' · Chrome':/Safari/.test(u)?' · Safari':'')+' · Nookly'}
+function pushSync(){if(PU.synced||!pushCan())return;PU.synced=true;
+  pushReg().then(r=>r.pushManager.getSubscription()).then(sub=>{PU.sub=sub;if(sub&&Notification.permission==='granted')api('lbApiPush',{act:'sub',sub:sub.toJSON(),agent:pushAgent()}).catch(()=>{})}).catch(()=>{})}
+function pushB64(s){const t=s.replace(/-/g,'+').replace(/_/g,'/'),r=atob(t+'==='.slice((t.length+3)%4)),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+const PREFS=[['release','Релізи','сьогодні й завтра, «уже в продажу»'],['parcel','Посилки','«у відділенні», «немає ТТН»'],['lent','Позичені','коли мають повернути'],['streak','Серія читання','ввечері, якщо ще не читала'],['summary','Підсумки','тиждень і місяць'],['news','Новини серій','коли щось знайду']];
+const tgl=(attr,on,dis)=>`<input type="checkbox" class="tgl" ${attr}${on?' checked':''}${dis?' disabled':''}>`;
+function pushSheet(){const st=pushState();let body='';
+  if(st==='home')body=p2('На iPhone сповіщення працюють, лише коли Nookly відкритий зі значка на екрані «Додому».')+`<ol class="sm" style="margin:0 4px 0 22px;line-height:1.6"><li>У Safari натисни «Поділитися» (квадрат зі стрілкою).</li><li>Обери «На екран „Додому“».</li><li>Відкрий Nookly зі значка: «Я» → «Сповіщення».</li></ol>`;
+  else if(st==='no')body=p2('Цей браузер не вміє показувати сповіщення. Спробуй з телефона (значок на екрані «Додому») або в Chrome чи Safari на компʼютері.');
+  else if(st==='denied')body=p2('Сповіщення для Nookly заборонені.')+p2(IOS?'Відкрий «Параметри» → «Сповіщення» → Nookly → «Дозволити сповіщення». Потім повернись сюди.':'Натисни на замок біля адреси сайту → «Сповіщення» → «Дозволити». Потім онови сторінку.');
+  else if(st==='off')body=p2('Увімкни, і нагадування приходитимуть на цей пристрій, навіть коли додаток закритий: релізи, посилки, позичені книги, серія читання, підсумки, новини серій.')+`<button class="blk full" style="margin-top:8px" data-act="pushon">Увімкнути сповіщення${ARR}</button>`;
+  else body=`<div class="row" style="gap:8px;margin:4px 4px 8px"><span class="tag" style="background:#D4D8E8;border-color:transparent;color:#2E3140">увімкнено</span><span class="sm">на цьому пристрої</span></div>`+
+    (PU.prefs?PREFS.map(([k,t,s])=>`<label class="gl lrow" style="border-radius:20px;margin-top:8px;cursor:pointer"><div class="grow"><div class="b" style="font-size:14px">${t}</div><div class="xs">${s}</div></div>${tgl(`data-pref="${k}"`,PU.prefs[k]!==false)}</label>`).join(''):'<div class="sm" style="margin:10px 4px">Завантажую…</div>')+
+    `<div class="row" style="gap:8px;margin-top:14px"><button class="blk" style="flex:1" data-act="pushtest">Надіслати пробне${ARR}</button><button class="ghost" data-act="pushoff">Вимкнути тут</button></div>
+    <div class="xs" style="margin:12px 4px 0;line-height:1.45">Якщо якесь сповіщення приходить двічі, вимкни сповіщення у старому додатку «Моя бібліотека» на цьому телефоні.</div>`;
+  sheet(sheetHead('Сповіщення')+body+`<div class="xs" style="margin:14px 4px 0">Час — за твоїм поясом (${esc(tzLabel(myTz()))}). Можна ввімкнути на кількох пристроях.</div>`);
+  if(pushCan()&&st!=='denied'){pushReg().catch(()=>{});if(!PU.key||!PU.prefs)api('lbApiPush',{act:'key'}).then(r=>{PU.key=r.key;const had=!!PU.prefs;PU.prefs=r.prefs||{};if(!had&&pushState()==='on'&&$('.sheet'))pushSheet()}).catch(()=>{})}}
+function pushOn(){const ask=Notification.permission==='granted'?Promise.resolve('granted'):Notification.requestPermission();
+  return Promise.resolve(ask).then(p=>{if(p!=='granted'){pushSheet();throw new Error(p==='denied'?'Сповіщення заборонені':'Дозвіл не дано')}
+    return Promise.all([pushReg(),PU.key?PU.key:api('lbApiPush',{act:'key'}).then(r=>{PU.prefs=r.prefs||{};return(PU.key=r.key)})])})
+  .then(([reg,key])=>reg.pushManager.getSubscription().then(old=>old||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushB64(key)})))
+  .then(sub=>{PU.sub=sub;return api('lbApiPush',{act:'sub',sub:sub.toJSON(),agent:pushAgent()})})
+  .then(()=>api('lbApiPush',{act:'test'}).catch(()=>{}))
+  .then(()=>{toast('Сповіщення увімкнено');pushSheet();refreshMe()}).catch(e=>toast(e.message||'Не вдалося'))}
+function pushOff(){const sub=PU.sub;if(!sub)return pushSheet();const ep=sub.endpoint;
+  return sub.unsubscribe().catch(()=>{}).then(()=>{PU.sub=null;return api('lbApiPush',{act:'unsub',endpoint:ep})}).then(()=>{toast('Сповіщення на цьому пристрої вимкнено');pushSheet();refreshMe()}).catch(e=>toast(e.message))}
+/* натиск на сповіщення: панель з кнопками (на iPhone в самому сповіщенні кнопок немає) */
+let PP=null;
+const PP_KIND={streak:'Серія читання',release:'Реліз',onsale:'Уже в продажу',ttn:'Замовлення',lent:'Позичена книга',parcel:'Посилка',week:'Підсумок тижня',month:'Підсумок місяця',news:'Новини серій'};
+const PP_WHEN={'1h':'через годину','22':'о 22:00',tomorrow:'завтра о 9:00',week:'через тиждень'};
+function pushOpen(o){if(!o)return;if(typeof o==='string'){if(o==='streak')jrOpen();return}
+  PP=o;if(o.do)return ppAct(o.do==='later'?'tomorrow':o.do);
+  const b=o.id?B.find(x=>x.id===+o.id):null;
+  const btn=(v,t,main)=>`<button class="${main?'blk full':'ghost'}" style="${main?'':'flex:1;'}margin-top:10px" data-act="pp" data-v="${v}">${t}${main?ARR:''}</button>`;
+  const two=(a,c)=>`<div class="row" style="gap:8px">${a}${c}</div>`;let h='';
+  if(o.k==='streak')h=btn('read','Читала сьогодні',1)+two(btn('1h','Через годину'),btn('22','О 22:00'));
+  else if(o.k==='release'||o.k==='onsale')h=(b?(isWish(b)?btn('ordered','Замовила',1):'')+btn('book','Відкрити книгу'):btn('wish','Відкрити бажанки',1))+two(btn('tomorrow','Завтра'),btn('week','Через тиждень'))+(b?btn('mute','Більше не нагадувати'):'');
+  else if(o.k==='lent')h=(b&&b.lt?btn('returned','Повернула',1):'')+two(btn('tomorrow','Завтра'),btn('week','Через тиждень'));
+  else if(o.k==='ttn')h=(b?btn('book','Відкрити замовлення',1):'')+two(btn('tomorrow','Завтра'),btn('week','Через тиждень'));
+  else if(o.k==='parcel')h=btn('way','Відкрити «В дорозі»',1)+btn('tomorrow','Нагадати завтра');
+  else if(o.k==='week'||o.k==='month')h=btn(o.k==='week'?'home':'report',o.k==='week'?'Відкрити головну':'Відкрити підсумки',1);
+  else if(o.k==='news')h=btn('news','Переглянути новини серій',1);
+  sheet(`<div class="xs" style="margin:2px 4px 6px">${esc(PP_KIND[o.k]||'Nookly')}</div>`+sheetHead(esc(o.t||''))+(o.b?p2(esc(o.b)):'')+h)}
+function ppAct(v){const o=PP||{},id=+o.id||0,b=id?B.find(x=>x.id===id):null;
+  if(PP_WHEN[v])return api('lbApiPush',{act:'snooze',when:v,msg:{kind:o.k,id,title:o.t,body:o.b,tag:o.tag,actions:o.acts}}).then(()=>{closeSheet();toast('Нагадаю '+PP_WHEN[v])}).catch(e=>toast(e.message));
+  closeSheet();
+  if(v==='read')return streakRead();
+  if(v==='ordered'&&b){b.st='ordered';b.od=b.od||ymd(TODAY);refreshAll();return setB(b.id,{stage:'ordered',ordered_on:b.od},'Записала як замовлену')}
+  if(v==='book'&&b)return openBookAsync(b.id);
+  if(v==='returned'&&b){b.lt=null;b.rb=null;refreshAll();return setB(b.id,{lent_to:null},'Позначила: повернули')}
+  if(v==='mute')return api('lbApiPush',{act:'mute',id}).then(()=>toast('Про цю книгу більше не нагадуватиму')).catch(e=>toast(e.message));
+  if(v==='wish'){shopSeg='wish';return go('shop')}
+  if(v==='way'){shopSeg='way';return go('shop')}
+  if(v==='home')return go('home');
+  if(v==='report')return push(repView(),'rep');
+  if(v==='news')return push(updView(),'upd')}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open)pushOpen(e.data.open)});
+const OPEN_AT=(()=>{const m=/[#&]open=([^&]+)/.exec(location.hash);if(!m)return null;let raw=decodeURIComponent(m[1]),o=raw;try{if(raw[0]==='{')o=JSON.parse(raw)}catch(e){}history.replaceState(null,'',location.pathname+location.search);return o})();
+
+/* — мої місця й часовий пояс (міста — ті самі, що в «Полицях»; назва міняється і там, і в книжках) — */
+const TZS=[['Europe/Amsterdam','Нідерланди'],['Europe/Kyiv','Україна'],['Europe/Warsaw','Польща'],['Europe/Berlin','Німеччина'],['Europe/Prague','Чехія'],['Europe/Vienna','Австрія'],['Europe/Rome','Італія'],['Europe/Madrid','Іспанія'],['Europe/Paris','Франція'],['Europe/London','Велика Британія'],['Europe/Lisbon','Португалія'],['America/New_York','США, Нью-Йорк'],['America/Toronto','Канада, Торонто']];
+const devTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}};
+const myTz=()=>(EX&&EX.places&&EX.places.tz)||'Europe/Amsterdam';
+const tzLabel=z=>{const f=TZS.find(x=>x[0]===z);return f?f[1]:z.replace(/^.*\//,'').replace(/_/g,' ')};
+function placesSheet(err){if(!EX)return exWait(placesSheet);const P0=EX.places,cur=myTz(),dev=devTz(),list=TZS.slice();for(const z of [cur,dev])if(z&&!list.some(x=>x[0]===z))list.push([z,tzLabel(z)]);
+  const n=nm=>B.filter(b=>(isLib(b)||b.st==='sold'||b.st==='gifted')&&city(b)===nm&&isLib(b)).length;
+  sheet(sheetHead('Мої місця')+p2(`Удома — там, де твої полиці. Друге місце — якщо частина книг лежить деінде й приїжджає посилкою. Його можна не мати.`)+
+  lbl(`Удома (${plural(n(P0.home),'книжка','книжки','книжок')})`)+`<input class="field gl" id="pl_home" maxlength="40" value="${esc(P0.home)}">`+
+  lbl(`Друге місце${P0.away?` (${plural(n(P0.away),'книжка','книжки','книжок')})`:''}`)+`<input class="field gl" id="pl_away" maxlength="40" placeholder="порожньо — немає" value="${esc(P0.away)}">`+
+  lbl('Часовий пояс (для нагадувань)')+`<select class="field gl" id="pl_tz">${list.map(([z,t])=>`<option value="${esc(z)}"${z===cur?' selected':''}>${esc(t)}${z===dev&&dev!==cur?' (як на цьому пристрої)':''}</option>`).join('')}</select>`+
+  `<div class="xs" style="margin:10px 4px 0;line-height:1.45">Якщо перейменуєш місце, книжки переїдуть разом із назвою. Прибрати друге місце можна, лише коли там не лишилось книжок.</div>`+
+  (err?`<div class="gl" style="padding:12px 16px;margin-top:12px;font-size:13px">${esc(err)}</div>`:'')+`<button class="blk full" style="margin-top:16px" data-act="plsave">Зберегти${ARR}</button>`)}
+function placesSave(btn){const v=id=>(($(id)||{}).value||'').trim(),home=v('#pl_home'),away=v('#pl_away'),tz=v('#pl_tz'),P0=EX.places;btn.disabled=true;
+  const cityBy=nm=>Object.values(PL).find(p=>p.kind==='city'&&p.name===nm);const ren=[];
+  for(const [a,b] of [[P0.home,home],[P0.away,away]])if(a&&b&&a!==b){const c=cityBy(a);if(c)ren.push(()=>api('lbV2Set',{table:'places',id:c.id,set:{name:b}}))}
+  api('lbApiSetPlaces',{home,away,tz}).then(r=>ren.reduce((p,f)=>p.then(f),Promise.resolve()).then(()=>r))
+  .then(r=>{EX.places=r.places;closeSheet();toast('Місця збережено');reload()}).catch(e=>placesSheet(e.message))}
+
+/* — друзі (лише власниця) — */
+let INV=null;
+function invSheet(){const h=[sheetHead('Друзі в Nookly'),p2('Надішли людині посилання. Вона відкриє його й увійде через Телеграм або поштою. Кожне посилання — для однієї людини. У кожного свої книги, спільний лише каталог видань.'),
+  `<div class="row" style="gap:8px"><input class="field gl" id="inv_note" placeholder="Кому, напр. Оля" style="flex:1"><button class="blk" data-act="invnew">${I('plus',18,2)}</button></div>`];
+  if(!INV)h.push('<div class="sm" style="margin:12px 4px">Завантажую…</div>');
+  else{const open=INV.invites.filter(i=>!i.used&&!i.revoked),used=INV.invites.filter(i=>i.used),people=INV.users.filter(u=>u.role!=='owner');
+    if(open.length)h.push(`<div class="lbl" style="margin:18px 4px 6px">Ще не використані · ${open.length}</div>`+open.map(i=>`<div class="gl lrow" style="border-radius:20px;margin-top:8px"><div class="grow" style="min-width:0"><div class="b" style="font-size:14px">${esc(i.note||'Без підпису')}</div><div class="xs">${dmyS(String(i.created).slice(0,10))}</div></div><button class="ghost" style="min-height:36px" data-act="invcopy" data-url="${esc(INV.page+'?invite='+i.code)}">Копіювати</button><button class="ib" data-act="invrev" data-code="${esc(i.code)}" aria-label="Скасувати">${I('x',16)}</button></div>`).join(''));
+    h.push(`<div class="lbl" style="margin:18px 4px 6px">Уже в Nookly · ${people.length}</div>`+(people.length?people.map(u=>{const inv=used.find(i=>i.who===u.name);return `<div class="gl lrow" style="border-radius:20px;margin-top:8px"><div class="grow"><div class="b" style="font-size:14px">${esc(u.name||'Без імені')}</div><div class="xs">з ${dmyS(String(u.created_at).slice(0,10))}${inv&&inv.note?' · '+esc(inv.note):''}</div></div></div>`}).join(''):'<div class="sm" style="margin:4px">Поки нікого. Розпізнавання скриншотів у друзів — до 3 на день.</div>'))}
+  sheet(h.join(''))}
+const invApi=p=>api('lbApiInvites',p).then(r=>{INV=r;invSheet();return r}).catch(e=>toast(e.message));
+
+/* — Телеграм-бот для тих, хто увійшов поштою — */
+function tgLink(){let w=null;try{w=window.open('','_blank')}catch(e){}
+  api('lbApiTgLink').then(r=>{if(w)w.location=r.url;sheet(sheetHead('Підключити бота')+p2(`У Телеграмі відкриється бот @${esc(r.bot)}. Натисни <b>Start</b>, і він одразу тебе впізнає. Бот приймає скриншоти, посилання й голосові та робить із них картки.`)+(w?'':`<a class="blk full" style="text-decoration:none" href="${esc(r.url)}" target="_blank" rel="noopener">Відкрити бота${ARR}</a>`)+`<button class="ghost" style="width:100%;margin-top:10px" data-act="tgdone">Готово</button>`)})
+  .catch(e=>{if(w)w.close();toast(e.message)})}
+
+/* — імпорт з Goodreads (My Books → Import and export → Export Library) — */
+function csvRows(text){const rows=[];let row=[],f='',q=false;for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c;continue}
+  if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+function grParse(text){const rows=csvRows(String(text).replace(/^﻿/,'')),h=(rows.shift()||[]).map(x=>x.trim()),ix=n=>h.indexOf(n);
+  if(['Title','Author','Exclusive Shelf'].some(n=>ix(n)<0))return null;
+  const g=(r,n)=>{const i=ix(n);return i<0?'':String(r[i]||'').trim()},num=v=>v.replace(/[^0-9Xx]/g,'');
+  return rows.map(r=>{const d=g(r,'Date Read').match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+    return{title:g(r,'Title'),author:g(r,'Author'),isbn:num(g(r,'ISBN')),isbn13:num(g(r,'ISBN13')),shelf:g(r,'Exclusive Shelf'),rating:+g(r,'My Rating')||0,pages:+g(r,'Number of Pages')||0,pub:g(r,'Publisher'),readOn:d?d[1]+'-'+d[2].padStart(2,'0')+'-'+d[3].padStart(2,'0'):''}}).filter(x=>x.title&&x.author)}
+let GR=null;
+function grSheet(err){let body;
+  if(!GR)body=p2('На сайті Goodreads відкрий <b>My Books → Import and export → Export Library</b> і завантаж файл .csv. Потім вибери його тут. Прочитані й «читаю зараз» стануть книжками в бібліотеці, «хочу прочитати» за бажанням — бажанками «На майбутнє». Книжки, що вже є, я пропущу.')+`<label class="blk full" style="margin-top:8px;cursor:pointer">Вибрати файл .csv${ARR}<input type="file" data-k="gr" accept=".csv,text/csv" hidden></label>`;
+  else{const c=GR.count||{},ch=(k,t,n,sub)=>`<label class="gl lrow" style="border-radius:20px;margin-top:8px;cursor:pointer"><div class="grow"><div class="b" style="font-size:14px">${t}: ${n}</div><div class="xs">${sub}</div></div>${tgl(`data-gr="${k}"`,GR.pick[k],!n)}</label>`;
+    const will=(GR.pick.read?c.read||0:0)+(GR.pick.reading?c['currently-reading']||0:0)+(GR.pick.toread?c['to-read']||0:0);
+    body=p2(`У файлі ${plural(GR.items.length,'книжка','книжки','книжок')}. Познач, що додати:`)+ch('read','Прочитані',c.read||0,'у бібліотеку, з датою прочитання й оцінкою')+ch('reading','Читаю зараз',c['currently-reading']||0,'у бібліотеку зі статусом «читаю»')+ch('toread','Хочу прочитати',c['to-read']||0,'у бажанки «На майбутнє»')+
+      (c.dup?p2(`Ще ${plural(c.dup,'книжка','книжки','книжок')} вже є в тебе, їх пропущу.`):'')+`<button class="blk full" style="margin-top:14px" data-act="grgo"${will?'':' disabled'}>Додати ${plural(will,'книжку','книжки','книжок')}${ARR}</button><button class="ghost" style="width:100%;margin-top:10px" data-act="grreset">Інший файл</button>`}
+  sheet(sheetHead('Імпорт з Goodreads')+body+(err?`<div class="gl" style="padding:12px 16px;margin-top:12px;font-size:13px">${esc(err)}</div>`:''))}
+function grFile(file){const rd=new FileReader();rd.onload=()=>{const items=grParse(rd.result);
+  if(!items)return grSheet('Це не схоже на файл з Goodreads: немає стовпців Title, Author і Exclusive Shelf.');if(!items.length)return grSheet('У файлі не знайшла книжок.');
+  sheet(sheetHead('Імпорт з Goodreads')+'<div class="sm" style="margin:14px 4px">Рахую…</div>');
+  api('lbApiImport',{items,dry:true,toread:true}).then(r=>{GR={items,count:r.count,pick:{read:true,reading:true,toread:false}};grSheet()}).catch(e=>grSheet(e.message))};rd.readAsText(file)}
+function grGo(btn){btn.disabled=true;btn.textContent='Додаю…';
+  api('lbApiImport',{items:GR.items,read:GR.pick.read,reading:GR.pick.reading,toread:GR.pick.toread}).then(r=>{GR=null;closeSheet();toast(`Додано ${plural(r.added,'книжку','книжки','книжок')}`);reload()}).catch(e=>grSheet(e.message))}
+
+/* — журнал читання: кожна закладка й «Читала»; записи можна виправити й видалити, поточна сторінка й серія перераховуються на сервері — */
+const JRS={n:14};
+const jPages=e=>e.from!=null&&e.to!=null?Math.max(0,e.to-e.from):0;
+const jTime=e=>{if(!e.at)return '';const d=new Date(e.at);return isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function jDayName(d){const td=ymd(TODAY);return(d===td?'Сьогодні, ':d===addD(td,-1)?'Вчора, ':'')+DOWS[new Date(d+'T12:00:00Z').getUTCDay()]+' '+dmyS(d).slice(0,5)}
+function exWait(fn){sheet('<div class="sm" style="margin:24px 4px;text-align:center">Завантажую…</div>');loadEx().then(()=>fn()).catch(e=>{closeSheet();toast(e.message)})}
+function jrView(){const J=(EX&&EX.journal)||[],td=ymd(TODAY),days={};
+  for(const e of J)days[e.day]=1;for(const b of B){if(b.fin&&b.fin<=td&&isLib(b))days[b.fin]=1}for(let i=0;i<7;i++)days[addD(td,-i)]=1;
+  const list=Object.keys(days).sort().reverse(),shown=list.slice(0,JRS.n),readToday=J.some(e=>e.day===td);
+  let h=backbar('Журнал читання')+`<div class="h1" style="font-size:30px;margin:12px 4px 6px">Журнал читання</div><div class="sm" style="margin:0 4px 14px;line-height:1.45">Кожна закладка й «Читала». Натисни на запис, щоб виправити або видалити. Поточна сторінка й серія перерахуються самі.</div>
+  <div class="row" style="gap:8px;margin-bottom:6px">${readToday?'<span class="ghost" style="flex:1;opacity:.7">Сьогодні вже читала ✓</span>':`<button class="blk" style="flex:1" data-act="jrread">Читала сьогодні${ARR}</button>`}<button class="ghost" data-act="jradd" data-d="${td}">${I('plus',16,2)} Запис</button></div>`;
+  h+=shown.map(d=>{const es=J.filter(e=>e.day===d),fins=B.filter(b=>b.fin===d&&isLib(b)),pg=es.reduce((s,e)=>s+jPages(e),0);
+    return `<div class="row" style="margin:18px 6px 6px"><div class="lbl grow" style="margin:0">${jDayName(d)}</div><div class="xs">${es.length||fins.length?(pg?'+'+pg+' стор.':''):'не читала'}</div></div>`+
+      (es.length||fins.length?es.map(e=>{const b=e.row?B.find(x=>x.id===e.row):null,what=e.to!=null?'стор. '+(e.from!=null?e.from+' → ':'до ')+e.to:'позначка «Читала»';
+        return `<button class="gl lrow" style="border-radius:20px;margin-top:6px" data-act="jredit" data-id="${e.id}"><span class="xs" style="width:38px;flex:none">${jTime(e)||'—'}</span>${b?cov(b,30,45):''}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b?b.t:'Без книги')}</div><div class="xs">${what}</div></div>${jPages(e)?`<span class="tag">+${jPages(e)}</span>`:''}${I('edit',16)}</button>`}).join('')+
+        fins.map(b=>`<button class="gl lrow" style="border-radius:20px;margin-top:6px" data-book="${b.id}"><span class="xs" style="width:38px;flex:none">—</span>${cov(b,30,45)}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px">${esc(b.t)}</div><div class="xs">дочитала ✓</div></div></button>`).join('')
+      :`<button class="ghost" style="width:100%;margin-top:4px;opacity:.8" data-act="jradd" data-d="${d}">${I('plus',14,2)} Дописати цей день</button>`)}).join('');
+  if(list.length>shown.length)h+=`<button class="ghost" style="width:100%;margin-top:18px" data-act="jrmore">Показати раніше</button>`;
+  return h+'<div style="height:40px"></div>'}
+function jrOpen(){if(!EX)return exWait(()=>{closeSheet();jrOpen()});push(jrView(),'jr')}
+function jrSheet(e,day){const td=ymd(TODAY);const pool=B.filter(b=>isLib(b)&&(b.rs==='читаю'||b.rs==='прочитано'||(e&&e.row===b.id))).sort((a,b)=>(a.rs==='читаю'?0:1)-(b.rs==='читаю'?0:1)||(b.fin||'').localeCompare(a.fin||'')).slice(0,80);
+  const sel=e?e.row:(pool.find(b=>b.rs==='читаю')||{}).id;const t=e&&e.at?jTime(e):'';
+  sheet(sheetHead(e?'Виправити запис':'Новий запис')+lbl('Книга')+`<select class="field gl" id="jr_b"><option value="">Без книги</option>${pool.map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${esc(b.t)}${b.rs==='читаю'?' · читаю':''}</option>`).join('')}</select>`+
+  `<div class="row" style="gap:8px"><div style="flex:1">${lbl('Дата')}<input class="field gl" id="jr_d" type="date" max="${td}" value="${esc(e?e.day:day||td)}"></div><div style="flex:1">${lbl('Час')}<input class="field gl" id="jr_t" type="time" value="${esc(t)}"></div></div>`+
+  `<div class="row" style="gap:8px"><div style="flex:1">${lbl('Зі сторінки')}<input class="field gl" id="jr_f" inputmode="numeric" value="${e&&e.from!=null?e.from:''}"></div><div style="flex:1">${lbl('До сторінки')}<input class="field gl" id="jr_to" inputmode="numeric" value="${e&&e.to!=null?e.to:''}"></div></div>`+
+  `<div class="xs" style="margin:8px 6px 0">Без сторінок — просто позначка «Читала» в цей день.</div><button class="blk full" style="margin-top:16px" data-act="jrsave" data-id="${e?e.id:''}">Зберегти${ARR}</button>`+(e?`<button class="ghost" style="width:100%;margin-top:10px;color:#B5473A;border-color:rgba(181,71,58,.35)" data-act="jrdel" data-id="${e.id}">Видалити запис</button>`:''))}
+function jrApply(r,msg){EX.journal=r.journal;if(r.streak)EX.streak=r.streak;closeSheet();toast(msg);for(const d of stack)if(d.dataset.key==='jr'){const s=d.querySelector('.scr'),y=s.scrollTop;s.innerHTML=jrView();s.scrollTop=y}if((r.pages||[]).length)reload()}
+function jrSave(id){const v=k=>(($(k)||{}).value||'').trim(),day=v('#jr_d'),tm=v('#jr_t');const p={act:id?'edit':'add',id:id?+id:undefined,row:v('#jr_b')?+v('#jr_b'):null,day,from:v('#jr_f'),to:v('#jr_to')};
+  if(tm&&day)p.at=new Date(day+'T'+tm).toISOString();
+  api('lbApiJournal',p).then(r=>jrApply(r,id?'Виправлено':'Записано')).catch(e=>toast(e.message))}
+function streakRead(){return api('lbApiStreak',{act:'read'}).then(r=>{if(EX){EX.streak=r;if(r.journal)EX.journal=r.journal}toast('Зараховано: сьогодні читала');for(const d of stack)if(d.dataset.key==='jr'){d.querySelector('.scr').innerHTML=jrView()}})
+  .catch(e=>{if(e&&e.offline){qPush('lbApiStreak',{act:'read'});toast('Немає інтернету. «Читала» зарахую, щойно зʼявиться звʼязок');return}toast(e.message)})}
+
+/* — журнал змін — */
+let LOGS=null;
+function logView(){if(!LOGS)return backbar('Журнал змін')+'<div class="empty">Завантажую…</div>';
+  let last='';return backbar('Журнал змін')+`<div class="h1" style="font-size:30px;margin:12px 4px 14px">Журнал змін</div>`+LOGS.map(r=>{const d=new Date(r.at),day=isNaN(d)?'':ymd(d),hd=day!==last?`<div class="lbl" style="margin:16px 6px 6px">${jDayName(day)}</div>`:'';last=day;
+    return hd+`<div class="gl" style="border-radius:20px;padding:12px 14px;margin-top:6px"><div class="row" style="gap:8px"><div class="b grow" style="font-size:13.5px">${esc(r.action||'')}</div><div class="xs">${isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}</div></div>${r.title?`<div class="sm" style="margin-top:3px">${esc(r.title)}${r.author?' · '+esc(r.author):''}</div>`:''}${r.details?`<div class="xs" style="margin-top:4px;line-height:1.4;word-break:break-word">${esc(r.details)}</div>`:''}</div>`}).join('')+'<div style="height:40px"></div>'}
+function logOpen(){push(logView(),'log');if(!LOGS)api('lbV2Log').then(r=>{LOGS=r||[];for(const d of stack)if(d.dataset.key==='log')d.querySelector('.scr').innerHTML=logView()}).catch(e=>toast(e.message))}
+
+/* — знайомство для нової людини (друзі): імʼя, місця, мета → «Додай перші книжки» — */
+let ONB=null;
+function maybeOnboard(){if(!EX||!EX.me||EX.me.uid===1||(EX.profile&&EX.profile.onboarded)||ONB||$('.sheet'))return;ONB={goal:3,away:false};onbSheet()}
+function onbSheet(err){const P0=EX.places,name=(EX.profile&&EX.profile.name)||EX.me.name||'';const keep=k=>ONB[k]!=null?ONB[k]:'';
+  sheet(`<div class="xs" style="margin:2px 4px 4px">Крок 1 з 2</div>`+sheetHead('Трохи про тебе')+lbl('Як тебе звати')+`<input class="field gl" id="ob_name" maxlength="40" value="${esc(keep('name')||name)}">`+
+  lbl('Де лежать твої книжки?')+`<input class="field gl" id="ob_home" maxlength="40" placeholder="Удома або місто" value="${esc(keep('home')||P0.home)}">`+
+  (ONB.away?lbl('Друге місце (книжки, що лежать деінде й приїжджають посилкою)')+`<input class="field gl" id="ob_away" maxlength="40" placeholder="Наприклад, Київ" value="${esc(keep('awayName'))}">`:`<button class="pill" style="padding-left:6px" data-act="obaway">＋ ще одне місце, наприклад у батьків</button>`)+
+  lbl('Скільки книжок на місяць хочеш читати?')+`<div class="chips" style="flex-wrap:wrap">${[[2,'2'],[3,'3'],[5,'5'],[0,'без мети']].map(([v,t])=>`<button class="chip${ONB.goal===v?' on':''}" data-act="obgoal" data-v="${v}">${t}</button>`).join('')}</div>`+
+  (err?`<div class="gl" style="padding:12px 16px;margin-top:12px;font-size:13px">${esc(err)}</div>`:'')+`<button class="blk full" style="margin-top:18px" data-act="obnext">Далі${ARR}</button>`)}
+const obKeep=()=>{for(const [id,k] of [['#ob_name','name'],['#ob_home','home'],['#ob_away','awayName']]){const e=$(id);if(e)ONB[k]=e.value}};
+function obNext(btn){obKeep();const home=(ONB.home||'').trim()||'Удома',away=ONB.away?(ONB.awayName||'').trim():'',name=(ONB.name||'').trim();btn.disabled=true;
+  api('lbApiSetPlaces',{home,away,tz:devTz()||undefined}).catch(()=>api('lbApiSetPlaces',{home,away})).then(r=>{EX.places=r.places;return Promise.all([api('lbApiSetProfile',{name,onboarded:true}),ONB.goal?api('lbApiSetGoals',{month:ONB.goal}):null])})
+  .then(([pr])=>{EX.profile=pr||{onboarded:true};ME.name=name||ME.name;onbStart();reload()}).catch(e=>onbSheet(e.message))}
+function onbStart(){const t=(a,i,ti,s)=>`<button class="tile gl" data-act="${a}"><span class="ic">${I(i,20)}</span><div><div class="b" style="font-size:14.5px">${ti}</div><div class="xs" style="margin-top:2px">${s}</div></div></button>`;
+  sheet(`<div class="xs" style="margin:2px 4px 4px">Крок 2 з 2</div>`+sheetHead('Додай перші книжки')+p2('Можна почати з кількох, решту додаси потроху. Усе це завжди є під кнопкою «＋».')+
+  `<div class="tiles">${t('obadd','cam','Скриншот','замовлення, анонсу чи полиці')+t('gr','down','З Goodreads','завантаж свою таблицю')+(EX.me&&!EX.me.tg?t('tglink','send','Телеграм-бот','скриншоти в чаті'):'')}</div><button class="ghost" style="width:100%;margin-top:14px" data-act="close">Почати з порожньої полиці</button>`)}
+
+/* — «Я» → налаштування — */
+function meSettings(){const own=!EX||!EX.me||EX.me.role==='owner',P0=EX&&EX.places;
+  const rows=[['bell','Сповіщення',pushLabel(),'push'],['pin','Мої місця',P0?[P0.home,P0.away].filter(Boolean).join(' · ')+' · '+tzLabel(myTz()):'удома, друге місце, часовий пояс','places'],['open','Журнал читання','закладки й «Читала», можна виправити','jr'],['down','Імпорт з Goodreads','файл .csv з твоїми книжками','gr']];
+  if(own)rows.push(['users','Друзі в Nookly','запрошення за посиланням','inv']);
+  if(EX&&EX.me&&!EX.me.tg)rows.push(['send','Телеграм-бот','скриншоти й посилання прямо з чату','tglink']);
+  rows.push(['list','Журнал змін','кожна зміна записується','log'],['spark','Чого бракує','знахідки з книгарень на погодження','fill']);
+  return rows.map(([i,t,s,act])=>`<button class="gl lrow" data-act="${act}" style="border-radius:22px"><span class="ib" style="width:40px;height:40px;background:rgba(255,255,255,.7)">${I(i,19)}</span><div class="grow"><div class="b" style="font-size:14px">${t}</div><div class="xs">${esc(s)}</div></div>${I('arr',16)}</button>`).join('')+
+  (SES&&!KEY?`<button class="ghost" style="width:100%;margin-top:14px" data-act="logout">${I('out',16)} Вийти</button>`:'')}
+function refreshMe(){if(tab==='me'&&!stack.length)render()}
+
+const XA={
+  push:()=>pushSheet(),pushon:()=>pushOn(),pushoff:()=>pushOff(),pushtest:()=>api('lbApiPush',{act:'test'}).then(()=>toast('Надіслала. Глянь угорі екрана')).catch(e=>toast(e.message)),
+  pp:d=>ppAct(d.v),
+  places:()=>placesSheet(),plsave:(d,t)=>placesSave(t),
+  inv:()=>{INV=null;invSheet();invApi({act:'list'})},invnew:()=>invApi({act:'create',note:(($('#inv_note')||{}).value||'').trim()}),
+  invcopy:d=>{copyText(d.url);toast('Посилання скопійовано')},invrev:d=>{if(confirm('Скасувати це запрошення?'))invApi({act:'revoke',code:d.code})},
+  tglink:()=>tgLink(),tgdone:()=>{closeSheet();loadEx().then(refreshMe).catch(()=>{})},
+  gr:()=>{GR=null;grSheet()},grreset:()=>{GR=null;grSheet()},grgo:(d,t)=>grGo(t),
+  jr:()=>jrOpen(),jrmore:()=>{JRS.n+=21;refreshTop(jrView)},jradd:d=>jrSheet(null,d.d),jredit:d=>{const e=(EX.journal||[]).find(x=>x.id===+d.id);if(e)jrSheet(e)},
+  jrsave:d=>jrSave(d.id),jrdel:d=>{if(confirm('Видалити цей запис?'))api('lbApiJournal',{act:'del',id:+d.id}).then(r=>jrApply(r,'Запис видалено')).catch(e=>toast(e.message))},jrread:()=>streakRead(),
+  log:()=>logOpen(),logout:()=>{if(confirm('Вийти з Nookly на цьому пристрої?'))logout()},
+  lgmail:()=>loginMail(),lgretry:()=>loginScreen(),
+  obaway:()=>{obKeep();ONB.away=true;onbSheet()},obgoal:d=>{obKeep();ONB.goal=+d.v;onbSheet()},obnext:(d,t)=>obNext(t),obadd:()=>{closeSheet();addSheet()},
+};
+function xChange(t){
+  if(t.dataset.pref){const ch={[t.dataset.pref]:t.checked};api('lbApiPush',{act:'prefs',prefs:ch}).then(r=>{PU.prefs=r.prefs;toast(t.checked?'Увімкнено':'Вимкнено')}).catch(e=>{t.checked=!t.checked;toast(e.message)});return true}
+  if(t.dataset.gr&&GR){GR.pick[t.dataset.gr]=t.checked;grSheet();return true}
+  if(t.dataset.k==='gr'&&t.files&&t.files[0]){grFile(t.files[0]);return true}
+  return false}
+/* запасне розпізнавання скриншота: якщо Gemini не відповів — текст через Google Диск, а тоді розбір тексту */
+function shotItems(images){const fix=r=>{if(r&&r.order&&add.to==='order'){add.shop=r.order.shop||add.shop;add.on=r.order.num||add.on}return r.items};
+  return api('lbApiAi',{images,text:''}).then(fix).catch(e=>{if(e&&e.offline)throw e;
+    return images.reduce((p,data)=>p.then(acc=>api('lbApiOcr',{data,mime:'image/jpeg'}).then(r=>acc.concat(r&&r.text||''))),Promise.resolve([]))
+      .then(texts=>{const t=texts.join('\n').trim();if(!t)throw e;return api('lbApiAi',{text:t}).then(fix).catch(()=>{const L=parseOrderText(t);if(!L.length)throw new Error('Розпізнала текст, але книжок у ньому не знайшла. Впиши назви вручну.');return L})})})}
+/* розбір тексту замовлення без Gemini (як на звичному сайті): бажанки, що є в тексті, і рядки «Назва × 1 … 399 грн» */
+const priceIn=s=>{const m=String(s).match(/(\d[\d\s]{0,6}(?:[.,]\d{1,2})?)\s*(?:₴|грн|uah|€|є)(?![а-яіїєґa-z])/i);return m?+m[1].replace(/\s/g,'').replace(',','.'):null};
+function parseOrderText(text){const lines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean),full=lines.join('\n'),nt=' '+nrm(full)+' ',out=[];
+  const lm=full.match(/(номер\s+замовлення|замовлення\s*(?:№|#|n[oº°]?\b)|order\s*(?:№|#|number|no\.?))/i);
+  if(lm&&add.to==='order'&&!add.on){const nm=full.slice(lm.index+lm[0].length,lm.index+lm[0].length+160).replace(/\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4}/g,' ').match(/\b(\d{3,10})\b/);if(nm)add.on=nm[1]}
+  const used=[];
+  for(const w of B.filter(b=>isWish(b)||isWay(b)).sort((a,b)=>nrm(b.t).length-nrm(a.t).length)){const k=nrm(w.t);if(k.length<4||/^(книга|частина|том) \d+$/.test(k)||nt.indexOf(' '+k+' ')<0||used.some(u=>u.includes(k)))continue;used.push(k);out.push({title:w.t,author:w.a,price:w.pr,isbn:w.isbn})}
+  lines.forEach((l,i)=>{const m=l.match(/^(.{3,80}?)\s*[×x]\s*(\d{1,2})\b(.*)$/i);if(!m||/^\d+([.,]\d+)?$/.test(m[1].trim()))return;
+    const t=m[1].replace(/\s+\d[\d\s]*([.,]\d{1,2})?\s*(₴|грн|uah|€|є)?\s*$/i,'').replace(/[«»"]/g,'').trim(),k=nrm(t);
+    if(k.length<3||/^(товар|разом|всього|сума|доставка|знижка)/.test(k)||out.some(x=>{const xk=nrm(x.title);return xk===k||xk.includes(k)||k.includes(xk)}))return;
+    out.push({title:t,author:'',price:priceIn(m[3])||priceIn(lines[i+1]||'')})});
+  return out}
 
 /* load */
 const clr=o=>{for(const k of Object.keys(o))delete o[k]};
@@ -1087,10 +1374,14 @@ function refreshAll(){if(!$('#main'))return;const y=$('#main').scrollTop;render(
 let booted=false,loadedAt=0,loading=null;
 function boot(){if(!booted){booted=true;shell();render()}else refreshAll()}
 function reload(){if(loading)return loading;
-  loading=Promise.all([api('lbV2Data'),nk('nkData').catch(()=>null)]).then(([D,N])=>{loading=null;loadedAt=Date.now();try{localStorage.setItem(CK,JSON.stringify({D,N}))}catch(e){try{localStorage.removeItem(CK)}catch(e2){}}build(D,N);boot()})
-  .catch(e=>{loading=null;if(!booted)$('#app').innerHTML=`<div class="empty" style="padding-top:38vh">${esc(e.message)}<br><br><button class="ghost" onclick="location.reload()">Спробувати ще раз</button></div>`;else toast(e.message)});
+  loading=qFlush().catch(()=>0).then(()=>Promise.all([api('lbV2Data'),nk('nkData').catch(()=>null)])).then(([D,N])=>{loading=null;loadedAt=Date.now();try{localStorage.setItem(CK,JSON.stringify({D,N}))}catch(e){try{localStorage.removeItem(CK)}catch(e2){}}build(D,N);boot();afterLoad()})
+  .catch(e=>{loading=null;if(needLogin(e.message)){loginScreen(e.message);return}if(!booted)$('#app').innerHTML=`<div class="empty" style="padding-top:38vh">${esc(e.message)}<br><br><button class="ghost" onclick="location.reload()">Спробувати ще раз</button></div>`;else toast(e.message)});
   return loading}
-if(!KEY&&!SES){$('#app').innerHTML=`<div class="empty" style="padding-top:34vh;padding-left:24px;padding-right:24px"><div class="ttl">Nookly</div><div style="margin-top:10px">Відкрий цю сторінку зі свого особистого посилання (з <b>?k=</b>) або спершу увійди на <a href="../">звичному сайті</a>. Тоді тут усе відкриється саме.</div></div>`}
+let exDone=false;
+function afterLoad(){if(exDone)return;exDone=true;loadEx().then(()=>{if(EX.me&&EX.me.uid!==1)ME.name=(EX.profile&&EX.profile.name)||EX.me.name||'Я';refreshMe();pushSync();maybeOnboard();if(OPEN_AT)setTimeout(()=>pushOpen(OPEN_AT),300)}).catch(()=>{exDone=false})}
+const TOK=(/[#&]access_token=([^&]+)/.exec(location.hash)||[])[1];
+if(TOK)loginMailFinish(decodeURIComponent(TOK));
+else if(!KEY&&!SES)loginScreen();
 else{try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.D&&c.D.books){build(c.D,c.N);boot()}}catch(e){}
   reload();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-loadedAt>120000)reload()})}
 }

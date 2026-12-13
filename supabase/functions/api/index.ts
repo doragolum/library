@@ -1372,6 +1372,15 @@ const API: Record<string, (...a: any[]) => Promise<unknown>> = {
   lbApiInvites: (p: Row) => apiInvites(p || {}),
   lbApiSetPlaces: (p: Row) => apiSetPlaces(p || {}),
   lbV2Data: () => v2Data(),
+  lbV2Log: async () => ((chk(await db.from("log").select("at,action,title,author,details").order("id", { ascending: false }).limit(300), "log") || []) as Row[]),
+  // 13.12: для Nookly (app/) — те, чого немає в lbV2Data: хто я, мої місця й пояс, серія, профіль, журнал читання
+  lbV2Extra: async () => {
+    const [u, places, streak, profile, journal] = await Promise.all([
+      raw.from("app_users").select("name,role,tg_id").eq("id", uid()).maybeSingle().then((r) => r.data as Row | null),
+      kvGet("places", null), kvGet("streak", {}), kvGet("profile", {}), journalAll(),
+    ]);
+    return { me: { uid: uid(), role: me().role, name: u?.name || "", tg: uid() === 1 || !!u?.tg_id }, places: placesOf(places), streak: { ...STREAK_DEFAULT, ...(streak || {}) }, profile: profile || {}, journal };
+  },
   lbV2Book: (p: Row) => v2Book(p || {}),
   lbV2Set: (p: Row) => v2Set(p || {}),
   lbV2Create: (p: Row) => v2Create(p || {}),
