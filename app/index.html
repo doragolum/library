@@ -226,7 +226,7 @@ const cell=b=>`<button class="gcell" data-book="${b.id}">${gcov(b)}<div class="t
 
 /* state */
 let tab='home',stack=[],libSeg='books',shopSeg='wish';
-const st={lf:'all',lsort:'new',lshow:60,cityCase:3,shelf:16,view:'covers',sf:'wait',wf:'buy',scan:'week',of:'all',osh:''};
+const st={lf:'all',lsort:'new',lshow:60,cityCase:3,shelf:16,view:'covers',sf:'wait',wf:'buy',scan:'week',of:'all',osh:'',wsort:'new',osort:'new'};
 
 /* chrome */
 function shell(){
@@ -472,23 +472,28 @@ function orderView(k){const o=orders().find(o=>(o.sh||'')+'|'+o.on===k);if(!o)re
 /* ---------- SHOP ---------- */
 function shop(){return `<div class="top"><div class="h1 grow">Покупки</div><button class="ib gl" data-act="search" aria-label="Пошук">${I('search',20)}</button></div>
   <div class="gl seg" style="margin-top:12px">${[['wish','Бажанки'],['way','В дорозі'],['orders','Замовлення']].map(([k,l])=>`<button class="${shopSeg===k?'on':''}" data-sseg="${k}">${l}</button>`).join('')}</div>`+({wish:shopWish,way:shopWay,orders:shopOrders}[shopSeg])()}
+/** Вибір порядку для «Покупок» (16.12.2026): нові спершу за замовчуванням. */
+function sortSel(k,cur,opts){return `<select class="pill gl" data-k="${k}" aria-label="Порядок" style="min-height:36px;padding:0 12px;font-size:16px;border:1px solid rgba(255,255,255,.8);appearance:none;-webkit-appearance:none">${opts.map(([v,l])=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`).join('')}</select>`}
+const byT=(a,b)=>a.t.localeCompare(b.t,'uk'),byA=(a,b)=>a.a.localeCompare(b.a,'uk')||byT(a,b);
 function shopWish(){const W=B.filter(isWish);
   const F={buy:['Можна купити',b=>vs(b)==='ua'],soon:['Скоро вийдуть',b=>vs(b)==='soon'],track:['Стежу',b=>TRACK(vs(b))],all:['Усі',()=>1]};
-  let L=W.filter(F[st.wf][1]);if(st.wf==='soon')L.sort((a,b)=>a.rel<b.rel?-1:1);if(st.wf==='track')L.sort((a,b)=>(a.sid||0)-(b.sid||0)||(a.sn||0)-(b.sn||0));
+  let L=W.filter(F[st.wf][1]);const ws=st.wsort;L.sort(ws==='title'?byT:ws==='author'?byA:ws==='rel'?(a,b)=>(a.rel||'9')<(b.rel||'9')?-1:1:ws==='series'?(a,b)=>(a.sid||0)-(b.sid||0)||(a.sn||0)-(b.sn||0):(a,b)=>b.id-a.id);
   const sum=L.reduce((s,b)=>s+(b.pr||0),0),np=L.filter(b=>b.pr).length;
   const row=b=>{const v=vs(b),tr=TRACK(v);return `<button class="${tr?'lrow dash':'gl lrow'}" data-book="${b.id}" style="border-radius:24px">${tr?trackCov(b,42,63):cov(b,42,63)}<div class="grow"><div class="b" style="font-size:14px;line-height:1.2">${esc(b.t)}</div><div class="xs" style="margin-top:2px">${b.sid&&SER[b.sid]?`${esc(SER[b.sid].name)}, книга ${b.sn||'?'}`:esc(b.a)}</div>${v==='soon'?`<span class="tag o" style="min-height:22px;margin-top:6px;font-size:11.5px">вийде ${dshort(b.rel)}</span>`:tr?`<span class="tag d" style="min-height:22px;margin-top:6px;font-size:11.5px">${VSL[v]}</span>`:''}</div><div class="b" style="font-size:14px;white-space:nowrap">${!tr&&b.pr?fmt(b.pr)+' грн':''}</div></button>`};
   return `<div class="chips" style="margin-top:14px">${Object.entries(F).map(([k,[l,f]])=>`<button class="chip ${st.wf===k?'on':''}" data-wf="${k}">${l} <small>${W.filter(f).length}</small></button>`).join('')}</div>
-  ${st.wf==='track'?`<div class="wh" style="margin-top:14px;padding:14px 16px;border-radius:22px"><div class="b" style="font-size:14.5px">Це не покупки, а карта серій</div><div class="sm" style="margin-top:4px">Томи, яких ще немає українською. Коли вийде переклад, запис сам стане «Можна купити».</div></div>`:`<div class="sm" style="margin:14px 4px 6px">${L.length} книжок${np?`, з цінами ${np}: ${fmt(sum)} грн`:''}</div>`}
+  ${st.wf==='track'?`<div class="wh" style="margin-top:14px;padding:14px 16px;border-radius:22px"><div class="b" style="font-size:14.5px">Це не покупки, а карта серій</div><div class="sm" style="margin-top:4px">Томи, яких ще немає українською. Коли вийде переклад, запис сам стане «Можна купити».</div></div>`:''}
+  <div class="row" style="margin:14px 4px 10px"><div class="sm grow">${plural(L.length,'книжка','книжки','книжок')}${st.wf!=='track'&&np?`, з цінами ${np}: ${fmt(sum)} грн`:''}</div>${sortSel('wsort',ws,[['new','нові спершу'],['title','за назвою'],['author','за автором'],['rel','за датою виходу'],['series','за серіями']])}</div>
   ${L.slice(0,150).map(row).join('')}`}
 function shopWay(){const O=orders().filter(o=>o.items.some(isWay)).map(o=>({...o,items:o.items.filter(isWay)})).sort((a,b)=>stage(b)-stage(a));
   if(!O.length)return `<div class="empty">Усе отримано. Нових посилок немає.</div>`;
   return `<div class="sm" style="margin:16px 4px 10px">${O.reduce((s,o)=>s+o.items.length,0)} книжок у ${O.length} замовленнях</div><div class="col" style="gap:12px">${O.map(o=>parcelCard(o,true)).join('')}</div>`}
-function shopOrders(){let O=orders().sort((a,b)=>(b.od||'')>(a.od||'')?1:-1);
+function shopOrders(){const os=st.osort,mx=o=>Math.max(...o.items.map(b=>b.id)),f0=o=>o.items.slice().sort(byT)[0];let O=orders().sort(os==='title'?(a,b)=>byT(f0(a),f0(b)):os==='author'?(a,b)=>byA(f0(a),f0(b)):os==='date'?(a,b)=>(b.od||'')>(a.od||'')?1:-1:(a,b)=>mx(b)-mx(a));
   const shops=Object.entries(O.reduce((m,o)=>(m[o.sh||'без магазину']=(m[o.sh||'без магазину']||0)+1,m),{})).sort((a,b)=>b[1]-a[1]);
   if(st.osh)O=O.filter(o=>(o.sh||'без магазину')===st.osh);
-  const groups={};for(const o of O){const k=o.od?o.od.slice(0,7):'—';(groups[k]=groups[k]||[]).push(o)}
+  const groups={};if(os==='date')for(const o of O){const k=o.od?o.od.slice(0,7):'—';(groups[k]=groups[k]||[]).push(o)}else groups['*']=O;
   return `<div class="chips" style="margin-top:14px"><button class="chip ${!st.osh?'on':''}" data-osh="">Усі <small>${orders().length}</small></button>${shops.map(([s,n])=>`<button class="chip ${st.osh===s?'on':''}" data-osh="${esc(s)}">${esc(s)} <small>${n}</small></button>`).join('')}</div>
-  ${Object.entries(groups).map(([k,L])=>{const sum=L.reduce((s,o)=>s+o.items.reduce((a,b)=>a+(b.pr||0),0),0);const[y,m]=k.split('-');return `<div class="sec"><h2 style="font-size:18px">${k==='—'?'Без дати':MONN[m-1]+' '+y}</h2><span class="sm">${sum?fmt(sum)+' грн':''}</span></div>${L.map(o=>`<button class="gl lrow" data-order="${esc(o.sh||'')}|${esc(o.on)}" style="border-radius:24px">${fan(o.items,32)}<div class="grow" style="padding-left:6px"><div class="b" style="font-size:14px">${esc(o.sh||'Магазин?')}</div><div class="xs">№${NB}${esc(o.on)}${o.od?', '+dshort(o.od):''}, ${o.items.length} шт.</div></div><div class="b" style="font-size:14px;white-space:nowrap">${(s=>s?fmt(s)+' грн':'')(o.items.reduce((a,b)=>a+(b.pr||0),0))}</div></button>`).join('')}`}).join('')}`}
+  <div class="row" style="margin:14px 4px 4px"><div class="sm grow">${O.length} замовлень</div>${sortSel('osort',os,[['new','нові спершу'],['date','за датою замовлення'],['title','за назвою книжки'],['author','за автором']])}</div>
+  ${Object.entries(groups).map(([k,L])=>{const sum=L.reduce((s,o)=>s+o.items.reduce((a,b)=>a+(b.pr||0),0),0);const[y,m]=k.split('-');return `${k==='*'?'<div style="height:10px"></div>':`<div class="sec"><h2 style="font-size:18px">${k==='—'?'Без дати':MONN[m-1]+' '+y}</h2><span class="sm">${sum?fmt(sum)+' грн':''}</span></div>`}${L.map(o=>`<button class="gl lrow" data-order="${esc(o.sh||'')}|${esc(o.on)}" style="border-radius:24px">${fan(o.items,32)}<div class="grow" style="padding-left:6px"><div class="b" style="font-size:14px">${esc(o.sh||'Магазин?')}</div><div class="xs">№${NB}${esc(o.on)}${o.od?', '+dshort(o.od):''}, ${o.items.length} шт.</div></div><div class="b" style="font-size:14px;white-space:nowrap">${(s=>s?fmt(s)+' грн':'')(o.items.reduce((a,b)=>a+(b.pr||0),0))}</div></button>`).join('')}`}).join('')}`}
 
 /* ---------- ME ---------- */
 function me(){const lib=B.filter(isLib),y=String(TODAY.getFullYear()),m=y+'-'+String(TODAY.getMonth()+1).padStart(2,'0');
@@ -979,7 +984,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
   if(d.sseg){shopSeg=d.sseg;render();return}
   if(d.lf){st.lf=d.lf;st.lshow=60;render();return}
   if(d.sf){st.sf=d.sf;render();return}
-  if(d.wf){st.wf=d.wf;render();return}
+  if(d.wf){st.wf=d.wf;st.wsort=d.wf==='soon'?'rel':d.wf==='track'?'series':'new';render();return}
   if(d.upk!==undefined){UPD[+d.upk].on=!UPD[+d.upk].on;refreshTop(updView);return}
   if(d.upp!==undefined){UPD[+d.upp].pick=d.v;refreshTop(updView);return}
   if(d.trk){TRK[+d.id]=d.trk;refreshTop(()=>seriesView(+d.id));return}
@@ -1117,7 +1122,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'save':{const items=saveItems();if(!items||!items.length)return;const n=items.length,to=add.to;
       const p=to==='order'?api('lbV2NewOrder',{items,shop:add.shop,order_no:add.on,ordered_on:ymd(TODAY),pay_kind:'pre',note:add.sum?('сума '+add.sum+' грн'):null})
         :api('lbApiOrder',{mode:'wish',items}).then(r=>to==='lib'?Promise.all(r.rows.map(id=>api('lbV2Set',{table:'books',id,set:{stage:'library',bought_on:ymd(TODAY),place_id:HOME()}}))):r);
-      push(loadingView('Зберігаю…',''),'load');p.then(()=>{while(stack.length)pop();add.items=[];add.on='';add.shop='';add.sum='';voice.text='';toast(`Збережено: ${n}. ${to==='lib'?'Обери полицю, коли розставиш.':'Решту даних дошукаю сама.'}`);reload()}).catch(e=>{pop();toast(e.message)});return}
+      push(loadingView('Зберігаю…',''),'load');p.then(()=>{while(stack.length)pop();add.items=[];add.on='';add.shop='';add.sum='';voice.text='';if(to==='wish'){st.wf='all';st.wsort='new'}toast(`Збережено: ${n}. ${to==='lib'?'Обери полицю, коли розставиш.':'Решту даних дошукаю сама.'}`);reload()}).catch(e=>{pop();toast(e.message)});return}
   }
 }
 function onInput(e){const t=e.target;
@@ -1133,6 +1138,7 @@ function onInput(e){const t=e.target;
 function onChange(e){const t=e.target;if(xChange(t))return;
   if(t.dataset.k==='maxp'){sg.size='custom';sg.eve=0;sg.maxP=+t.value;refreshTop(suggestView);return}
   if(t.dataset.k==='lsort'){st.lsort=t.value;render();return}
+  if(t.dataset.k==='wsort'||t.dataset.k==='osort'){st[t.dataset.k]=t.value;render();return}
   if(t.dataset.k==='shot'&&t.files&&t.files.length){const fs=[...t.files].slice(0,6);startLoading(Promise.all(fs.map(f=>shrink(f))).then(images=>shotItems(images)))}
 }
 
