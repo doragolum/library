@@ -1533,7 +1533,7 @@ function lbMgSeriesVolume_(series, part, author) {
 function lbGeminiModels_() {
   // «models/gemini-…» у властивості перетворювалось на %2F в адресі → 404; прибираємо префікс, лапки й пробіли
   var own = String(PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || '').trim().replace(/^["']|["']$/g, '').replace(/^\/?(v1(beta)?\/)?models\//, '');
-  var list = [own, 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
+  var list = [own, 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'].filter(Boolean);
   return list.filter(function (m, i) { return list.indexOf(m) === i; });
 }
 /** Текстові flash-моделі, які справді бачить ключ (ListModels), найновіші першими. */
