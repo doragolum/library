@@ -8,6 +8,10 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Nookly</title>
+<script>/* тема до першого малювання, щоб не блимало світлим */
+(function(){var m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');function th(){var t='auto';try{t=localStorage.getItem('lb.theme')||'auto'}catch(e){}return t==='auto'?(m&&m.matches?'dark':'light'):t}
+window.lbTheme=function(){var d=th()==='dark';document.documentElement.dataset.theme=d?'dark':'light';var c=document.querySelector('meta[name=theme-color]');if(c)c.content=d?'#161925':'#E2E1E4'};lbTheme();if(m&&m.addEventListener)m.addEventListener('change',lbTheme)})();</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -153,6 +157,42 @@ input.field[type=date]::-webkit-datetime-edit{padding:0}
 .shake{animation:shk .22s ease-in-out infinite}
 @keyframes shk{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg) translateY(-3px)}75%{transform:rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
+/* Темна тема (16.12.2026): «Я» → Налаштування → Вигляд (Авто / Світла / Темна). html[data-theme=dark] ставить скрипт угорі сторінки. */
+html[data-theme=dark]{color-scheme:dark;--bg:#161925;--ink:#EEF0F6;--mut:#9BA0B6;--lbl:#A3A8BD;--blk:#F1F2F7;--wh:#232737}
+html[data-theme=dark] body{background:#0B0C12}
+html[data-theme=dark] #app{background:linear-gradient(180deg,#2A3150 0,#181A24 46%,#0F1118 100%)}
+html[data-theme=dark] .layer{background:linear-gradient(180deg,#232A46 0,#181A24 40%,#0F1118 100%)}
+html[data-theme=dark] :focus-visible{outline-color:#F1F2F7}
+html[data-theme=dark] .gl{background:rgba(42,46,66,.55);border-color:rgba(235,238,255,.1);box-shadow:0 26px 50px -32px rgba(0,0,0,.7)}
+html[data-theme=dark] .wh{box-shadow:0 26px 50px -34px rgba(0,0,0,.7)}
+html[data-theme=dark] .dk{background:#0E1017;border:1px solid rgba(235,238,255,.08)}
+html[data-theme=dark] .glow{opacity:.45}
+html[data-theme=dark] .blk,html[data-theme=dark] .chip.on,html[data-theme=dark] .seg button.on,html[data-theme=dark] .tb button.on,html[data-theme=dark] .av,html[data-theme=dark] .tag.k,html[data-theme=dark] .check.on,html[data-theme=dark] .ok,html[data-theme=dark] .toast,html[data-theme=dark] .tile .ic{color:#181A24}
+html[data-theme=dark] .blk i{background:#181A24;color:#F1F2F7}
+html[data-theme=dark] .ghost{border-color:rgba(235,238,255,.28)}
+html[data-theme=dark] .tag{border-color:rgba(235,238,255,.22);color:#D5D8E6}
+html[data-theme=dark] .tag.w{background:#2B2F42;border-color:#2B2F42}
+html[data-theme=dark] .tag.d{color:#A3A8BD}
+html[data-theme=dark] .chip{background:rgba(42,46,66,.6);border-color:rgba(235,238,255,.1)}
+html[data-theme=dark] .chip.on{background:#F1F2F7;border-color:#F1F2F7}
+html[data-theme=dark] .field{background:rgba(255,255,255,.06);border-color:rgba(235,238,255,.14)}
+html[data-theme=dark] .field::placeholder{color:#7D8299}
+html[data-theme=dark] .sheet{background:rgba(27,30,43,.97)}
+html[data-theme=dark] .veil{background:rgba(0,0,0,.45)}
+html[data-theme=dark] .grab{background:rgba(235,238,255,.25)}
+html[data-theme=dark] .bar,html[data-theme=dark] .hbar div{background:rgba(235,238,255,.1)}
+html[data-theme=dark] .check{border-color:rgba(235,238,255,.35)}
+html[data-theme=dark] .spin{border-color:rgba(235,238,255,.14);border-top-color:#8E9BD0}
+html[data-theme=dark] .dash{border-color:rgba(235,238,255,.3)!important}
+html[data-theme=dark] .stripe{background:repeating-linear-gradient(135deg,rgba(235,238,255,.2) 0 3px,rgba(235,238,255,.05) 3px 6px)}
+html[data-theme=dark] .tgl{background:rgba(235,238,255,.2)}
+html[data-theme=dark] select option{background:#232737;color:#EEF0F6}
+/* вбудовані світлі підкладки й рамки в розмітці */
+html[data-theme=dark] [style*="rgba(255,255,255,.7)"],html[data-theme=dark] [style*="rgba(255,255,255,.6)"],html[data-theme=dark] [style*="rgba(255,255,255,.5)"]{background:rgba(235,238,255,.1)!important}
+html[data-theme=dark] [style*="border:1px solid rgba(255,255,255,.8)"]{border-color:rgba(235,238,255,.14)!important}
+html[data-theme=dark] [style*="background:#4B5A8C"]{color:#fff!important}
+html[data-theme=dark] [style*="color:#B5473A"]{color:#F08A80!important}
+html[data-theme=dark] [style*="color:#9A6B12"]{color:#E3B65C!important}
 </style>
 </head>
 <body>
@@ -314,7 +354,7 @@ function libBooks(){
   const F={all:['Усі',()=>1],unread:['Не читала',b=>b.rs==='не читала'],read:['Прочитано',b=>b.rs==='прочитано'],drop:['Закинула',b=>b.rs==='закинула'],kyiv:['У Києві',b=>city(b)==='Київ'],lent:['Позичені',b=>!!b.lt]};
   let L=all.filter(F[st.lf][1]);
   L.sort(st.lsort==='new'?(a,b)=>b.id-a.id:st.lsort==='title'?(a,b)=>a.t.localeCompare(b.t,'uk'):(a,b)=>a.a.localeCompare(b.a,'uk'));
-  return `<div class="chips" style="margin-top:14px">${Object.entries(F).map(([k,[l,f]])=>`<button class="chip ${st.lf===k?'on':''}" data-lf="${k}">${l} <small>${all.filter(f).length}</small></button>`).join('')}</div>
+  return fillBanner()+`<div class="chips" style="margin-top:14px">${Object.entries(F).map(([k,[l,f]])=>`<button class="chip ${st.lf===k?'on':''}" data-lf="${k}">${l} <small>${all.filter(f).length}</small></button>`).join('')}</div>
   <div class="row" style="margin:16px 4px 14px"><div class="sm grow">${L.length} книжок</div><select class="pill gl" data-k="lsort" aria-label="Порядок" style="min-height:36px;padding:0 12px;font-size:13px;border:1px solid rgba(255,255,255,.8);appearance:none"><option value="new" ${st.lsort==='new'?'selected':''}>нові спершу</option><option value="title" ${st.lsort==='title'?'selected':''}>за назвою</option><option value="author" ${st.lsort==='author'?'selected':''}>за автором</option></select></div>
   <div class="grid">${L.slice(0,st.lshow).map(cell).join('')}</div>${L.length>st.lshow?`<div style="text-align:center;margin-top:20px"><button class="ghost" data-act="more">Показати ще ${Math.min(60,L.length-st.lshow)}</button></div>`:''}`;
 }
@@ -503,14 +543,108 @@ function me(){const lib=B.filter(isLib),y=String(TODAY.getFullYear()),m=y+'-'+St
   const gx=Math.max(...genres.map(g=>g[1]),1);
   return `<div class="top"><span class="av" style="width:56px;height:56px;border-radius:28px;font-size:22px">${esc(ME.name[0]||'Я')}</span><div class="grow"><div class="h1" style="font-size:30px">${esc(ME.name||'Я')}</div><div class="sm">${lib.length} книжок у бібліотеці</div></div></div>
   <div class="row" style="gap:10px;margin-top:18px">${[['Прочитано всього',lib.filter(b=>b.rs==='прочитано').length],['Прочитано в '+y,readY],['Не читала вдома',lib.filter(b=>b.rs==='не читала').length]].map(([l,v])=>`<div class="gl mini"><div class="xs">${l}</div><div class="big" style="font-size:30px;margin-top:8px">${v}</div></div>`).join('')}</div>
+  <button class="gl" data-act="stats" style="width:100%;margin-top:18px;padding:16px 18px;text-align:left;display:block;border-radius:24px"><div class="row"><div class="grow"><div class="b" style="font-size:16px">Статистика</div><div class="xs">що й скільки читаю, склад бібліотеки</div></div><span class="xs" style="font-weight:600;color:var(--lbl)">Відкрити ›</span></div>
+    <div class="xs" style="margin-top:12px">прочитано по місяцях, ${y}</div>${statBars(monthsRead(y).map((v,i)=>({v,on:i===TODAY.getMonth()})),44)}</button>
   <div class="sec"><h2>Гроші й полиці</h2></div>
   <button class="dk" data-act="fin" style="width:100%;padding:20px;text-align:left;position:relative;overflow:hidden;display:block"><div class="orb sun" style="right:-40px;bottom:-60px;width:150px;height:150px;opacity:.85"></div><div style="position:relative"><div style="font-size:12.5px;color:#A3A8BD">Бібліотека коштує</div><div class="big" style="font-size:36px;margin-top:8px">${fmt(sumPr(lib))} грн</div><div style="font-size:12.5px;color:#A3A8BD;margin-top:6px">за ${y} рік витратила ${fmt(ysum(y))} грн ›</div></div></button>
   <div class="tiles" style="margin-top:10px">${[['report','chart','Підсумки '+y,'як стратсесія'],['parcel','truck','Посилка з Києва',plural(B.filter(b=>isLib(b)&&kyiv(b)).length,'книжка','книжки','книжок')+' у мами'],['sell','grid','Продаж і дублікати','Vinted, 2 примірники'],['battle','star','Book Battle','книга року']].map(([a,i,t,sub])=>`<button class="tile ${a==='battle'?'dkbg':'gl'}" data-act="${a}"><span class="ic" ${a==='battle'?'style="background:#4B5A8C"':''}>${I(i,20)}</span><div><div class="b" style="font-size:14.5px">${t}</div><div class="xs" style="margin-top:2px;${a==='battle'?'color:#A3A8BD':''}">${sub}</div></div></button>`).join('')}</div>
-  <div class="gl" style="padding:16px;margin-top:10px"><div class="lbl">Жанри вдома</div>${genres.map(([g,v])=>`<div class="hbar"><span>${esc(g)}</span><div><i style="width:${v/gx*100}%;background:#4B5A8C"></i></div><span class="xs" style="width:40px;text-align:right">${v}</span></div>`).join('')}</div>
   <div class="sec"><h2>Налаштування</h2></div>
   ${meSettings()}
   <button class="ghost" style="width:100%;margin-top:14px" data-act="old">Старий сайт (архів)</button>
   <div class="note">Старий сайт лишився в архіві на всякий випадок. Дані ті самі: зміни видно і там, і тут.</div>`}
+
+/* ---------- STATS (16.12.2026): «Я» → «Статистика», вкладки «Активність» і «Бібліотека» ---------- */
+const sts={tab:'act',per:'y',sel:null};
+const readL=()=>B.filter(b=>b.fin);
+const monthsRead=y=>{const a=Array(12).fill(0);for(const b of readL())if(b.fin.startsWith(y))a[+b.fin.slice(5,7)-1]++;return a};
+function statBars(L,h=120,act=''){const mx=Math.max(1,...L.map(x=>x.v));
+  return `<div class="row" style="gap:5px;align-items:flex-end;height:${h+(L[0]&&L[0].lab?34:0)}px;margin-top:8px">${L.map((x,i)=>`<${act?'button':'div'} ${act?`data-act="${act}" data-i="${i}" aria-label="${esc(x.full||x.lab||'')}"`:''} style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px">${x.lab?`<span style="font-size:11px;font-weight:600;${x.on?'':'color:transparent'}">${x.v}</span>`:''}<i style="display:block;width:100%;max-width:26px;height:${Math.max(3,Math.round(x.v/mx*h))}px;border-radius:6px;background:${x.on?'#4B5A8C':'var(--blk)'};opacity:${x.on?1:.85}"></i>${x.lab?`<span class="xs" style="${x.on?'color:var(--ink);font-weight:700':''}">${esc(x.lab)}</span>`:''}</${act?'button':'div'}>`).join('')}</div>`}
+const hbars=(L,n=6)=>{const mx=Math.max(1,...L.map(x=>x[1]));return L.slice(0,n).map(([l,v])=>`<div class="hbar"><span>${esc(l)}</span><div><i style="width:${v/mx*100}%;background:#4B5A8C"></i></div><span class="xs" style="width:40px;text-align:right">${v}</span></div>`).join('')};
+const countBy=(L,f)=>Object.entries(L.reduce((m,b)=>{const k=f(b);if(k)m[k]=(m[k]||0)+1;return m},{})).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'uk'));
+const kpiTiles=K=>`<div class="facts" style="margin-top:12px">${K.map(([l,v,s],i)=>`<div class="${i?'gl':'wh'}" style="padding:14px 16px;border-radius:22px"><div class="xs">${l}</div><div style="font-size:26px;font-weight:600;letter-spacing:-.03em;margin-top:4px">${v}</div><div class="xs">${s}</div></div>`).join('')}</div>`;
+const starTxt=r=>r?'★'.repeat(Math.round(r))+'☆'.repeat(5-Math.round(r)):'';
+const bookLine=b=>`<button class="gl lrow" data-book="${b.id}" style="border-radius:22px">${cov(b,36,54)}<div class="grow"><div class="b" style="font-size:14px">${esc(b.t)}</div><div class="xs">${esc(b.a)}</div></div>${b.r?`<span class="xs" style="color:#C08A2E;letter-spacing:1px">${starTxt(b.r)}</span>`:''}</button>`;
+function statsView(){return backbar('Статистика')+`<div class="h1" style="font-size:34px;margin:10px 4px 14px">Статистика</div>
+  <div class="gl seg">${[['act','Активність'],['lib','Бібліотека']].map(([k,l])=>`<button class="${sts.tab===k?'on':''}" data-act="sttab" data-k="${k}">${l}</button>`).join('')}</div>`+(sts.tab==='act'?statsAct():statsLib())}
+function statsAct(){const y=String(TODAY.getFullYear()),m=y+'-'+String(TODAY.getMonth()+1).padStart(2,'0'),R=readL(),per=sts.per;
+  const P=per==='m'?R.filter(b=>b.fin.startsWith(m)):per==='y'?R.filter(b=>b.fin.startsWith(y)):R;
+  const first=R.reduce((a,b)=>!a||b.fin<a?b.fin:a,'');
+  const label=per==='m'?MONN[TODAY.getMonth()][0].toUpperCase()+MONN[TODAY.getMonth()].slice(1)+' '+y:per==='y'?y+' рік':'Увесь час'+(first?', з '+first.slice(0,4):'');
+  const rated=P.filter(b=>b.r),avg=rated.length?(rated.reduce((s,b)=>s+b.r,0)/rated.length).toFixed(1).replace('.',','):'—';
+  let h=`<div class="chips" style="margin-top:14px">${[['m','Місяць'],['y','Рік'],['all','Весь час']].map(([k,l])=>`<button class="chip ${per===k?'on':''}" data-act="stper" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="sm" style="margin:14px 4px 0">${esc(label)}</div>`+kpiTiles([['Прочитано',P.length,plural(P.length,'книжка','книжки','книжок').split(NB)[1]],['Сторінок',fmt(P.reduce((s,b)=>s+(b.p||0),0)),'разом'],['Середня оцінка',avg,'з 5 зірок'],['На пʼять зірок',P.filter(b=>b.r===5).length,'улюблених']]);
+  if(per!=='m'){let src;if(per==='y')src=monthsRead(y).map((v,i)=>({v,lab:'СЛБКТЧЛСВЖЛГ'[i],full:MONN[i]+' '+y,k:y+'-'+String(i+1).padStart(2,'0')}));
+    else{const ys={};for(const b of R)ys[b.fin.slice(0,4)]=(ys[b.fin.slice(0,4)]||0)+1;const ks=Object.keys(ys).sort().slice(-8);src=ks.map(k=>({v:ys[k],lab:k.slice(2),full:k+' рік',k}))}
+    if(src.length){const sel=sts.sel!=null&&sts.sel<src.length?sts.sel:(per==='y'?TODAY.getMonth():src.length-1);src.forEach((x,i)=>x.on=i===sel);const S=src[sel],SB=R.filter(b=>b.fin.startsWith(S.k));
+      h+=`<div class="gl" style="padding:16px;margin-top:12px;border-radius:24px"><div class="lbl">${per==='y'?'Прочитано по місяцях':'Прочитано по роках'}</div>${statBars(src,110,'stsel')}
+        <div class="row" style="margin-top:14px"><div class="grow"><div class="b">${esc(S.full[0].toUpperCase()+S.full.slice(1))}</div><div class="xs">${plural(S.v,'книжка','книжки','книжок')} прочитано</div></div><div class="row" style="gap:6px">${SB.slice(0,3).map(b=>cov(b,30,45)).join('')}</div></div></div>`}}
+  else h+=`<div class="sec"><h2 style="font-size:18px">Прочитала в ${['січні','лютому','березні','квітні','травні','червні','липні','серпні','вересні','жовтні','листопаді','грудні'][TODAY.getMonth()]}</h2></div>${P.length?P.sort((a,b)=>b.fin<a.fin?-1:1).map(bookLine).join(''):'<div class="sm" style="margin:0 4px">Цього місяця ще нічого не дочитала.</div>'}`;
+  const G=countBy(P,b=>b.g);
+  if(G.length)h+=`<div class="gl" style="padding:16px;margin-top:12px;border-radius:24px"><div class="lbl">Жанри прочитаного</div>${hbars(G)}</div>`;
+  const best=P.filter(b=>b.r>=4).sort((a,b)=>b.r-a.r||(b.fin<a.fin?-1:1)).slice(0,5);
+  if(best.length)h+=`<div class="sec"><h2 style="font-size:18px">Найвищі оцінки</h2><span class="sm">${esc(per==='m'?'цього місяця':per==='y'?'за '+y:'за весь час')}</span></div>${best.map(bookLine).join('')}`;
+  if(!R.length)h+=`<div class="note">Тут зʼявляться книжки, які ти позначиш «Прочитано» з датою.</div>`;
+  return h}
+function statsLib(){const L=B.filter(isLib),rd=L.filter(b=>b.rs==='прочитано').length;
+  const A=countBy(L,b=>b.a),Pb=countBy(L,b=>b.pub),G=countBy(L,b=>b.g),S=countBy(L,b=>b.rs);
+  return kpiTiles([['Книжок удома',L.length,'у бібліотеці'],['Прочитано',L.length?Math.round(rd/L.length*100)+'%':'—',rd+' з '+L.length],['Сторінок',fmt(L.reduce((s,b)=>s+(b.p||0),0)),'на полицях'],['Авторів',A.length,'різних']])+
+  `<div class="gl" style="padding:16px;margin-top:12px;border-radius:24px"><div class="lbl">Статус читання</div>${hbars(S)}</div>`+
+  (G.length?`<div class="gl" style="padding:16px;margin-top:12px;border-radius:24px"><div class="lbl">Жанри вдома</div>${hbars(G,8)}</div>`:'')+
+  `<div class="gl" style="padding:16px;margin-top:12px;border-radius:24px"><div class="row"><div class="lbl grow">Автори</div><span class="xs">${A.length}</span></div>${hbars(A,8)}</div>`+
+  (Pb.length?`<div class="gl" style="padding:16px;margin-top:12px;border-radius:24px"><div class="row"><div class="lbl grow">Видавництва</div><span class="xs">${Pb.length}</span></div>${hbars(Pb,8)}</div>`:'')}
+
+/* ---------- АВТОЗАПОВНЕННЯ (16.12.2026): «Бракує даних у N книжках» угорі Бібліотеки → пошук у книгарнях → «було → стане» з галочками.
+   Дані: lbFillList (пропуски й знахідки), lbFillRun (пошук, до 2 хв), lbFillDecide {ok:[лише позначені]} — решта лишається як була. */
+const FN={cover:'Обкладинка',pages:'Сторінок',genre:'Жанр',description:'Опис',isbn:'ISBN',publisher:'Видавництво',orig_title:'Оригінальна назва'},FO=['cover','pages','genre','description','isbn','publisher','orig_title'];
+const FK={library:'бібліотека',wish:'бажанка',way:'в дорозі'};
+const fl={D:null,busy:false,mode:'',pick:{},f:'all',res:null,err:'',asked:false};
+function fillLoad(){if(fl.busy)return Promise.resolve();fl.asked=true;return api('lbFillList').then(d=>{fl.D=d;fl.err='';const by={};d.books.forEach(b=>by[b.id]=b);d.by=by;fl.pick={};d.proposals.forEach(x=>fl.pick[x.id]=!!x.sure)}).catch(e=>{fl.err=e.message})}
+const flMiss=()=>fl.D?fl.D.books.filter(b=>b.kind==='library'&&b.miss.length):[];
+const flProps=()=>fl.D?fl.D.proposals.filter(x=>fl.D.by[x.book_id]&&FN[x.field]):[];
+function fillBanner(){if(!fl.asked){fillLoad().then(()=>{if(tab==='lib')refreshAll()});return''}
+  const M=flMiss();if(!M.length)return'';const P=flProps(),nb=new Set(P.map(x=>x.book_id)).size;
+  const gaps=['cover','pages','genre','description'].map(f=>[f,M.filter(b=>b.miss.includes(f)).length]).filter(x=>x[1]);
+  return `<div class="gl" style="padding:16px 18px;margin-top:14px;border-radius:24px"><div class="row" style="align-items:flex-start;gap:12px"><span class="ib" style="background:#4B5A8C;color:#fff;flex:none">${I('spark',18)}</span><div class="grow"><div class="b" style="font-size:16px">Бракує даних у ${plural(M.length,'книжці','книжках','книжках')}</div>
+  <div style="display:flex;flex-wrap:wrap;margin-top:8px;gap:6px">${gaps.map(([f,n])=>`<span class="tag">${({cover:'обкладинки',pages:'сторінок',genre:'жанру',description:'опису'})[f]} ${n}</span>`).join('')}</div>
+  <div class="xs" style="margin-top:8px">Пошукаю в MEGOGO, Yakaboo і Goodreads. Без твоєї галочки нічого не запишу.</div></div></div>
+  <div class="row" style="gap:8px;margin-top:12px">${nb?`<button class="blk grow" data-act="fillgo" data-k="rev">Перевірити знахідки (${nb})</button><button class="ghost" data-act="fillgo" data-k="scan">Шукати ще</button>`:`<button class="blk grow" data-act="fillgo" data-k="scan">Доповнити з книгарень${ARR}</button>`}</div></div>`}
+function fillOpen(k){fl.res=null;fl.mode=k||'';if(!fl.D){push(backbar('Бракує даних')+'<div class="empty"><div class="spin"></div></div>','fill');fillLoad().then(()=>{fl.mode=fl.mode||(flProps().length?'rev':'scan');refreshTop(fillView);if(fl.mode==='scan'&&!flProps().length)fillScan()});return}
+  if(!fl.mode)fl.mode=flProps().length?'rev':'scan';push(fillView(),'fill');if(fl.mode==='scan')fillScan()}
+function fillScan(){if(fl.busy)return;fl.busy=true;fl.mode='scan';fl.err='';refreshTop(fillView);
+  api('lbFillRun',{}).then(r=>{fl.run=r;fl.busy=false;return fillLoad()}).catch(e=>{fl.busy=false;fl.err=e.message}).then(()=>{if(topKey()==='fill')refreshTop(fillView)})}
+const topKey=()=>{const d=stack[stack.length-1];return d&&(d.dataset.key||'')};
+function fillView(){let h=backbar(fl.mode==='rev'?'Перевір знахідки':'Бракує даних');
+  if(fl.mode==='scan'){const M=flMiss(),sc=M.filter(b=>b.scanned).length,nb=new Set(flProps().map(x=>x.book_id)).size;
+    h+=`<div class="h1" style="font-size:30px;margin:10px 4px 6px">${fl.busy?'Шукаю, чого бракує':'Пошук закінчено'}</div><div class="sm" style="margin:0 4px">MEGOGO · Yakaboo · Goodreads</div>
+    <div class="gl" style="padding:20px;margin-top:16px;border-radius:24px;text-align:center">${fl.busy?'<div class="spin" style="margin:6px auto 14px"></div><div class="b">Це може тривати до двох хвилин</div><div class="xs" style="margin-top:4px">Можна вийти: пошук не зупиниться.</div>':`<div class="b" style="font-size:16px">Перевірила ${sc} з ${M.length} книжок</div><div class="xs" style="margin-top:4px">${nb?'Знайшла щось для '+plural(nb,'книжки','книжок','книжок'):'Нового поки не знайшла'}${fl.run&&fl.run.left?'. Решту дошукаю сама вночі.':'.'}</div>`}
+    <div class="bar" style="margin-top:16px"><i style="width:${M.length?Math.round(sc/M.length*100):0}%"></i></div></div>`;
+    if(fl.err)h+=`<div class="note" style="color:#B5473A">${esc(fl.err)}</div>`;
+    if(!fl.busy)h+=nb?`<button class="blk" style="width:100%;margin-top:16px" data-act="fillgo" data-k="rev">Показати, що знайшла${ARR}</button>`:`<button class="ghost" style="width:100%;margin-top:16px" data-act="back">Назад</button>`;
+    return h}
+  if(fl.res)return h+`<div class="gl" style="padding:22px;margin-top:16px;border-radius:24px;text-align:center"><span class="ib" style="background:#4B5A8C;color:#fff;margin:0 auto">${I('check',20,2.2)}</span><div class="b" style="font-size:17px;margin-top:12px">Записала ${plural(fl.res.saved,'зміну','зміни','змін')} у ${plural(fl.res.books,'книжці','книжках','книжках')}.</div><div class="xs" style="margin-top:6px">Решту лишила як було.${fl.res.stale?' '+plural(fl.res.stale,'поле','поля','полів')+' вже хтось заповнив, їх не чіпала.':''}</div></div><button class="blk" style="width:100%;margin-top:16px" data-act="back">Готово</button>`;
+  const P=flProps(),nb=new Set(P.map(x=>x.book_id)).size;
+  h+=`<div class="h1" style="font-size:30px;margin:10px 4px 6px">Перевір знахідки</div><div class="sm" style="margin:0 4px">Знайшла для ${plural(nb,'книжки','книжок','книжок')}. Галочка: записати. Сумнівне я не позначила.</div>`;
+  if(!P.length)return h+`<div class="note">Знахідок поки немає.</div><button class="ghost" style="width:100%;margin-top:12px" data-act="fillgo" data-k="scan">Шукати ще</button>`;
+  const fs=FO.filter(f=>P.some(x=>x.field===f));
+  h+=`<div class="chips" style="margin-top:14px">${[['all','Усі',P.length],['sure','Певні',P.filter(x=>x.sure).length],...fs.map(f=>[f,FN[f],P.filter(x=>x.field===f).length])].map(([k,l,n])=>`<button class="chip ${fl.f===k?'on':''}" data-act="fillf" data-k="${k}">${l} <small>${n}</small></button>`).join('')}</div>`;
+  const V=P.filter(x=>fl.f==='all'||(fl.f==='sure'?x.sure:x.field===fl.f)),by={};V.forEach(x=>(by[x.book_id]=by[x.book_id]||[]).push(x));
+  const ids=Object.keys(by).slice(0,60);
+  h+=ids.map(id=>{const b=fl.D.by[id],L=by[id].sort((a,c)=>FO.indexOf(a.field)-FO.indexOf(c.field));
+    return `<div class="gl" style="padding:14px 16px;margin-top:12px;border-radius:24px"><div class="row" style="gap:12px">${cov({t:b.title,a:b.author,c:b.cover},40,60)}<div class="grow"><div class="b" style="font-size:15px">${esc(b.title)}</div><div class="xs">${esc([b.author,FK[b.kind]].filter(Boolean).join(' · '))}</div></div></div>
+    ${L.map(x=>{const was=x.old_value!=null&&x.old_value!==''?x.old_value:b[x.field==='orig_title'?'orig':x.field];const cv=x.field==='cover';
+      const val=v=>cv?(v?`<img src="${esc(v)}" alt="" style="width:34px;height:51px;border-radius:5px;object-fit:cover;vertical-align:middle">`:'немає'):v==null||v===''?'—':esc(x.field==='description'&&String(v).length>90?String(v).slice(0,90)+'…':v);
+      return `<label class="row" style="gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(24,26,36,.08);align-items:flex-start;cursor:pointer"><input type="checkbox" data-k="fillp" value="${x.id}" ${fl.pick[x.id]?'checked':''} style="width:22px;height:22px;margin-top:2px;flex:none;accent-color:#4B5A8C"><div class="grow" style="min-width:0">
+        <div class="row" style="gap:6px;flex-wrap:wrap"><span class="b" style="font-size:14px">${FN[x.field]}</span><span class="tag ${x.sure?'k':'d'}" style="font-size:12px">${x.sure?'певно':'сумнівно'}</span><span class="xs">${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.source||'джерело')} ↗</a>`:esc(x.source||'')}</span></div>
+        <div class="xs" style="margin-top:6px;overflow-wrap:anywhere">${val(was)} <span style="margin:0 4px">→</span> <b style="color:var(--ink)">${val(x.new_value)}</b></div>${x.note?`<div class="xs" style="margin-top:4px">${esc(x.note)}</div>`:''}</div></label>`}).join('')}</div>`}).join('');
+  const n=P.filter(x=>fl.pick[x.id]).length;
+  h+=`<div style="position:sticky;bottom:10px;margin-top:16px;z-index:2"><button class="blk" style="width:100%" data-act="fillsave" ${n?'':'disabled'}>${n?`Записати позначене (${n})`:'Нічого не позначено'}${ARR}</button></div>
+  ${Object.keys(by).length>60?`<div class="note">Показала перші 60 книжок. Решта зʼявиться після запису.</div>`:''}`;
+  return h}
+function fillSave(btn){const P=flProps(),ok=P.filter(x=>fl.pick[x.id]).map(x=>x.id);if(!ok.length)return;btn.disabled=true;btn.textContent='Записую…';
+  const parts=[];for(let i=0;i<ok.length;i+=120)parts.push(ok.slice(i,i+120));const tot={saved:0,stale:0};
+  parts.reduce((pr,o)=>pr.then(()=>api('lbFillDecide',{ok:o,no:[]}).then(r=>{tot.saved+=r.saved||0;tot.stale+=r.stale||0})),Promise.resolve())
+  .then(()=>{const okS=new Set(ok);tot.books=new Set(P.filter(x=>okS.has(x.id)).map(x=>x.book_id)).size;fl.res=tot;fl.D=null;fl.asked=false;refreshTop(fillView);reload()})
+  .catch(e=>{fl.err=e.message;btn.disabled=false;btn.textContent='Спробувати ще раз'})}
 
 /* ---------- MONEY ---------- */
 let SPEND=[];
@@ -872,10 +1006,38 @@ function searchRes(){const s=q.trim().toLowerCase();if(s.length<2)return `<div c
 /* ---------- ADD ---------- */
 const add={to:'lib',items:[],shop:'',on:'',sum:'',mode:''};
 function addSheet(){sheet(`<div class="row"><div class="grow" style="font-size:26px;font-weight:600;letter-spacing:-.03em">Додати</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
+  <div class="xs" style="margin:16px 4px 8px">Знайти в каталозі Nookly</div>
+  <div style="position:relative"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none">${I('search',18)}</span><input class="field gl" id="catq" data-k="catq" type="search" enterkeyhint="search" placeholder="Назва, автор, серія чи ISBN" value="${esc(cat.q)}" autocomplete="off" style="padding-left:42px"></div>
+  <div id="catres">${catRes()}</div>
   <div class="xs" style="margin:16px 4px 8px">Куди</div><div class="gl seg">${[['lib','Бібліотека'],['wish','Бажанки'],['order','Замовлення']].map(([k,l])=>`<button class="${add.to===k?'on':''}" data-to="${k}">${l}</button>`).join('')}</div>
-  <div class="xs" style="margin:18px 4px 8px">Як</div>
+  <div class="xs" style="margin:18px 4px 8px">Або як зараз</div>
   <div class="tiles">${[['shot','cam','Скріншот','замовлення, список, фото полиці'],['voice','mic','Голосом','наговори назви'],['text','text','Текстом','встав список або лист'],['isbn','bar','ISBN','штрихкод з книжки']].map(([k,i,t,s])=>`<button class="tile ${k==='shot'?'wh':'gl'}" data-mode="${k}"><span class="ic" style="${k==='shot'?'background:#4B5A8C':''}">${I(i,21)}</span><div><div class="b" style="font-size:15.5px">${t}</div><div class="xs" style="margin-top:2px">${s}</div></div></button>`).join('')}</div>
   <button class="tile gl" data-mode="manual" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;gap:14px;min-height:76px"><span class="ic">${I('edit',21)}</span><div><div class="b" style="font-size:15.5px">Вручну</div><div class="xs" style="margin-top:2px">сама впишеш назву, автора, ціну, посилання</div></div></button>`)}
+/* Каталог Nookly (16.12.2026, як у старій версії): пошук угорі «＋ Додати», вибрана книжка заповнює картку, лишається ціна. Дані: lbApiCatalogSearch. */
+const cat={q:'',items:null,busy:false,err:'',seq:0,t:0,pick:null,pr:''};
+function catEx(){const c={};for(const b of B)if(isLib(b)&&b.a)c[b.a]=(c[b.a]||0)+1;const a=Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0]);const sr=Object.values(SER||{}).map(x=>x.name).filter(Boolean)[0];return[...a,sr].filter(Boolean).slice(0,3)}
+function catRes(){if(cat.q.trim().length<2){const ex=catEx();return ex.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 4px 0"><span class="xs">Спробуй:</span>${ex.map(x=>`<button class="chip" style="min-height:34px" data-act="catex" data-k="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+  if(cat.busy&&!cat.items)return`<div class="xs" style="margin:10px 6px 0">Шукаю в каталозі…</div>`;if(cat.err)return`<div class="xs" style="margin:10px 6px 0;color:#B5473A">${esc(cat.err)}</div>`;
+  const L=cat.items||[];if(!L.length)return`<div class="xs" style="margin:10px 6px 0">У каталозі такої ще немає. Спробуй ISBN, скріншот чи «Вручну» нижче.</div>`;
+  return`<div class="col" style="gap:8px;margin-top:10px">${L.slice(0,6).map((x,i)=>{const sub=[x.author,x.seriesName?x.seriesName+(x.seriesNum?' '+String(x.seriesNum).replace(/\.0+$/,'')+(x.total?' з '+x.total:''):''):''].filter(Boolean).join(' · ');
+    return`<button class="gl lrow" data-act="catpick" data-i="${i}" style="border-radius:20px;width:100%;text-align:left">${cov({t:x.title,a:x.author,c:/^https:\/\//.test(x.cover||'')?x.cover:null},36,54)}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px">${esc(x.title)}</div><div class="xs">${esc(sub)}</div></div>${x.mine?`<span class="tag d" style="font-size:12px;flex:none">${x.mine==='library'?'уже є в бібліотеці':'у бажанках'}</span>`:`<span class="tag k" style="font-size:12px;flex:none">Вибрати</span>`}</button>`}).join('')}</div>`}
+function catFind(q){cat.q=q;clearTimeout(cat.t);const box=()=>$('#catres');if(q.trim().length<2){cat.items=null;cat.err='';box()&&(box().innerHTML=catRes());return}
+  cat.t=setTimeout(()=>{const my=++cat.seq;cat.busy=true;cat.err='';if(!cat.items&&box())box().innerHTML=catRes();
+    api('lbApiCatalogSearch',{q:q.trim()}).then(r=>{if(my!==cat.seq)return;cat.busy=false;cat.items=(r&&r.items)||[];box()&&(box().innerHTML=catRes())}).catch(e=>{if(my!==cat.seq)return;cat.busy=false;cat.err=e.message;box()&&(box().innerHTML=catRes())})},300)}
+function catForm(){const x=cat.pick;if(!x)return'';const to={lib:'У бібліотеку',wish:'Додати у бажанки',order:'Далі: дані замовлення'}[add.to];const dup=findDup(x.title,x.isbn);
+  const row=(l,v)=>v?`<div class="row" style="gap:10px;padding:10px 0;border-top:1px solid rgba(24,26,36,.08)"><span class="xs" style="width:96px;flex:none">${l}</span><span class="grow" style="font-size:15px">${esc(v)}</span><span class="tag d" style="font-size:12px;flex:none">з каталогу</span></div>`:'';
+  return backbar('З каталогу')+`<div class="row" style="gap:16px;margin:12px 4px 0;align-items:center">${cov({t:x.title,a:x.author,c:/^https:\/\//.test(x.cover||'')?x.cover:null},72,108)}<div class="grow"><div class="ttl">${esc(x.title)}</div><div class="sm">${esc(x.author||'')}</div></div></div>
+  <div class="note" style="margin-top:14px">${I('check',13,2.2)} Усе заповнила з каталогу. Лишилась ціна.</div>
+  ${dup?`<button class="tag o" data-book="${dup.id}" style="margin:8px 4px 0;min-height:26px">вже є: ${isLib(dup)?'у бібліотеці':isWish(dup)?'у бажанках':'в дорозі'} ›</button>`:''}
+  <div class="gl" style="padding:6px 16px;margin-top:12px;border-radius:22px">${row('Назва',x.title)}${row('Автор',x.author)}${row('Серія',x.seriesName?x.seriesName+(x.seriesNum?', книга '+String(x.seriesNum).replace(/\.0+$/,'')+(x.total?' з '+x.total:''):''):'')}${row('Видавництво',x.pub)}${row('Сторінок',x.pages)}${row('ISBN',x.isbn)}${row('Обкладинка',x.cover?'є':'')}</div>
+  <div class="xs" style="margin:16px 6px 6px">Ціна, грн — впиши сама</div><input class="field gl" id="catpr" data-k="catpr" inputmode="decimal" placeholder="Наприклад, 450" value="${esc(cat.pr)}" autocomplete="off">
+  <div class="xs" style="margin:16px 4px 8px">Куди</div><div class="gl seg">${[['lib','Бібліотека'],['wish','Бажанки'],['order','Замовлення']].map(([k,l])=>`<button class="${add.to===k?'on':''}" data-act="catto" data-k="${k}">${l}</button>`).join('')}</div>
+  <button class="blk full" style="margin-top:16px" data-act="catsave">${to}${ARR}</button>`}
+function catSave(){const x=cat.pick;if(!x)return;const pr=String(cat.pr||'').replace(',','.').replace(/[^\d.]/g,'');
+  add.items=toItems([{title:x.title,author:x.author,pub:x.pub,isbn:x.isbn,cover:x.cover,series:x.seriesName,part:x.seriesNum,total:x.total,orig:x.orig||'',price:pr===''?'':+pr,from:'каталог Nookly'}]);
+  if(!add.items.length)return;add.items[0].on=true;cat.pick=null;cat.pr='';
+  if(add.to==='order'){pop();push(resultView(),'res');return}addSave()}
+
 function modeView(){const m=add.mode;const to={lib:'у бібліотеку',wish:'у бажанки',order:'як замовлення'}[add.to];
   if(m==='shot')return backbar('Скріншот')+`<div class="h1" style="font-size:30px;margin:12px 4px 6px">Скинь скріншот</div><div class="sm" style="margin:0 4px 18px">Додам ${to}. Підійде скрін замовлення, кошика, списку чи фото корінців.</div>
    <label class="wh" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 20px;border-radius:30px;cursor:pointer;text-align:center"><span class="ib" style="width:64px;height:64px;border-radius:32px;background:#4B5A8C;color:#fff">${I('cam',28)}</span><span class="b">Вибрати з галереї</span><span class="xs">можна кілька скрінів одразу</span><input type="file" accept="image/*" multiple data-k="shot" style="position:absolute;opacity:0;width:1px;height:1px"></label>
@@ -945,6 +1107,10 @@ function voiceToggle(){if(!SR){const t=$('#tx');t&&t.focus();return}
   r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;voice.text=(base?base+' ':'')+t;const x=$('#tx');if(x)x.value=voice.text};
   r.onend=()=>{voice.on=false;voice.rec=null;refreshTop(modeView)};r.onerror=e=>{if(e.error==='not-allowed')toast('Дозволь мікрофон у налаштуваннях браузера')};
   voice.rec=r;voice.on=true;voice.text=base;r.start();refreshTop(modeView)}
+function addSave(){const items=saveItems();if(!items||!items.length)return;const n=items.length,to=add.to;
+      const p=to==='order'?api('lbV2NewOrder',{items,shop:add.shop,order_no:add.on,ordered_on:ymd(TODAY),pay_kind:'pre',note:add.sum?('сума '+add.sum+' грн'):null})
+        :api('lbApiOrder',{mode:'wish',items}).then(r=>to==='lib'?Promise.all(r.rows.map(id=>api('lbV2Set',{table:'books',id,set:{stage:'library',bought_on:ymd(TODAY),place_id:HOME()}}))):r);
+      push(loadingView('Зберігаю…',''),'load');p.then(()=>{while(stack.length)pop();add.items=[];add.on='';add.shop='';add.sum='';voice.text='';if(to==='wish'){st.wf='all';st.wsort='new'}toast(`Збережено: ${n}. ${to==='lib'?'Обери полицю, коли розставиш.':'Решту даних дошукаю сама.'}`);reload()}).catch(e=>{pop();toast(e.message)});}
 function saveItems(){const sel=add.items.filter(x=>x.on);for(const x of sel)if(!x.a){toast(`Впиши автора для «${x.t}»`);return null}
   return sel.map(x=>({row:null,title:x.t,author:x.a,series:x.x.series,part:x.x.part,total:x.x.total,pub:x.x.pub,price:x.pr,release:x.x.release,avail:x.x.avail,isbn:x.x.isbn,orig:x.x.orig,src:x.x.src,cover:x.c||''}))}
 
@@ -1021,6 +1187,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
   switch(d.act){
     case 'back':pop();if(!stack.length)render();return;
     case 'fin':push(finView(),'fin');return;
+    case 'stats':push(statsView(),'stats');return;
     case 'report':push(repView(),'rep');return;
     case 'golib':while(stack.length)pop();libSeg='books';go('lib');return;
     case 'repser':{const R=repData(repS.y),L=R[d.k];sheet(`<div class="ttl" style="font-size:24px">${{newSer:'Нові серії',fullBuy:'Зібрала повністю',startRead:'Почала читати',finRead:'Дочитала до кінця'}[d.k]}</div><div style="margin-top:14px">${L.map(x=>`<button class="gl lrow" data-series="${x.s.id}"><span style="padding-left:4px">${fan(x.bs,30)}</span><div class="grow" style="margin-left:14px"><div class="b" style="font-size:14px">${esc(x.s.name)}</div><div class="xs">${esc(x.s.author)}</div></div>${I('arr',16)}</button>`).join('')||'<div class="empty">Поки жодної</div>'}</div>`);return}
@@ -1087,7 +1254,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'ecovlink':{const i=$('#e_cover');if(i){i.style.display='';i.focus()}return}
     case 'edit2':{const b=B.find(x=>x.id===Number(d.id));const g=k=>($('#e_'+k).value||'').trim();const set={title:g('t'),author:g('a'),pages:g('p')||null,genre:g('g')||null,price:g('pr')||null,publisher:g('pub')||null,series_num:g('sn')||null,isbn:g('isbn')||null,release:g('rel')||null};if(!set.title){toast('Впиши назву');return}const cv=($('#e_cover').value||'').trim();if(cv!==(b.c||'')){if(cv&&!/^https:\/\/\S+$/.test(cv)){$('#ecovmsg').textContent='Посилання на обкладинку має починатися з https://';return}set.cover=cv||null;b.c=cv||null}closeSheet();save(api('lbV2Set',{table:'books',id:b.id,set}),'Збережено').then(reload);return}
     case 'soon':toast('Це поки є лише на старому сайті (архів)');return;
-    case 'fill':location.href='../v2/fill.html';return;
+    case 'fill':fillOpen();return;
     case 'old':location.href='../old/'+location.search;return;
     case 'copy':Object.assign(cpc,{cond:'',plan:'',note:'',pl:''});copySheet(+d.id);return;
     case 'copy2':{const id=+d.id,pl=+$('#cp_pl').value||null,note=($('#cp_note').value||'').trim();closeSheet();save(nk('nkCopy',{book_id:id,note,condition:cpc.cond,place_id:pl,plan:cpc.plan}),'Додала примірник').then(reload);return}
@@ -1126,16 +1293,15 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
       if(u&&!/^https?:\/\/\S+\.\S+/.test(u)){toast('Посилання має починатися з https://');return}
       add.items=toItems([{title:t,author:a,pub:man.pub.trim(),price:pr===''?'':+pr,src:u.replace(/^http:/,'https:'),series:mm?mm[1].trim():ms,part:mm?mm[2].replace(',','.'):''}]);
       for(const k in man)man[k]='';pop();push(resultView(),'res');return}
-    case 'save':{const items=saveItems();if(!items||!items.length)return;const n=items.length,to=add.to;
-      const p=to==='order'?api('lbV2NewOrder',{items,shop:add.shop,order_no:add.on,ordered_on:ymd(TODAY),pay_kind:'pre',note:add.sum?('сума '+add.sum+' грн'):null})
-        :api('lbApiOrder',{mode:'wish',items}).then(r=>to==='lib'?Promise.all(r.rows.map(id=>api('lbV2Set',{table:'books',id,set:{stage:'library',bought_on:ymd(TODAY),place_id:HOME()}}))):r);
-      push(loadingView('Зберігаю…',''),'load');p.then(()=>{while(stack.length)pop();add.items=[];add.on='';add.shop='';add.sum='';voice.text='';if(to==='wish'){st.wf='all';st.wsort='new'}toast(`Збережено: ${n}. ${to==='lib'?'Обери полицю, коли розставиш.':'Решту даних дошукаю сама.'}`);reload()}).catch(e=>{pop();toast(e.message)});return}
+    case 'save':addSave();return;
   }
 }
 function onInput(e){const t=e.target;
   if(t.dataset.k==='maxp'){const v=$('#maxpv');v&&(v.textContent=t.value);return}
   if(t.id==='btq'){btq.q=t.value;$('#btlist').innerHTML=btList(btq.i);return}
   if(t.id==='pq'){pla.q=t.value;const tmp=document.createElement('div');tmp.innerHTML=planAddSheet();$('#plist').innerHTML=tmp.querySelector('#plist').innerHTML;return}
+  if(t.dataset.k==='catq'){catFind(t.value);return}
+  if(t.dataset.k==='catpr'){cat.pr=t.value;return}
   if(t.dataset.ia!==undefined){add.items[+t.dataset.ia].a=t.value;return}
   if(t.id==='tx'){voice.text=t.value;return}
   if(t.dataset.man){man[t.dataset.man]=t.value;if(t.dataset.man==='t'){const m=$('#mdup');m&&(m.innerHTML=manDupHtml())}return}
@@ -1144,6 +1310,7 @@ function onInput(e){const t=e.target;
 }
 function onChange(e){const t=e.target;if(xChange(t))return;
   if(t.dataset.k==='maxp'){sg.size='custom';sg.eve=0;sg.maxP=+t.value;refreshTop(suggestView);return}
+  if(t.dataset.k==='fillp'){fl.pick[t.value]=t.checked;refreshTop(fillView);return}
   if(t.dataset.k==='lsort'){st.lsort=t.value;render();return}
   if(t.dataset.k==='wsort'||t.dataset.k==='osort'){st[t.dataset.k]=t.value;render();return}
   if(t.dataset.k==='ecov'&&t.files&&t.files[0]){const m=$('#ecovmsg');m.textContent='Завантажую фото…';shrink(t.files[0],1200).then(data=>api('lbApiCoverUpload',{data})).then(r=>{const i=$('#e_cover');if(!i)return;i.value=r.url;i.style.display='';const b=B.find(x=>x.id===+t.dataset.id)||{t:'',a:''};$('#ecovp').innerHTML=cov({...b,c:r.url},72,108);m.textContent='Фото завантажено. Натисни «Зберегти».'}).catch(e=>{m.textContent='Не вдалося завантажити: '+e.message});return}
@@ -1394,11 +1561,18 @@ function meSettings(){const own=!EX||!EX.me||EX.me.role==='owner',P0=EX&&EX.plac
   if(own)rows.push(['users','Друзі в Nookly','запрошення за посиланням','inv']);
   if(EX&&EX.me&&!EX.me.tg)rows.push(['send','Телеграм-бот','скриншоти й посилання прямо з чату','tglink']);
   rows.push(['list','Журнал змін','кожна зміна записується','log'],['spark','Чого бракує','знахідки з книгарень на погодження','fill']);
-  return rows.map(([i,t,s,act])=>`<button class="gl lrow" data-act="${act}" style="border-radius:22px"><span class="ib" style="width:40px;height:40px;background:rgba(255,255,255,.7)">${I(i,19)}</span><div class="grow"><div class="b" style="font-size:14px">${t}</div><div class="xs">${esc(s)}</div></div>${I('arr',16)}</button>`).join('')+
+  const thm=(()=>{try{return localStorage.getItem('lb.theme')||'auto'}catch(e){return 'auto'}})(),dk=document.documentElement.dataset.theme==='dark';
+  return `<div class="gl" style="padding:14px 16px;border-radius:22px;margin-bottom:8px"><div class="row"><span class="ib" style="width:40px;height:40px;background:rgba(255,255,255,.7)">${I('spark',19)}</span><div class="grow"><div class="b" style="font-size:14px">Вигляд</div><div class="xs">${thm==='auto'?'як на телефоні: зараз '+(dk?'темна':'світла'):thm==='dark'?'темна завжди':'світла завжди'}</div></div></div>
+    <div class="seg" style="margin-top:10px;background:rgba(24,26,36,.06)">${[['auto','Авто'],['light','Світла'],['dark','Темна']].map(([k,l])=>`<button class="${thm===k?'on':''}" data-act="theme" data-k="${k}">${l}</button>`).join('')}</div></div>`+
+  rows.map(([i,t,s,act])=>`<button class="gl lrow" data-act="${act}" style="border-radius:22px"><span class="ib" style="width:40px;height:40px;background:rgba(255,255,255,.7)">${I(i,19)}</span><div class="grow"><div class="b" style="font-size:14px">${t}</div><div class="xs">${esc(s)}</div></div>${I('arr',16)}</button>`).join('')+
   (SES&&!KEY?`<button class="ghost" style="width:100%;margin-top:14px" data-act="logout">${I('out',16)} Вийти</button>`:'')}
 function refreshMe(){if(tab==='me'&&!stack.length)render()}
 
 const XA={
+  catex:d=>{const i=$('#catq');if(i){i.value=d.k;i.focus()}catFind(d.k)},catpick:d=>{const x=(cat.items||[])[+d.i];if(!x)return;cat.pick=x;cat.pr='';closeSheet();push(catForm(),'catf')},catto:d=>{add.to=d.k;refreshTop(catForm)},catsave:()=>catSave(),
+  fillgo:d=>{if(topKey()==='fill'){fl.mode=d.k;fl.res=null;if(d.k==='scan')fillScan();else refreshTop(fillView)}else fillOpen(d.k)},fillf:d=>{fl.f=d.k;refreshTop(fillView)},fillsave:(d,t)=>fillSave(t),
+  sttab:d=>{sts.tab=d.k;refreshTop(statsView)},stper:d=>{sts.per=d.k;sts.sel=null;refreshTop(statsView)},stsel:d=>{sts.sel=+d.i;refreshTop(statsView)},
+  theme:d=>{try{localStorage.setItem('lb.theme',d.k)}catch(e){}window.lbTheme&&lbTheme();render()},
   push:()=>pushSheet(),pushon:()=>pushOn(),pushoff:()=>pushOff(),pushtest:()=>api('lbApiPush',{act:'test'}).then(()=>toast('Надіслала. Глянь угорі екрана')).catch(e=>toast(e.message)),
   pp:d=>ppAct(d.v),
   places:()=>placesSheet(),plsave:(d,t)=>placesSave(t),
@@ -1457,7 +1631,7 @@ function build(D,N){
 const placeCity=id=>{let p=PL[id];while(p&&p.parent)p=PL[p.parent];return p?p.name:''};
 const HOME=()=>{const c=Object.values(PL).filter(p=>p.kind==='city').sort((a,b)=>a.pos-b.pos);return c[0]?c[0].id:null};
 const KYIV=()=>{const c=Object.values(PL).find(p=>p.kind==='city'&&p.name==='Київ');return c?c.id:null};
-const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView};
+const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView};
 function refreshAll(){if(!$('#main'))return;const y=$('#main').scrollTop;render();$('#main').scrollTop=y;
   for(const d of stack){const k=d.dataset.key||'',i=k.indexOf(':'),f=VIEWS[i<0?k:k.slice(0,i)];if(!f)continue;const sc=d.querySelector('.scr'),yy=sc.scrollTop;sc.innerHTML=f(i<0?'':k.slice(i+1));sc.scrollTop=yy}}
 let booted=false,loadedAt=0,loading=null;
