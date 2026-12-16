@@ -919,6 +919,15 @@ function editSheet(id){const b=B.find(x=>x.id===id);if(!b)return;const f=(k,l,v,
   sheet(`<div class="row"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">Змінити</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
   ${f('t','Назва',b.t)}${f('a','Автор',b.a)}${f('sn','Номер у серії',b.sn,'text','decimal')}${f('p','Сторінок',b.p,'text','numeric')}${f('g','Жанр',b.g)}${f('pub','Видавництво',b.pub)}${f('pr','Ціна, грн',b.pr,'text','decimal')}${f('isbn','ISBN',b.isbn,'text','numeric')}${f('rel','Дата виходу',b.rel,'date')}
   <button class="blk full" style="margin-top:16px" data-act="edit2" data-id="${b.id}">Зберегти${ARR}</button>`)}
+const gotc={ids:[],pl:null};
+/** «Отримала»: куди додати книжки. Київ вибраний заздалегідь (замовлення зазвичай забирає мама в Києві). */
+function gotSheet(ids){const cities=Object.values(PL).filter(p=>p.kind==='city').sort((a,b)=>a.pos-b.pos);
+  if(ids!==gotc.ids){gotc.ids=ids;const kv=cities.find(c=>/ки[їі]в/i.test(c.name));gotc.pl=kv?kv.id:(cities[1]||cities[0]||{}).id||null}
+  const L=ids.map(id=>B.find(x=>x.id===id)).filter(Boolean);
+  sheet(`<div class="row"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">Куди додати?</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
+  <div class="sm" style="margin-top:4px">${L.length===1?`«${esc(L[0].t)}»`:plural(L.length,'книжка','книжки','книжок')} — у бібліотеку. Де вони зараз фізично?</div>
+  <div class="gl seg" style="margin-top:16px">${cities.map(c=>`<button class="${gotc.pl===c.id?'on':''}" data-act="gotpl" data-p="${c.id}">${esc(c.name)}</button>`).join('')}</div>
+  <button class="blk full" style="margin-top:16px" data-act="got2">Додати в бібліотеку${ARR}</button>`)}
 const cpc={cond:'',plan:''};
 function copySheet(id){const b=B.find(x=>x.id===id);if(!b)return;const pls=Object.values(PL).filter(p=>p.kind==='city'||p.kind==='case'||p.kind==='spot');
   sheet(`<div class="row"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">Ще один примірник</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
@@ -1019,8 +1028,12 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'more':st.lshow+=60;render();return;
     case 'finish':{const b=B.find(x=>x.id===Number(d.id));sheet(`<div class="ttl" style="font-size:24px">Дочитала «${esc(b.t)}»</div><div class="sm" style="margin-top:6px">Постав оцінку, якщо хочеш</div><div class="stars" style="margin:16px 0">${[1,2,3,4,5].map(i=>`<button data-act="finok" data-id="${b.id}" data-v="${i}" aria-label="${i}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#181A24" stroke-width="1.4">${P.star}</svg></button>`).join('')}</div><button class="blk full" data-act="finok" data-id="${b.id}" data-v="0">Без оцінки${ARR}</button>`);return}
     case 'finok':{const b=B.find(x=>x.id===Number(d.id));const set={read_status:'прочитано',finished_on:b.fin||ymd(TODAY)};b.rs='прочитано';b.fin=set.finished_on;if(+d.v){b.r=+d.v;set.rating=b.r}closeSheet();render();setB(b.id,set,'Записала: прочитано');return}
-    case 'got':{const[sh,on]=d.k.split('|');const L=B.filter(b=>(b.sh||'')===sh&&b.on===on&&isWay(b));L.forEach(b=>{b.st='library';b.bo=ymd(TODAY);b.pl=HOME()});while(stack.length)pop();render();Promise.all(L.map(b=>api('lbV2Set',{table:'books',id:b.id,set:{stage:'library',bought_on:b.bo,place_id:b.pl}}))).then(()=>{toast('Перенесла в бібліотеку: '+L.length+'. Обери полицю, коли розставиш.');reload()},e=>{toast(e.message);reload()});return}
-    case 'gotone':{const b=B.find(x=>x.id===Number(d.id));b.st='library';b.bo=b.bo||ymd(TODAY);b.pl=b.pl||HOME();pop();render();setB(b.id,{stage:'library',bought_on:b.bo,place_id:b.pl},'Перенесла в бібліотеку');return}
+    case 'got':{const[sh,on]=d.k.split('|');const L=B.filter(b=>(b.sh||'')===sh&&b.on===on&&isWay(b));if(!L.length)return;gotSheet(L.map(b=>b.id));return}
+    case 'gotone':{gotSheet([Number(d.id)]);return}
+    case 'gotpl':gotc.pl=+d.p;gotSheet(gotc.ids);return;
+    case 'got2':{const L=gotc.ids.map(id=>B.find(x=>x.id===id)).filter(Boolean),pl=gotc.pl||HOME(),one=L.length===1;closeSheet();
+      L.forEach(b=>{b.st='library';b.bo=(one&&b.bo)||ymd(TODAY);b.pl=pl});while(stack.length)pop();render();const city=(PL[pl]||{}).name||'';
+      Promise.all(L.map(b=>api('lbV2Set',{table:'books',id:b.id,set:{stage:'library',bought_on:b.bo,place_id:pl}}))).then(()=>{toast((one?'Перенесла в бібліотеку':'Перенесла в бібліотеку: '+L.length)+(city?', '+city:'')+'. Обери полицю, коли розставиш.');reload()},e=>{toast(e.message);reload()});return}
     case 'bought':{const b=B.find(x=>x.id===Number(d.id));b.st='library';b.bo=ymd(TODAY);b.pl=b.pl||HOME();pop();render();setB(b.id,{stage:'library',bought_on:b.bo,place_id:b.pl},'Тепер у бібліотеці');return}
     case 'toorder':{const b=B.find(x=>x.id===Number(d.id));sheet(`<div class="ttl" style="font-size:24px">Замовила «${esc(b.t)}»</div><div class="col" style="gap:8px;margin-top:14px"><input class="field gl" id="tosh" placeholder="Магазин" value="${esc(b.sh||'')}"><input class="field gl" id="toon" placeholder="Номер замовлення"><input class="field gl" id="topr" placeholder="Ціна, грн" inputmode="decimal" value="${b.pr||''}"></div><button class="blk full" style="margin-top:14px" data-act="toorder2" data-id="${b.id}">Зберегти${ARR}</button>`);return}
     case 'toorder2':{const b=B.find(x=>x.id===Number(d.id));const shop=($('#tosh').value||'').trim(),no=($('#toon').value||'').trim(),pr=($('#topr').value||'').trim();b.st='ordered';closeSheet();pop();render();save(api('lbV2NewOrder',{items:[{row:b.id,title:b.t,author:b.a,price:pr||null}],shop,order_no:no,ordered_on:ymd(TODAY)}),'Перенесла у «В дорозі»').then(reload);return}
