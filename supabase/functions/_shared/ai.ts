@@ -1,7 +1,8 @@
 // Gemini (лише безкоштовний тариф) і все, що з ним пов'язано: скриншот / текст / голосове / сторінка книги → картки книг.
 // Ключ — секрет GEMINI_API_KEY у Supabase; модель можна змінити секретом GEMINI_MODEL.
 import { fromMegogo, mgBook, getHtml, htmlText, norm, dice, authorOk } from "./megogo.ts";
-import { parseGoodreads } from "./goodreads.ts";
+import { parseGoodreads, fromGoodreads } from "./goodreads.ts";
+import { fromYakaboo } from "./yakaboo.ts";
 import { pubCanon } from "./pub.ts";
 type Row = Record<string, any>;
 
@@ -274,8 +275,24 @@ export async function enrichItems(items: Row[], ctx: { books: Row[]; wish: Row[]
           for (const k of ["author", "series", "part", "isbn", "pub", "release", "avail", "orig", "cover"]) if (!x[k] && fill[k]) x[k] = String(fill[k]);
           if (!x.src) x.src = y.url;
           x.from = x.from ? x.from + " + MEGOGO" : "MEGOGO";
-        }
+        } else if (y && y.pubMismatch && y.publisher) x.pubOther = { pub: pubCanon(y.publisher), from: "MEGOGO", url: y.url || "" };
       } catch { /* */ }
+    }
+    // 1б. Yakaboo — якщо після MEGOGO ще бракує ISBN, видавництва чи обкладинки (16.12.2026)
+    const race = <T>(p: Promise<T>) => { const left = budgetMs - (Date.now() - t0); return Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), Math.max(0, left)))]); };
+    if (x.title && (!x.isbn || !x.pub || !x.cover) && items.length <= 6 && Date.now() - t0 < budgetMs - 1500) {
+      const y: Row | null = await race(fromYakaboo(x.title, x.author, x.pub));
+      if (y && !y.pubMismatch && (!x.author || authorOk(x.author, y.author))) {
+        const fill: Row = { author: y.author || "", isbn: y.isbn || "", pub: y.publisher ? pubCanon(y.publisher) : "", cover: y.cover || "", avail: y.avail || "" };
+        for (const k of Object.keys(fill)) if (!x[k] && fill[k]) x[k] = String(fill[k]);
+        if (!x.src && y.url) x.src = y.url;
+        x.from = x.from ? x.from + " + Yakaboo" : "Yakaboo";
+      } else if (y && y.pubMismatch && y.publisher && !x.pubOther) x.pubOther = { pub: pubCanon(y.publisher), from: "Yakaboo", url: y.url || "" };
+    }
+    // 1в. обкладинка з Goodreads за ISBN
+    if (x.isbn && !x.cover && items.length <= 6 && Date.now() - t0 < budgetMs - 1500) {
+      const g: Row | null = await race(fromGoodreads(x.isbn));
+      if (g?.cover) { x.cover = g.cover; x.coverFrom = "Goodreads"; }
     }
     // 2. номер тому з назви
     if (!x.part) { const pm = x.title.match(/(?:книга|том|частина|book)\s*(\d+)\b/i); if (pm && x.series) x.part = pm[1]; }

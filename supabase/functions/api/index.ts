@@ -640,7 +640,7 @@ async function apiOrder(req: Row) {
       const row: Row = {
         stage: isWish ? "wish" : "ordered", wish_kind: isWish ? "Хочу купити" : null, author: s(x.author), title: s(x.title),
         series_id: x.series ? await seriesId(x.series, x.author, x.total) : null, series_num: num(x.part), publisher: pubCanon(x.pub) || null,
-        orig_title: s(x.orig) || null, source_url: src || null, ...set, legacy: { id: await newId() },
+        orig_title: s(x.orig) || null, source_url: src || null, cover: /^https:\/\//.test(s(x.cover)) ? s(x.cover) : null, ...set, legacy: { id: await newId() },
       };
       row.stage = isWish ? "wish" : "ordered";
       row.wish_kind = isWish ? "Хочу купити" : null;
