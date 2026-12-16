@@ -952,6 +952,12 @@ function saveItems(){const sel=add.items.filter(x=>x.on);for(const x of sel)if(!
 function openBook(id){push(bookView(id),'book:'+id)}
 function editSheet(id){const b=B.find(x=>x.id===id);if(!b)return;const f=(k,l,v,t='text',im='')=>`<label class="xs" style="display:block;margin:10px 6px 4px">${l}</label><input class="field gl" id="e_${k}" type="${t}" ${im?`inputmode="${im}"`:''} value="${esc(v??'')}">`;
   sheet(`<div class="row"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">Змінити</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
+  <div class="xs" style="margin:12px 6px 6px">Обкладинка</div>
+  <div class="row" style="gap:14px;align-items:center"><div id="ecovp">${cov(b,72,108)}</div><div class="col grow" style="gap:8px">
+    <label class="ghost" style="cursor:pointer;position:relative">Фото з галереї<input type="file" accept="image/*" data-k="ecov" data-id="${b.id}" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+    <button class="ghost" data-act="ecovlink">Вставити посилання</button></div></div>
+  <div id="ecovmsg" class="xs" style="margin:6px 6px 0"></div>
+  <input class="field gl" id="e_cover" type="url" inputmode="url" placeholder="https://… посилання на картинку" value="${esc(b.c||'')}" style="margin-top:8px;${b.c?'':'display:none'}" autocomplete="off">
   ${f('t','Назва',b.t)}${f('a','Автор',b.a)}${f('sn','Номер у серії',b.sn,'text','decimal')}${f('p','Сторінок',b.p,'text','numeric')}${f('g','Жанр',b.g)}${f('pub','Видавництво',b.pub)}${f('pr','Ціна, грн',b.pr,'text','decimal')}${f('isbn','ISBN',b.isbn,'text','numeric')}${f('rel','Дата виходу',b.rel,'date')}
   <button class="blk full" style="margin-top:16px" data-act="edit2" data-id="${b.id}">Зберегти${ARR}</button>`)}
 const gotc={ids:[],pl:null};
@@ -1078,7 +1084,8 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'move':{const b=B.find(x=>x.id===Number(d.id));const sh=Object.values(PL).filter(p=>p.kind==='shelf').sort((a,c)=>a.parent-c.parent||a.pos-c.pos);sheet(`<div class="ttl" style="font-size:24px">Куди поставити?</div><div class="col" style="gap:8px;margin-top:14px">${sh.map(s=>`<button class="gl lrow" data-act="move2" data-id="${b.id}" data-p="${s.id}"><div class="grow b" style="font-size:14px">${esc(s.name)}</div><span class="xs">${esc(PL[s.parent].name)}</span></button>`).join('')}${Object.values(PL).filter(p=>p.kind==='city'||p.kind==='spot').map(p=>`<button class="gl lrow" data-act="move2" data-id="${b.id}" data-p="${p.id}"><div class="grow b" style="font-size:14px">${esc(p.name)}</div></button>`).join('')}</div>`);return}
     case 'move2':{const b=B.find(x=>x.id===Number(d.id));b.pl=Number(d.p);closeSheet();refreshTop(()=>bookView(b.id));save(api('lbV2Move',{ids:[b.id],place_id:b.pl}),'Переставила');return}
     case 'edit':editSheet(+d.id);return;
-    case 'edit2':{const b=B.find(x=>x.id===Number(d.id));const g=k=>($('#e_'+k).value||'').trim();const set={title:g('t'),author:g('a'),pages:g('p')||null,genre:g('g')||null,price:g('pr')||null,publisher:g('pub')||null,series_num:g('sn')||null,isbn:g('isbn')||null,release:g('rel')||null};if(!set.title){toast('Впиши назву');return}closeSheet();save(api('lbV2Set',{table:'books',id:b.id,set}),'Збережено').then(reload);return}
+    case 'ecovlink':{const i=$('#e_cover');if(i){i.style.display='';i.focus()}return}
+    case 'edit2':{const b=B.find(x=>x.id===Number(d.id));const g=k=>($('#e_'+k).value||'').trim();const set={title:g('t'),author:g('a'),pages:g('p')||null,genre:g('g')||null,price:g('pr')||null,publisher:g('pub')||null,series_num:g('sn')||null,isbn:g('isbn')||null,release:g('rel')||null};if(!set.title){toast('Впиши назву');return}const cv=($('#e_cover').value||'').trim();if(cv!==(b.c||'')){if(cv&&!/^https:\/\/\S+$/.test(cv)){$('#ecovmsg').textContent='Посилання на обкладинку має починатися з https://';return}set.cover=cv||null;b.c=cv||null}closeSheet();save(api('lbV2Set',{table:'books',id:b.id,set}),'Збережено').then(reload);return}
     case 'soon':toast('Це поки є лише на старому сайті (архів)');return;
     case 'fill':location.href='../v2/fill.html';return;
     case 'old':location.href='../old/'+location.search;return;
@@ -1139,6 +1146,8 @@ function onChange(e){const t=e.target;if(xChange(t))return;
   if(t.dataset.k==='maxp'){sg.size='custom';sg.eve=0;sg.maxP=+t.value;refreshTop(suggestView);return}
   if(t.dataset.k==='lsort'){st.lsort=t.value;render();return}
   if(t.dataset.k==='wsort'||t.dataset.k==='osort'){st[t.dataset.k]=t.value;render();return}
+  if(t.dataset.k==='ecov'&&t.files&&t.files[0]){const m=$('#ecovmsg');m.textContent='Завантажую фото…';shrink(t.files[0],1200).then(data=>api('lbApiCoverUpload',{data})).then(r=>{const i=$('#e_cover');if(!i)return;i.value=r.url;i.style.display='';const b=B.find(x=>x.id===+t.dataset.id)||{t:'',a:''};$('#ecovp').innerHTML=cov({...b,c:r.url},72,108);m.textContent='Фото завантажено. Натисни «Зберегти».'}).catch(e=>{m.textContent='Не вдалося завантажити: '+e.message});return}
+  if(t.id==='e_cover'){const b=B.find(x=>x.id===+(document.querySelector('[data-act=edit2]')||{dataset:{}}).dataset.id);const v=t.value.trim();if(b&&/^https:\/\/\S+$/.test(v))$('#ecovp').innerHTML=cov({...b,c:v},72,108);return}
   if(t.dataset.k==='shot'&&t.files&&t.files.length){const fs=[...t.files].slice(0,6);startLoading(Promise.all(fs.map(f=>shrink(f))).then(images=>shotItems(images)))}
 }
 
