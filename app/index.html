@@ -94,7 +94,7 @@ textarea.field{border-radius:22px;padding:14px 18px;min-height:130px;resize:vert
 .tb button.add{background:#4B5A8C;color:#fff}
 /* sheet */
 .veil{position:absolute;inset:0;background:rgba(20,24,48,.25);z-index:40;display:flex;align-items:flex-end}
-.sheet{width:100%;max-height:92%;overflow-y:auto;border-radius:34px 34px 0 0;padding:10px 18px 28px;background:rgba(240,241,246,.94);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);animation:up .25s ease-out}
+.sheet{width:100%;max-width:100%;max-height:92%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:34px 34px 0 0;padding:10px 18px 28px;background:rgba(240,241,246,.94);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .grab{width:44px;height:5px;border-radius:3px;background:rgba(24,26,36,.2);margin:0 auto 14px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -110,6 +110,11 @@ textarea.field{border-radius:22px;padding:14px 18px;min-height:130px;resize:vert
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tgl{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:rgba(24,26,36,.16);position:relative;transition:background .2s;cursor:pointer;margin:0}.tgl::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 2px 6px rgba(24,26,36,.25);transition:transform .2s}.tgl:checked{background:#4B5A8C}.tgl:checked::after{transform:translateX(18px)}.tgl:disabled{opacity:.4}
 select.field{appearance:none;-webkit-appearance:none}
+/* iPhone: поле дати в Safari має власну ширину й розпирало аркуш «Змінити»; шрифт 16px — щоб Safari не збільшував сторінку при натиску (16.12.2026) */
+input.field{display:block;max-width:100%;font-size:16px}
+input.field[type=date]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;min-width:0;width:100%;text-align:left}
+input.field[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input.field[type=date]::-webkit-datetime-edit{padding:0}
 .note{font-size:12px;color:var(--mut);text-align:center;margin:18px 0 0}
 .spin{width:54px;height:54px;border-radius:27px;border:3px solid rgba(24,26,36,.12);border-top-color:#4B5A8C;animation:sp 1s linear infinite;margin:0 auto}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -920,7 +925,7 @@ function itmKeep(){const x=add.items[itf.i];if(!x||!$('#it_t'))return;const g=k=
 function resultView(){const sel=add.items.filter(x=>x.on).length;const dupOrder=add.to==='order'&&add.on&&orders().find(o=>o.on===add.on.trim());
   return backbar('Що я знайшла')+`<div class="h1" style="font-size:30px;margin:12px 4px 4px">Перевір</div><div class="sm" style="margin:0 4px 14px">Познач, що зберегти ${({lib:'у бібліотеку',wish:'у бажанки',order:'в замовлення'})[add.to]}.</div>
   <div class="gl seg" style="margin-bottom:12px">${[['lib','Бібліотека'],['wish','Бажанки'],['order','Замовлення']].map(([k,l])=>`<button class="${add.to===k?'on':''}" data-to2="${k}">${l}</button>`).join('')}</div>
-  ${add.items.map((x,i)=>{const d=x.dup;return `<div class="gl lrow" style="border-radius:24px;${d?'opacity:.75':''}"><button class="check ${x.on?'on':''}" data-pick="${i}" aria-label="Вибрати">${x.on?I('check',14,2.6):''}</button><button data-act="itm" data-i="${i}" style="display:contents">${cov(d&&!x.c?d:x,40,60)}</button><div class="grow"><div class="b" style="font-size:14px">${esc(x.t)}</div>${x.a?`<div class="xs">${esc(x.a)}</div>`:`<input class="field" data-ia="${i}" placeholder="Автор (обовʼязково)" style="min-height:36px;margin-top:6px;font-size:14px">`}${itmLine(x,i)}${d?`<button class="tag o" data-book="${d.id}" style="min-height:22px;margin-top:6px;font-size:11.5px">вже є: ${isLib(d)?'у бібліотеці':isWish(d)?'у бажанках':'в дорозі'} ›</button>`:`<span class="tag w" style="min-height:22px;margin-top:6px;font-size:11.5px">нова</span>`}</div></div>`}).join('')}
+  ${add.items.map((x,i)=>{const d=x.dup;return `<div class="gl lrow" style="border-radius:24px;${d?'opacity:.75':''}"><button class="check ${x.on?'on':''}" data-pick="${i}" aria-label="Вибрати">${x.on?I('check',14,2.6):''}</button><button data-act="itm" data-i="${i}" style="display:contents">${cov(d&&!x.c?d:x,40,60)}</button><div class="grow"><div class="b" style="font-size:14px">${esc(x.t)}</div>${x.a?`<div class="xs">${esc(x.a)}</div>`:`<input class="field" data-ia="${i}" placeholder="Автор (обовʼязково)" style="min-height:36px;margin-top:6px;font-size:16px">`}${itmLine(x,i)}${d?`<button class="tag o" data-book="${d.id}" style="min-height:22px;margin-top:6px;font-size:11.5px">вже є: ${isLib(d)?'у бібліотеці':isWish(d)?'у бажанках':'в дорозі'} ›</button>`:`<span class="tag w" style="min-height:22px;margin-top:6px;font-size:11.5px">нова</span>`}</div></div>`}).join('')}
   ${add.to==='order'?`<div class="xs" style="margin:18px 4px 8px">Замовлення</div><div class="col" style="gap:8px"><input class="field gl" id="osh" placeholder="Магазин" value="${esc(add.shop)}"><input class="field gl" id="oon" placeholder="Номер замовлення" value="${esc(add.on)}"><input class="field gl" id="osum" inputmode="decimal" placeholder="Сума, грн" value="${esc(add.sum)}"></div><div id="onmsg" class="xs" style="margin:8px 6px 0;${dupOrder?'color:#B5473A;font-weight:600':''}">${dupOrder?`Замовлення №${esc(add.on)} вже є (${esc(dupOrder.sh||'')}). Не додам вдруге.`:'Номер перевірю, щоб не було дубля.'}</div>`:''}
   <button class="blk full" style="margin-top:18px" data-act="save" ${sel&&!dupOrder?'':'disabled style="margin-top:18px;opacity:.4"'}>Зберегти ${sel}${ARR}</button>`}
 function toItems(list){return (list||[]).filter(x=>x&&String(x.title||'').trim()).map(x=>{const t=String(x.title).trim(),dup=findDup(t,x.isbn);const rel=String(x.release||'');
