@@ -7,52 +7,135 @@ type Row = Record<string, any>;
 
 export class AiError extends Error {}
 
+const GBASE = "https://generativelanguage.googleapis.com/v1beta/";
+/** Назва моделі як її чекає адреса API: без «models/», лапок і пробілів (інакше «models/…» стає %2F і Google відповідає 404). */
+export function cleanModel(m: string) {
+  return String(m || "").trim().replace(/^["']|["']$/g, "").replace(/^\/?(v1(beta)?\/)?models\//, "").trim();
+}
 export function geminiModels() {
-  const own = (Deno.env.get("GEMINI_MODEL") || "").trim();
-  return [...new Set([own, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-2.5-flash-lite"].filter(Boolean))];
+  const own = cleanModel(Deno.env.get("GEMINI_MODEL") || "");
+  return [...new Set([own, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"].filter(Boolean))];
+}
+
+/** Моделі, які цей ключ справді бачить (ListModels). Кеш на 6 год у межах однієї копії функції. */
+let gmCache: { t: number; list: string[] } | null = null;
+export async function geminiAvailable(key: string): Promise<{ status: number; list: string[]; err?: string }> {
+  if (gmCache && Date.now() - gmCache.t < 6 * 3600e3) return { status: 200, list: gmCache.list };
+  const list: string[] = [];
+  let page = "", status = 0, err = "";
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(GBASE + "models?pageSize=1000" + (page ? "&pageToken=" + encodeURIComponent(page) : ""), { headers: { "x-goog-api-key": key } }).catch(() => null);
+    if (!r) { status = 0; err = "мережа"; break; }
+    status = r.status;
+    const t = await r.text().catch(() => "");
+    if (r.status !== 200) { err = t.slice(0, 200); break; }
+    let j: Row = {};
+    try { j = JSON.parse(t); } catch { /* */ }
+    for (const m of j.models || []) if ((m.supportedGenerationMethods || []).includes("generateContent")) list.push(cleanModel(m.name));
+    page = j.nextPageToken || "";
+    if (!page) break;
+  }
+  if (status === 200) gmCache = { t: Date.now(), list };
+  return { status, list, err };
+}
+/** Із доступних — текстові flash-моделі, найновіші першими (без tts / image / live / embedding). */
+export function pickFlash(list: string[]) {
+  const ver = (m: string) => { const x = m.match(/gemini-(\d+(?:\.\d+)?)/); return x ? +x[1] : 0; };
+  return list.filter((m) => /^gemini-.*flash/.test(m) && !/tts|image|live|audio|embed|exp|thinking|computer|robotics/i.test(m))
+    .sort((a, b) => (+/-latest$/.test(b) - +/-latest$/.test(a)) || ver(b) - ver(a) || (+/lite/.test(a) - +/lite/.test(b)) || +/preview/.test(a) - +/preview/.test(b));
+}
+
+/** Один запит до моделі. «fast» — без роздумів (у 5–10 разів швидше); якщо модель так не вміє (400), ще раз звичайно. */
+async function geminiTry(m: string, key: string, mk: (think: boolean) => string, ms: number): Promise<{ ok?: any; err: string }> {
+  let last = "";
+  for (const think of [false, true]) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
+    const r = await fetch(GBASE + "models/" + encodeURIComponent(m) + ":generateContent", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: mk(think), signal: ctl.signal,
+    }).catch((e) => (e?.name === "AbortError" ? "timeout" : null));
+    if (r === "timeout" || !r) { clearTimeout(tm); return { err: r === "timeout" ? "0 задовго" : "0 мережа" }; }
+    let body = "";
+    try { body = await r.text(); } catch { clearTimeout(tm); return { err: "0 задовго" }; }
+    clearTimeout(tm);
+    if (r.status === 200) {
+      let j: Row = {};
+      try { j = JSON.parse(body); } catch { /* */ }
+      const txt = ((j.candidates || [])[0]?.content?.parts || []).filter((p: Row) => !p.thought).map((p: Row) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, "");
+      console.log("gemini ok", m, think ? "think" : "fast");
+      return { ok: txt, err: "" };
+    }
+    last = r.status + " " + body.replace(/\s+/g, " ").slice(0, 200);
+    if (r.status === 400 && !think && !/API key|API_KEY/i.test(body)) continue;
+    break;
+  }
+  return { err: last };
 }
 
 /** Повертає розібраний JSON або null, якщо ключа немає. Моделі по черзі, якщо 404/429/500/503 чи модель задовго думає.
- * Кожна модель має до perMs мс, усі разом — до totalMs (щоб «Читаю текст…» не висіло хвилинами). */
+ * Якщо відомі назви дають 404 — питаємо Google, які моделі цей ключ бачить, і пробуємо їх.
+ * Кожна модель має до perMs мс, усі разом — до totalMs (щоб «Читаю текст…» не висіло хвилинами).
+ * Помилку для неї обираємо найзмістовнішу з усіх моделей (раніше показувалась лише остання, і 429 ховався за 404). */
 export async function gemini(parts: Row[], prompt: string, opt: { perMs?: number; totalMs?: number } = {}): Promise<any> {
-  const key = (Deno.env.get("GEMINI_API_KEY") || "").trim();
+  const key = (Deno.env.get("GEMINI_API_KEY") || "").trim().replace(/^["']|["']$/g, "");
   if (!key) return null;
   const perMs = opt.perMs || 18000, totalMs = opt.totalMs || 55000, t0 = Date.now();
   const mk = (think: boolean) => JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, ...parts] }],
     generationConfig: { temperature: 0, responseMimeType: "application/json", ...(think ? {} : { thinkingConfig: { thinkingBudget: 0 } }) } });
-  let last = "";
-  for (const m of geminiModels()) {
-    const left = totalMs - (Date.now() - t0);
-    if (left < 4000) { last = last || "0 задовго"; break; }
-    // без «роздумів» — у 5–10 разів швидше; якщо модель так не вміє (400), ще раз звичайно
-    for (const think of [false, true]) {
-      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), Math.min(perMs, left));
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: mk(think), signal: ctl.signal,
-      }).catch((e) => (e?.name === "AbortError" ? "timeout" : null));
-      if (r === "timeout" || !r) { clearTimeout(tm); last = r === "timeout" ? "0 задовго (" + m + ")" : "0 мережа"; console.log("gemini", m, last); break; }
-      let txtBody = "";
-      try { txtBody = await r.text(); } catch { clearTimeout(tm); last = "0 задовго (" + m + ")"; break; }
-      clearTimeout(tm);
-      if (r.status === 200) {
-        let j: Row = {};
-        try { j = JSON.parse(txtBody); } catch { /* */ }
-        const txt = ((j.candidates || [])[0]?.content?.parts || []).filter((p: Row) => !p.thought).map((p: Row) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, "");
-        console.log("gemini ok", m, think ? "think" : "fast", Date.now() - t0, "ms");
-        try { return JSON.parse(txt); } catch { throw new AiError("Gemini відповів незрозуміло. Спробуй ще раз."); }
+  const errs: string[] = [], tried = new Set<string>();
+  const run = async (models: string[]): Promise<{ done?: boolean; val?: any }> => {
+    for (const m of models) {
+      if (tried.has(m)) continue;
+      const left = totalMs - (Date.now() - t0);
+      if (left < 4000) { errs.push("0 задовго"); return {}; }
+      tried.add(m);
+      const r = await geminiTry(m, key, mk, Math.min(perMs, left));
+      if (r.ok !== undefined) {
+        try { return { done: true, val: JSON.parse(r.ok) }; } catch { throw new AiError("Gemini відповів незрозуміло. Спробуй ще раз."); }
       }
-      last = r.status + " " + txtBody.slice(0, 200);
-      console.log("gemini", m, last.slice(0, 120));
-      // модель не приймає вимкнення «роздумів» (400) — та сама модель ще раз, звичайно
-      if (r.status === 400 && !think) continue;
-      break;
+      errs.push(r.err);
+      console.log("gemini", m, r.err.slice(0, 160));
+      if (!/^(0|404|429|500|503)/.test(r.err)) return {}; // ключ / запит — інші моделі не допоможуть
     }
-    if (!/^(0|404|429|500|503)/.test(last)) break;
+    return {};
+  };
+  let res = await run(geminiModels());
+  if (res.done) return res.val;
+  if (errs.length && errs.every((e) => /^404/.test(e))) {
+    const av = await geminiAvailable(key);
+    console.log("gemini models available", av.status, av.list.length, pickFlash(av.list).slice(0, 6).join(", "), av.err || "");
+    if (av.status !== 200) errs.push(av.status + " " + (av.err || ""));
+    else if (!av.list.length) throw new AiError("Ключ Gemini не бачить жодної моделі. Створи новий ключ в aistudio.google.com і заміни секрет GEMINI_API_KEY у Supabase.");
+    else { res = await run(pickFlash(av.list).slice(0, 3)); if (res.done) return res.val; }
   }
-  if (/^(400|401|403)/.test(last) && /key|ключ|API_KEY|permission/i.test(last)) throw new AiError("Gemini не прийняв ключ. Перевір секрет GEMINI_API_KEY у Supabase.");
-  if (/^429/.test(last)) throw new AiError("Ліміт Gemini на зараз вичерпано. Спробуй за хвилину.");
-  if (/^(0 задовго|503|500)/.test(last)) throw new AiError("Gemini зараз перевантажений і не відповідає. Спробуй за кілька хвилин.");
-  throw new AiError("Gemini зараз не відповідає (код " + last.slice(0, 3).trim() + ").");
+  throw new AiError(geminiErrText(errs));
+}
+/** Людський текст за списком помилок усіх моделей: спершу те, що можна виправити. */
+export function geminiErrText(errs: string[]) {
+  const has = (re: RegExp) => errs.some((e) => re.test(e));
+  if (has(/^(400|401|403)/) && has(/API key|API_KEY|key not valid|permission|PERMISSION_DENIED|SERVICE_DISABLED/i)) return "Gemini не прийняв ключ. Перевір секрет GEMINI_API_KEY у Supabase.";
+  if (has(/^400/) && has(/location is not supported|FAILED_PRECONDITION/i)) return "Gemini не працює з цього регіону. Напиши мені, перенесемо розпізнавання.";
+  if (has(/^429/)) return "Ліміт Gemini на зараз вичерпано. Спробуй за хвилину або додай вручну.";
+  if (has(/^(0 задовго|503|500)/)) return "Gemini зараз перевантажений і не відповідає. Спробуй за кілька хвилин або додай вручну.";
+  if (errs.length && errs.every((e) => /^404/.test(e))) return "Gemini не знайшов жодної моделі (404). Перевір секрет GEMINI_MODEL у Supabase (краще видалити його) або додай вручну.";
+  return "Gemini зараз не відповідає (код " + String(errs[errs.length - 1] || "").slice(0, 3).trim() + "). Можна додати вручну.";
+}
+
+/** Діагностика для власниці: що кожна модель відповідає на коротке «ok» і які моделі бачить ключ. Ключ не показується. */
+export async function geminiCheck(): Promise<Row> {
+  const raw = Deno.env.get("GEMINI_API_KEY") || "";
+  const key = raw.trim().replace(/^["']|["']$/g, "");
+  const ownRaw = Deno.env.get("GEMINI_MODEL") || "";
+  const out: Row = { key: key ? { set: true, len: key.length, looksLikeAIStudio: /^AIza[0-9A-Za-z_-]{35}$/.test(key), hadSpaces: raw !== raw.trim() } : { set: false },
+    GEMINI_MODEL: ownRaw ? { value: ownRaw, used: cleanModel(ownRaw) } : null, models: [] as Row[] };
+  if (!key) return out;
+  const av = await geminiAvailable(key);
+  out.available = { status: av.status, count: av.list.length, flash: pickFlash(av.list).slice(0, 8), err: av.err || undefined };
+  const mk = () => JSON.stringify({ contents: [{ role: "user", parts: [{ text: 'Відповідь JSON {"ok":true}' }] }], generationConfig: { responseMimeType: "application/json" } });
+  for (const m of geminiModels()) {
+    const t = Date.now(), r = await geminiTry(m, key, mk, 15000);
+    out.models.push({ model: m, ok: r.ok !== undefined, ms: Date.now() - t, err: r.err ? r.err.slice(0, 160) : undefined });
+  }
+  return out;
 }
 
 /**

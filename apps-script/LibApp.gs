@@ -850,8 +850,10 @@ function lbGemini_(parts, prompt) {
   var models = lbGeminiModels_();
   var body = { contents: [{ role: 'user', parts: [{ text: prompt }].concat(parts) }],
     generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
-  var lastErr = '';
+  var lastErr = '', errs = [], tried = {};
   for (var i = 0; i < models.length; i++) {
+    if (tried[models[i]]) continue;
+    tried[models[i]] = 1;
     var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(models[i]) + ':generateContent', {
       method: 'post', contentType: 'application/json', payload: JSON.stringify(body),
       headers: { 'x-goog-api-key': key }, muteHttpExceptions: true
@@ -864,10 +866,16 @@ function lbGemini_(parts, prompt) {
       try { return JSON.parse(txt); } catch (e) { throw new Error('Gemini відповів незрозуміло. Спробуйте ще раз.'); }
     }
     lastErr = code + ' ' + r.getContentText().slice(0, 200);
+    errs.push(lastErr);
+    console.log('gemini ' + models[i] + ': ' + lastErr.slice(0, 160));
     if ([404, 429, 500, 503].indexOf(code) === -1) break; // інша модель може бути доступна
+    // усі відомі назви дали 404 — питаємо Google, які моделі бачить ключ, і пробуємо їх
+    if (i === models.length - 1 && errs.every(function (e) { return /^404/.test(e); })) models = models.concat(lbGeminiAvailable_(key).slice(0, 3));
   }
-  if (/^(401|403)/.test(lastErr)) throw new Error('Gemini не прийняв ключ. Перевірте GEMINI_API_KEY у властивостях скрипта.');
-  if (/^429/.test(lastErr)) throw new Error('Ліміт Gemini на зараз вичерпано. Спробуйте за хвилину.');
+  // показуємо найзмістовнішу помилку з усіх моделей, а не лише останньої (раніше 429 ховався за 404)
+  var any = function (re) { return errs.some(function (e) { return re.test(e); }); };
+  if (any(/^(400|401|403)/) && any(/API key|API_KEY|PERMISSION_DENIED/i)) throw new Error('Gemini не прийняв ключ. Перевірте GEMINI_API_KEY у властивостях скрипта.');
+  if (any(/^429/)) throw new Error('Ліміт Gemini на зараз вичерпано. Спробуйте за хвилину.');
   throw new Error('Gemini недоступний (' + lastErr.slice(0, 60) + ').');
 }
 function lbApiAi(initData, key, req) {
@@ -1523,9 +1531,21 @@ function lbMgSeriesVolume_(series, part, author) {
 /** Gemini з пошуком Google. Повертає {json, url} або null. */
 /** Моделі по черзі: власна з GEMINI_MODEL, потім «остання flash» (Google сам оновлює), потім конкретні назви. */
 function lbGeminiModels_() {
-  var own = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL');
-  var list = [own, 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest'].filter(Boolean);
+  // «models/gemini-…» у властивості перетворювалось на %2F в адресі → 404; прибираємо префікс, лапки й пробіли
+  var own = String(PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || '').trim().replace(/^["']|["']$/g, '').replace(/^\/?(v1(beta)?\/)?models\//, '');
+  var list = [own, 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean);
   return list.filter(function (m, i) { return list.indexOf(m) === i; });
+}
+/** Текстові flash-моделі, які справді бачить ключ (ListModels), найновіші першими. */
+function lbGeminiAvailable_(key) {
+  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': key }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) { console.log('gemini models: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 160)); return []; }
+  var ver = function (m) { var x = m.match(/gemini-(\d+(?:\.\d+)?)/); return x ? +x[1] : 0; };
+  return (JSON.parse(r.getContentText()).models || [])
+    .filter(function (m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; })
+    .map(function (m) { return String(m.name).replace(/^models\//, ''); })
+    .filter(function (m) { return /^gemini-.*flash/.test(m) && !/tts|image|live|audio|embed|exp|thinking/i.test(m); })
+    .sort(function (a, b) { return (/-latest$/.test(b) - /-latest$/.test(a)) || ver(b) - ver(a) || (/lite/.test(a) - /lite/.test(b)); });
 }
 var LB_GS_ERR = '';
 function lbGeminiSearch_(prompt) {

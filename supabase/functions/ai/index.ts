@@ -6,7 +6,7 @@ import { fromMegogo, megogoVolume } from "../_shared/megogo.ts";
 import { fromYakaboo } from "../_shared/yakaboo.ts";
 import { fromGoodreads } from "../_shared/goodreads.ts";
 import { pubCanon } from "../_shared/pub.ts";
-import { gemini, aiBooks, enrichItems, bookFromUrl, AiError, isbnKey, todayKyiv } from "../_shared/ai.ts";
+import { gemini, geminiCheck, aiBooks, enrichItems, bookFromUrl, AiError, isbnKey, todayKyiv } from "../_shared/ai.ts";
 import { tgSend, esc } from "../_shared/tg.ts";
 import { pushTo } from "../_shared/push.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -225,6 +225,7 @@ const API: Record<string, (req: Row) => Promise<unknown>> = {
   lbApiOfficial: apiOfficial,
   lbApiCoverUpload: apiCoverUpload,
   lbApiNews: apiNews,
+  lbApiAiCheck: async () => geminiCheck(), // діагностика Gemini (лише власниця)
 };
 
 Deno.serve(async (req) => {

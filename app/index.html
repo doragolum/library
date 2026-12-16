@@ -865,7 +865,7 @@ function addSheet(){sheet(`<div class="row"><div class="grow" style="font-size:2
   <div class="xs" style="margin:16px 4px 8px">Куди</div><div class="gl seg">${[['lib','Бібліотека'],['wish','Бажанки'],['order','Замовлення']].map(([k,l])=>`<button class="${add.to===k?'on':''}" data-to="${k}">${l}</button>`).join('')}</div>
   <div class="xs" style="margin:18px 4px 8px">Як</div>
   <div class="tiles">${[['shot','cam','Скріншот','замовлення, список, фото полиці'],['voice','mic','Голосом','наговори назви'],['text','text','Текстом','встав список або лист'],['isbn','bar','ISBN','штрихкод з книжки']].map(([k,i,t,s])=>`<button class="tile ${k==='shot'?'wh':'gl'}" data-mode="${k}"><span class="ic" style="${k==='shot'?'background:#4B5A8C':''}">${I(i,21)}</span><div><div class="b" style="font-size:15.5px">${t}</div><div class="xs" style="margin-top:2px">${s}</div></div></button>`).join('')}</div>
-  <button class="lrow" data-mode="manual" style="justify-content:center;margin-top:12px;color:var(--lbl);font-size:14px">або заповнити вручну</button>`)}
+  <button class="tile gl" data-mode="manual" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;gap:14px;min-height:76px"><span class="ic">${I('edit',21)}</span><div><div class="b" style="font-size:15.5px">Вручну</div><div class="xs" style="margin-top:2px">сама впишеш назву, автора, ціну, посилання</div></div></button>`)}
 function modeView(){const m=add.mode;const to={lib:'у бібліотеку',wish:'у бажанки',order:'як замовлення'}[add.to];
   if(m==='shot')return backbar('Скріншот')+`<div class="h1" style="font-size:30px;margin:12px 4px 6px">Скинь скріншот</div><div class="sm" style="margin:0 4px 18px">Додам ${to}. Підійде скрін замовлення, кошика, списку чи фото корінців.</div>
    <label class="wh" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 20px;border-radius:30px;cursor:pointer;text-align:center"><span class="ib" style="width:64px;height:64px;border-radius:32px;background:#4B5A8C;color:#fff">${I('cam',28)}</span><span class="b">Вибрати з галереї</span><span class="xs">можна кілька скрінів одразу</span><input type="file" accept="image/*" multiple data-k="shot" style="position:absolute;opacity:0;width:1px;height:1px"></label>
@@ -882,9 +882,13 @@ function modeView(){const m=add.mode;const to={lib:'у бібліотеку',wis
    <input class="field gl" id="isbn" inputmode="numeric" placeholder="978…" autocomplete="off"><div id="isbnmsg" class="xs" style="margin:8px 6px 0"></div>
    <button class="blk full" style="margin-top:12px" data-act="isbn">Знайти${ARR}</button>`;
   return manualView()}
-function manualView(){return backbar('Вручну')+`<div class="h1" style="font-size:30px;margin:12px 4px 16px">Нова книжка</div>
-  <div class="col" style="gap:10px">${[['mt','Назва'],['ma','Автор'],['ms','Серія і номер'],['mp','Сторінок']].map(([i,l])=>`<input class="field gl" id="${i}" placeholder="${l}">`).join('')}</div>
-  <button class="blk full" style="margin-top:14px" data-act="manualnext">Далі${ARR}</button>`}
+const man={t:'',a:'',pub:'',pr:'',url:'',ser:''};
+function manualView(){const to={lib:'у бібліотеку',wish:'у бажанки',order:'в замовлення'}[add.to];
+  const f=(k,l,im='',ty='text')=>`<input class="field gl" id="m_${k}" data-man="${k}" type="${ty}" ${im?`inputmode="${im}"`:''} placeholder="${l}" value="${esc(man[k])}" autocomplete="off">`;
+  return backbar('Вручну')+`<div class="h1" style="font-size:30px;margin:12px 4px 6px">Нова книжка</div><div class="sm" style="margin:0 4px 16px">Додам ${to}. Без розпізнавання, лише те, що впишеш.</div>
+  <div class="col" style="gap:10px">${f('t','Назва *')}<div id="mdup" class="xs" style="margin:-4px 6px 0">${manDupHtml()}</div>${f('a','Автор *')}${f('pub','Видавництво')}${f('pr','Ціна, грн','decimal')}${f('url','Посилання на книгарню','url','url')}${f('ser','Серія і номер (якщо є)')}</div>
+  <button class="blk full" style="margin-top:14px" data-act="manualnext">Далі${ARR}</button><div class="note">Якщо книжка вже є, я це покажу і не додам вдруге.</div>`}
+function manDupHtml(){const d=man.t.trim()&&findDup(man.t);return d?`<button class="tag o" data-book="${d.id}" style="min-height:22px;font-size:11.5px">вже є: ${isLib(d)?'у бібліотеці':isWish(d)?'у бажанках':'в дорозі'} ›</button>`:''}
 function loadingView(txt,sub='шукаю обкладинки і перевіряю, чи немає дублів'){return backbar('')+`<div style="padding-top:22vh;text-align:center"><div class="spin"></div><div class="ttl" style="margin-top:22px">${txt}</div><div class="sm" style="margin-top:6px">${sub}</div></div>`}
 const nrm=v=>String(v||'').toLowerCase().replace(/ґ/g,'г').replace(/['’`"ʼ«»]/g,'').replace(/[-–—.,:;!?()]/g,' ').replace(/\s+/g,' ').trim();
 function findDup(t,isbn){const s=nrm(t),k=String(isbn||'').replace(/\D/g,'');return B.find(b=>(k&&b.isbn&&String(b.isbn).replace(/\D/g,'')===k)||nrm(b.t)===s)}
@@ -1051,8 +1055,11 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
       startLoading(link?api('lbApiFromLink',{url:link[0]}).then(r=>r.items):api('lbApiAi',{text:t}).then(r=>{if(r&&r.order&&add.to==='order'){add.shop=r.order.shop||add.shop;add.on=r.order.num||add.on}return r.items}),link?'Читаю сторінку книгарні…':'Розпізнаю…');return}
     case 'isbn':{const v=($('#isbn').value||'').replace(/[^0-9Xx]/g,'');const m=$('#isbnmsg');if(!(v.length===10||v.length===13)){m.textContent='ISBN має 10 або 13 цифр';return}
       startLoading(api('lbApiLookup',{isbn:v}).then(r=>r&&!r.notFound&&r.title?[{title:r.title,author:r.author,series:r.seriesName,part:r.seriesNum,pub:r.pub,isbn:v,price:r.price}]:Promise.reject(new Error('За цим ISBN нічого не знайшла. Спробуй вручну.'))),'Шукаю за ISBN…');return}
-    case 'manualnext':{const tt=($('#mt').value||'').trim();if(!tt){toast('Впиши назву');return}const ms=($('#ms').value||'').trim(),mm=ms.match(/^(.*?)[\s,#№]*(\d+(?:[.,]\d+)?)$/);
-      add.items=toItems([{title:tt,author:($('#ma').value||'').trim(),series:mm?mm[1].trim():ms,part:mm?mm[2].replace(',','.'):''}]);const p=+($('#mp').value||0);pop();push(resultView(),'res');return}
+    case 'manualnext':{const t=man.t.trim(),a=man.a.trim();if(!t){toast('Впиши назву');$('#m_t')&&$('#m_t').focus();return}if(!a){toast('Впиши автора');$('#m_a')&&$('#m_a').focus();return}
+      const ms=man.ser.trim(),mm=ms.match(/^(.*?)[\s,#№]*(\d+(?:[.,]\d+)?)$/),pr=man.pr.replace(',','.').replace(/[^\d.]/g,''),u=man.url.trim();
+      if(u&&!/^https?:\/\/\S+\.\S+/.test(u)){toast('Посилання має починатися з https://');return}
+      add.items=toItems([{title:t,author:a,pub:man.pub.trim(),price:pr===''?'':+pr,src:u.replace(/^http:/,'https:'),series:mm?mm[1].trim():ms,part:mm?mm[2].replace(',','.'):''}]);
+      for(const k in man)man[k]='';pop();push(resultView(),'res');return}
     case 'save':{const items=saveItems();if(!items||!items.length)return;const n=items.length,to=add.to;
       const p=to==='order'?api('lbV2NewOrder',{items,shop:add.shop,order_no:add.on,ordered_on:ymd(TODAY),pay_kind:'pre',note:add.sum?('сума '+add.sum+' грн'):null})
         :api('lbApiOrder',{mode:'wish',items}).then(r=>to==='lib'?Promise.all(r.rows.map(id=>api('lbV2Set',{table:'books',id,set:{stage:'library',bought_on:ymd(TODAY),place_id:HOME()}}))):r);
@@ -1065,6 +1072,7 @@ function onInput(e){const t=e.target;
   if(t.id==='pq'){pla.q=t.value;const tmp=document.createElement('div');tmp.innerHTML=planAddSheet();$('#plist').innerHTML=tmp.querySelector('#plist').innerHTML;return}
   if(t.dataset.ia!==undefined){add.items[+t.dataset.ia].a=t.value;return}
   if(t.id==='tx'){voice.text=t.value;return}
+  if(t.dataset.man){man[t.dataset.man]=t.value;if(t.dataset.man==='t'){const m=$('#mdup');m&&(m.innerHTML=manDupHtml())}return}
   if(t.id==='sq'){q=t.value;$('#sres').innerHTML=searchRes();return}
   if(t.id==='oon'||t.id==='osh'||t.id==='osum'){add[{oon:'on',osh:'shop',osum:'sum'}[t.id]]=t.value;if(t.id==='oon'){const dup=add.on&&orders().find(o=>o.on===add.on.trim());const m=$('#onmsg');m.textContent=dup?`Замовлення №${add.on} вже є (${dup.sh||''}). Не додам вдруге.`:'Номер перевірю, щоб не було дубля.';m.style.color=dup?'#B5473A':'';m.style.fontWeight=dup?'600':'';const s=document.querySelector('[data-act=save]');if(s){s.disabled=!!dup;s.style.opacity=dup?'.4':''}}}
 }
