@@ -7,9 +7,47 @@ self.addEventListener('activate', function (e) {
     return Promise.all(ks.filter(function (k) { return k !== CACHE && k.indexOf('nookly-shell') === 0; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
+// Обкладинки (18.12.2026): з книгарень і власні — спершу з пам'яті телефона, вдруге з'являються одразу. Не більше COV_MAX штук, найстаріші видаляються.
+var COV = 'nookly-covers-v1', COV_MAX = 600;
+function isCover(req, u) {
+  if (req.destination !== 'image') return false;
+  if (u.origin === self.location.origin) return /\/covers\//.test(u.pathname);
+  return !/^\/(storage\/v1\/object\/sign|auth)/.test(u.pathname);
+}
+function covTrim(c) {
+  return c.keys().then(function (ks) { var extra = ks.length - COV_MAX; return extra > 0 ? Promise.all(ks.slice(0, extra).map(function (k) { return c.delete(k); })) : 0; });
+}
+// сторінка каже, що картинка не відкрилась — прибираємо її з пам'яті, щоб наступного разу спробувати знову
+self.addEventListener('message', function (e) { var u = e.data && e.data.covDel; if (u) caches.open(COV).then(function (c) { return c.delete(u); }); });
+var corsOk = {};   // host → Promise<true|false>: перша картинка з сайту перевіряє, чи він дозволяє CORS; решта чекає відповіді, щоб не тягнути двічі
+function covFetch(req) {
+  var u = new URL(req.url), host = u.host;
+  if (u.origin === self.location.origin) return fetch(req);
+  var cors = function () { return fetch(req.url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { if (!r.ok) throw 0; return r; }); };
+  if (!corsOk[host]) {
+    var first = cors();
+    corsOk[host] = first.then(function () { return true; }, function () { return false; });
+    return first.catch(function () { return fetch(req); });
+  }
+  return corsOk[host].then(function (ok) { return ok ? cors().catch(function () { return fetch(req); }) : fetch(req); });
+}
 self.addEventListener('fetch', function (e) {
   var req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (req.method !== 'GET') return;
+  var u = new URL(req.url);
+  if (isCover(req, u)) {
+    e.respondWith(caches.open(COV).then(function (c) {
+      return c.match(req.url).then(function (hit) {
+        if (hit) return hit;
+        return covFetch(req).then(function (res) {
+          if (res && (res.ok || res.type === 'opaque')) { var copy = res.clone(); c.put(req.url, copy).then(function () { return covTrim(c); }).catch(function () {}); }
+          return res;
+        });
+      });
+    }).catch(function () { return fetch(req); }));
+    return;
+  }
+  if (u.origin !== self.location.origin) return;
   e.respondWith(fetch(req).then(function (res) {
     if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
     return res;
