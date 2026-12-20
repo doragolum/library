@@ -388,7 +388,7 @@ function render(){
   const f=MODE==='funko';$('#main').innerHTML=({home:f?figHome:home,lib:f?figColl:lib,shop,me}[tab])();
 }
 function push(html,key,dark){const d=document.createElement('div');d.className='layer'+(dark?' dkbg':'');d.innerHTML=`<div class="bgfx"><div class="orb glow" style="left:120px;top:-80px;width:380px;height:380px"></div></div><div class="scr">${html}</div>`;d.dataset.key=key||'';$('#layers').appendChild(d);stack.push(d)}
-function pop(){const d=stack.pop();d&&d.remove()}
+function pop(){const d=stack.pop();if(d&&d.dataset.key==="fprev")pr.on=false;d&&d.remove()}
 function refreshTop(fn){const d=stack[stack.length-1];if(d){const s=d.querySelector('.scr'),y=s.scrollTop;s.innerHTML=fn();s.scrollTop=y}else{const y=$('#main').scrollTop;render();$('#main').scrollTop=y}}
 const backbar=(title='',right='')=>`<div class="top"><button class="ib gl" data-act="back" aria-label="Назад">${I('back',20)}</button><div class="grow b" style="text-align:center;font-size:15px">${esc(title)}</div>${right||'<span class="ib"></span>'}</div>`;
 let tt,undoFn=null;function toastUndo(m,fn){undoFn=fn;const o=$('#ov');o.innerHTML=`<div class="toast tundo" role="status"><span>${esc(m)}</span><button data-act="undo">Повернути</button></div>`;clearTimeout(tt);tt=setTimeout(()=>{o.innerHTML='';undoFn=null},6000)}
@@ -1973,7 +1973,7 @@ function figColl(){let h=header()+`<div class="h1" style="margin:14px 4px 12px">
   if(!FIG.length)return h+figEmpty();
   if(fgs.seg==='soon')return h+figSoon();
   if(fgs.seg==='sell')return h+figSellList();
-  if(fgs.seg==='have'){const t=fTodo().length;if(t)h+=`<button class="gl lrow" data-act="fsort" style="margin-top:12px"><span class="ib fcam">${I('box',19)}</span><div class="grow"><div class="b" style="font-size:14.5px">Розбір</div><div class="xs">${plural(t,'фігурка','фігурки','фігурок')} без рішення</div></div>${I('arr',16)}</button>`}
+  if(fgs.seg==='have'){const np=FIG.filter(f=>!f.photo).length;if(np)h+=`<button class="gl lrow" data-act="fprev" style="margin-top:12px"><span class="ib fcam">${I('cam',19)}</span><div class="grow"><div class="b" style="font-size:14.5px">Картинки: перевір</div><div class="xs">${plural(np,'фігурка','фігурки','фігурок')} без картинки</div></div>${I('arr',16)}</button>`;const t=fTodo().length;if(t)h+=`<button class="gl lrow" data-act="fsort" style="margin-top:12px"><span class="ib fcam">${I('box',19)}</span><div class="grow"><div class="b" style="font-size:14.5px">Розбір</div><div class="xs">${plural(t,'фігурка','фігурки','фігурок')} без рішення</div></div>${I('arr',16)}</button>`}
   const L=FIG.filter(f=>fgs.seg==='have'?fHave(f):(f.status==='want'||f.status==='way'));
   const cc={};for(const f of L){const k=fColl(f);cc[k]=(cc[k]||0)+1}const cl=fColls().filter(k=>cc[k]);
   if(fgs.coll!=='all'&&!cc[fgs.coll])fgs.coll='all';
@@ -1986,7 +1986,7 @@ function figColl(){let h=header()+`<div class="h1" style="margin:14px 4px 12px">
   const frs=Object.entries(fr).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'uk'));
   if(fgs.fr!=='all'&&!fr[fgs.fr])fgs.fr='all';
   if(frs.length>1)h+=`<div class="fwrap" style="margin-top:8px">${[['all','Усі франшизи',L2.length]].concat(frs.map(([k,n])=>[k,k,n])).map(([k,l,n])=>`<button class="chip ${fgs.fr===k?'on':''}" data-act="ffr" data-k="${esc(k)}">${esc(l)} <small>${n}</small></button>`).join('')}</div>`;
-  const V=L2.filter(f=>fgs.fr==='all'||(f.franchise||'Без франшизи')===fgs.fr).sort((a,b)=>(a.franchise||'').localeCompare(b.franchise||'','uk')||((+a.number||1e9)-(+b.number||1e9))||a.name.localeCompare(b.name,'uk'));
+  const V=L2.filter(f=>fgs.fr==='all'||(f.franchise||'Без франшизи')===fgs.fr).sort((a,b)=>(a.franchise||'').localeCompare(b.franchise||'','uk')||((parseInt(a.number,10)||1e9)-(parseInt(b.number,10)||1e9))||a.name.localeCompare(b.name,'uk'));
   if(!V.length)return h+`<div class="empty">${fgs.seg==='have'?'Тут поки порожньо':'Бажаних фігурок ще немає'}</div>`;
   return h+`<div class="fgr">${V.map(f=>`<button class="fgc" data-fig="${f.id}">${fgt(f,0,0,{no:1})}<div class="t">${esc(f.name)}</div><div class="a">${esc(fSub(f)||'\u00a0')}</div></button>`).join('')}</div>`}
 function figSoon(){const S=fSoonSet(),dated=S.filter(f=>f.release_date).sort((a,b)=>a.release_date<b.release_date?-1:1),nod=S.filter(f=>!f.release_date);let h='';
@@ -2006,7 +2006,7 @@ function figView(id){const f=FIG.find(x=>x.id===id);if(!f)return backbar('Фіг
    <div class="orb" style="right:-40px;top:52px;width:240px;height:240px;background:#4B5A8C"></div>
    <button data-act="fpics" data-id="${f.id}" style="position:absolute;right:26px;top:20px;z-index:2" aria-label="Картинка фігурки">${fgt(f,144,180)}<span class="fcam" style="position:absolute;right:-6px;bottom:-6px;width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center">${I('cam',16)}</span></button>
   </div>
-  <div class="ttl" style="margin:16px 4px 2px;font-size:22px">${esc(f.name)}</div><div class="sm" style="margin:0 4px">${esc([s?s.name:'',f.franchise].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' · ')||(fColl(f)!=='Funko Pop'?fColl(f):''))}</div>
+  <div class="ttl" style="margin:16px 4px 2px;font-size:22px">${esc(f.name)}${f.number?` <span style="color:var(--mut)">#${esc(f.number)}</span>`:''}</div><div class="sm" style="margin:0 4px">${esc([s?s.name:'',f.franchise].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' · ')||(fColl(f)!=='Funko Pop'?fColl(f):''))}</div>
   <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap"><span class="tag k">${fUA[f.status]}</span><span class="tag">${esc(fColl(f))}</span>${f.box?`<span class="tag${fBoxTodo(f)?' o':''}">${f.box==='no'?'без коробки':'коробка: '+(FATE[f.box_fate]||'вирішити')}</span>`:''}${f.exclusive?`<span class="tag">ексклюзив ${esc(f.exclusive)}</span>`:''}${f.variant?`<span class="tag">${esc(f.variant)}</span>`:''}</div>`;
   if(f.status==='have')h+=figLines(f);
   const F=f.status==='have'?[['Ціна',fPrice(f)],['Куплено',f.bought_on?dshort(f.bought_on)+' '+f.bought_on.slice(0,4):'']]
@@ -2059,6 +2059,37 @@ function figSet(id,fld,v){const f=FIG.find(x=>x.id===id);if(!f)return;let set={}
   else if(fld==='sell_stage')set=Object.assign({sell_stage:v},v==='sold'?{sold_on:f.sold_on||ymd(TODAY)}:{sold_on:''});
   const old={};for(const k of Object.keys(set))old[k]=f[k];Object.assign(f,set);for(const k of Object.keys(set))if(set[k]==='')f[k]=null;refreshAll();
   figc('figSave',Object.assign({id},set)).then(r=>{figPut(Object.assign(r,{photo_url:r.photo_url||f.photo_url}));if(fld==='sell_stage'&&v==='sold')toast('Продано: зникла з «Є», лишилась у «Продаю»')}).catch(e=>{Object.assign(f,old);refreshAll();toast('Не збереглося: '+e.message)})}
+/* «Картинки: перевір» (20.12.2026, пропозиція «Фанко: картинки й франшизи»): figPics для всіх фігурок без картинки
+   (funko.com → Gemini → своє фото), ✓ Підходить / Інший / Сфотографую / Пізніше, «Підтвердити всі позначені».
+   Картинка зберігається лише після її ✓ і натиску «Підтвердити». */
+const pr={on:false,ids:[],r:{},done:0,run:0,later:new Set()};
+function figRevStart(){pr.ids=FIG.filter(f=>!f.photo).sort((a,b)=>(a.franchise||'').localeCompare(b.franchise||'','uk')||((parseInt(a.number,10)||1e9)-(parseInt(b.number,10)||1e9))||a.name.localeCompare(b.name,'uk')).map(f=>f.id);
+  pr.r={};pr.done=0;pr.later=new Set();pr.on=true;push(figRevView(),'fprev');const q=pr.ids.slice();
+  const next=()=>{if(!pr.on||!q.length)return;const id=q.shift();pr.r[id]={st:'load'};pr.run++;figRevRow(id);
+    figc('figPics',{id}).then(r=>{pr.r[id]={st:(r.pics||[]).length?'ok':'none',pics:r.pics||[],sel:0,mark:false,notes:r.notes||[]}}).catch(e=>{pr.r[id]={st:'none',pics:[],notes:[e.message]}})
+     .then(()=>{pr.run--;pr.done++;figRevRow(id);figRevHead();next()})};
+  for(let i=0;i<2;i++)next()}
+function figRevMarked(){return pr.ids.filter(id=>pr.r[id]&&pr.r[id].mark)}
+function figRevHeadHtml(){const n=pr.ids.length,m=figRevMarked().length;
+  return `<div class="sm" style="margin:0 4px 10px">${pr.done<n?`Шукаю: ${pr.done} з ${n}. Можна вже позначати.`:`Знайшла для ${pr.ids.filter(id=>pr.r[id]&&pr.r[id].st==='ok').length} з ${n}.`} Збережу лише ті, що ти позначиш ✓.</div>`}
+function figRevRowHtml(id){const f=FIG.find(x=>x.id===id);if(!f||pr.later.has(id))return `<div id="fpr-${id}"></div>`;const x=pr.r[id]||{st:'wait'},p=x.pics&&x.pics[x.sel];
+  const nm=`${esc(f.name)}${f.number?' #'+esc(f.number):''}`;
+  const src=f.photo?'збережено':x.st==='wait'?'в черзі':x.st==='load'?'шукаю…':x.st==='ok'?(p.src==='funko.com'?'з funko.com':'варіант від Gemini')+(x.pics.length>1?` · ${x.sel+1} з ${x.pics.length}`:''):'ніде не знайшлось';
+  const img=f.photo?fgt(f,56,68,{r:14}):p?`<div style="width:56px;height:68px;border-radius:14px;overflow:hidden;background:#fff;flex:none;position:relative"><img src="${esc(p.url)}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:contain">${x.mark?`<span class="fchk" style="position:absolute;right:3px;top:3px;width:20px;height:20px">${I('check',11,2.6)}</span>`:''}</div>`:fgt(f,56,68,{r:14});
+  const btn=(act,l,on)=>`<button class="${on?'blk':'ghost'}" data-act="${act}" data-id="${id}" style="min-height:36px;padding:0 12px;font-size:12.5px;justify-content:center;white-space:nowrap">${l}</button>`;
+  const btns=f.photo?'':x.st==='ok'?btn('fprok',`${I('check',13,2.4)} Підходить`,x.mark)+(x.pics.length>1?btn('fprnext','Інший'):btn('fprown','Сфотографую').replace('<button','<label').replace('</button>','<input type="file" accept="image/*" data-k="figph" data-id="'+id+'" style="position:absolute;opacity:0;width:1px;height:1px"></label>')):x.st==='none'?`<label class="ghost" style="min-height:36px;padding:0 12px;font-size:12.5px;justify-content:center;white-space:nowrap;cursor:pointer;position:relative">Сфотографую<input type="file" accept="image/*" data-k="figph" data-id="${id}" style="position:absolute;opacity:0;width:1px;height:1px"></label>`+btn('fprlater','Пізніше'):'';
+  return `<div id="fpr-${id}" class="gl" style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:20px;margin-bottom:8px">${img}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px;line-height:1.25">${nm}</div><div class="xs">${esc(f.franchise||'')}${f.franchise?' · ':''}${src}</div></div><div style="display:flex;flex-direction:column;gap:5px;flex:none">${btns}</div></div>`}
+function figRevView(){const m=figRevMarked().length;
+  return `<div class="top"><button class="pill gl" data-act="back">${I('back',17)}Колекція</button></div><div class="h1" style="font-size:32px;margin:10px 4px 4px">Картинки: перевір</div>
+  <div id="fpr-head">${figRevHeadHtml()}</div>${pr.ids.map(figRevRowHtml).join('')}
+  <div style="height:70px"></div><div class="stick" id="fpr-go"><button class="blk full" data-act="fprsave"${m?'':' disabled'}>${I('check',15,2.4)} Підтвердити всі позначені${m?` (${m})`:''}${ARR}</button></div>`}
+function figRevRow(id){const e=document.getElementById('fpr-'+id);if(e)e.outerHTML=figRevRowHtml(id)}
+function figRevHead(){const e=$('#fpr-head');if(e)e.innerHTML=figRevHeadHtml();const g=$('#fpr-go');if(g){const m=figRevMarked().length;g.innerHTML=`<button class="blk full" data-act="fprsave"${m?'':' disabled'}>${I('check',15,2.4)} Підтвердити всі позначені${m?` (${m})`:''}${ARR}</button>`}}
+function figRevSave(btn){const L=figRevMarked();if(!L.length)return;btn.disabled=true;let ok=0,bad=0;
+  const one=i=>{if(i>=L.length){figRevHead();toast(bad?`Збережено ${ok}, не вдалося ${bad}`:`Збережено ${plural(ok,'картинку','картинки','картинок')}`);refreshAll();return}
+    const id=L[i],x=pr.r[id],p=x.pics[x.sel];btn.innerHTML=`Зберігаю ${i+1} з ${L.length}…`;
+    figc('figPicSave',{id,url:p.url,src:p.src}).then(r=>{figPut(r);x.mark=false;ok++}).catch(()=>{bad++}).then(()=>{figRevRow(id);one(i+1)})};
+  one(0)}
 /* Місця: ті самі, що в книжок */
 function placeOpts(cur){const kids=p=>Object.values(PL).filter(x=>x.parent===p).sort((a,b)=>(a.pos||0)-(b.pos||0));let o=`<option value="">не вказано</option>`;
   const walk=(p,d)=>{if(d>3)return;o+=`<option value="${p.id}"${+cur===p.id?' selected':''}>${'\u00a0\u00a0'.repeat(d)}${esc(p.name)}</option>`;for(const k of kids(p.id))walk(k,d+1)};
@@ -2166,6 +2197,11 @@ const XF={
   figretry:()=>{FIGOK=null;render();figLoad()},
   figadd:()=>{fa.kind='funko';figAddSheet()},
   fgo:d=>{fgs.seg=d.k;fgs.fr='all';go('lib')},
+  fprev:()=>figRevStart(),
+  fprok:d=>{const x=pr.r[+d.id];if(!x)return;x.mark=!x.mark;figRevRow(+d.id);figRevHead()},
+  fprnext:d=>{const x=pr.r[+d.id];if(!x||!x.pics.length)return;x.sel=(x.sel+1)%x.pics.length;figRevRow(+d.id)},
+  fprlater:d=>{pr.later.add(+d.id);figRevRow(+d.id)},
+  fprsave:(d,t)=>figRevSave(t),
   fsort:()=>{while(stack.length&&topKey()==='fsort')pop();figSortStart()},
   fsd:d=>figSortDecide(d.k),
   fsskip:()=>{fs.i++;refreshTop(figSortView)},
@@ -2213,7 +2249,7 @@ function figChange(t){
   if((t.dataset.k==='figph'||t.dataset.k==='figphb')&&t.files&&t.files[0]){const id=+t.dataset.id,fld=t.dataset.k==='figphb'?'photo_box':'photo';closeSheet();toast('Завантажую фото…');shrink(t.files[0],1400).then(data=>figc('figPhoto',{data})).then(r=>figc('figSave',{id,[fld]:r.path})).then(r=>{figPut(r);refreshAll();toast('Фото збережено')}).catch(e=>toast('Не вдалося: '+e.message));return true}
   return false}
 
-const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView,scov:x=>serCovView(+x),fig:x=>figView(+x),fchk:figCheckView,fsort:figSortView,fadd:figModeView,fsearch:figSearchView};
+const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView,scov:x=>serCovView(+x),fig:x=>figView(+x),fchk:figCheckView,fsort:figSortView,fprev:figRevView,fadd:figModeView,fsearch:figSearchView};
 function refreshAll(){if(!$('#main'))return;const y=$('#main').scrollTop;render();$('#main').scrollTop=y;
   for(const d of stack){const k=d.dataset.key||'',i=k.indexOf(':'),f=VIEWS[i<0?k:k.slice(0,i)];if(!f)continue;const sc=d.querySelector('.scr'),yy=sc.scrollTop;sc.innerHTML=f(i<0?'':k.slice(i+1));sc.scrollTop=yy}}
 let booted=false,loadedAt=0,loading=null;
