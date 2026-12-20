@@ -94,7 +94,7 @@ textarea.field{border-radius:22px;padding:14px 18px;min-height:130px;resize:vert
 .shelfrow::-webkit-scrollbar{display:none}
 .spine{flex:none;border-radius:2px 3px 3px 2px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:600;padding:8px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:inset -2px 0 0 rgba(0,0,0,.08),0 10px 14px -10px rgba(24,28,60,.5)}
 /* tab bar */
-.tb{position:absolute;left:14px;right:14px;bottom:max(16px,env(safe-area-inset-bottom));height:68px;border-radius:34px;display:flex;align-items:center;justify-content:space-around;padding:0 8px;z-index:10}
+.tb{position:absolute;left:14px;right:14px;bottom:max(16px,env(safe-area-inset-bottom));height:68px;border-radius:34px;display:flex;align-items:center;justify-content:space-around;padding:0 8px;z-index:30}
 .tb button{width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;color:var(--lbl)}
 .tb button.on{background:var(--blk);color:#F1F2F7}
 .tb button.add{background:#4B5A8C;color:#fff}
@@ -159,6 +159,31 @@ input.field[type=date]::-webkit-datetime-edit{padding:0}
 .shake{animation:shk .22s ease-in-out infinite}
 @keyframes shk{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg) translateY(-3px)}75%{transform:rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}}
+
+/* Менше скролу (20.12.2026): крихти, швидкі дії під назвою, обкладинка тапом, «Зберегти» завжди видно */
+.crumb{display:flex;gap:4px;align-items:center;flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:13px;color:var(--lbl)}
+.crumb button{min-height:36px;padding:0 12px;border-radius:18px;font-size:13px;font-weight:600;color:var(--lbl);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb span{flex:none;color:var(--mut)}
+.qa{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.qa .blk{width:100%}
+.qa3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 58px;gap:8px}
+.qa3 button{min-height:44px;border-radius:22px;border:1px solid rgba(24,26,36,.22);display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;white-space:nowrap}
+.qa3 button span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.qa3 button svg{flex:none}
+html[data-theme=dark] .shead,html[data-theme=dark] .sfoot{background:#1B1E2B}
+html[data-theme=dark] .qa3 button{border-color:rgba(235,238,255,.28)}
+.cvbtn{position:relative;display:block;border-radius:6px}
+.cvbtn .cam{position:absolute;right:-8px;bottom:-8px;width:32px;height:32px;border-radius:16px;background:var(--blk);color:#F1F2F7;display:flex;align-items:center;justify-content:center;z-index:3;box-shadow:0 6px 14px -6px rgba(0,0,0,.5)}
+html[data-theme=dark] .cvbtn .cam{color:#181A24}
+.nb{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.nb[disabled]{opacity:0;pointer-events:none}
+.shead{position:sticky;top:-10px;z-index:5;margin:-10px -18px 6px;padding:12px 18px 10px;background:#EFF0F5;border-radius:34px 34px 0 0;display:flex;align-items:center;gap:10px}
+.sfoot{position:sticky;bottom:-28px;z-index:5;margin:14px -18px -28px;padding:10px 18px 24px;background:#EFF0F5;display:flex;flex-direction:column;gap:8px}
+.stick{position:sticky;bottom:96px;z-index:6}
+.tundo{display:flex;align-items:center;gap:14px;justify-content:space-between;text-align:left;width:max-content}
+.tundo button{white-space:nowrap;flex:none}
+.tundo button{font-weight:700;color:#A9B5E6;font-size:14px;padding:4px 2px}
+html[data-theme=dark] .tundo button{color:#4B5A8C}
 /* Темна тема (16.12.2026): «Я» → Налаштування → Вигляд (Авто / Світла / Темна). html[data-theme=dark] ставить скрипт угорі сторінки. */
 html[data-theme=dark]{color-scheme:dark;--bg:#161925;--ink:#EEF0F6;--mut:#9BA0B6;--lbl:#A3A8BD;--blk:#F1F2F7;--wh:#232737}
 html[data-theme=dark] body{background:#0B0C12}
@@ -286,6 +311,8 @@ function shell(){
   <div id="main" class="scr"></div><div id="layers"></div>
   <nav class="tb gl" aria-label="Розділи">${[['home','Головна'],['lib','Бібліотека'],['add','Додати'],['shop','Покупки'],['me','Я']].map(([k,l])=>`<button data-tab="${k}" aria-label="${l}" class="${k==='add'?'add':''}">${I(k==='add'?'plus':k==='shop'?'bag':k,k==='add'?24:22,k==='add'?2.2:1.7)}</button>`).join('')}</nav><div id="ov"></div>`;
   $('#app').addEventListener('click',onClick);
+  {let sx=0,sy=0,sid=0;$('#app').addEventListener('touchstart',e=>{const z=e.target.closest('[data-swipe]');sid=z?+z.dataset.swipe:0;if(sid){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});
+   $('#app').addEventListener('touchend',e=>{if(!sid)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;const b=B.find(x=>x.id===sid);sid=0;if(!b||Math.abs(dx)<50||Math.abs(dy)>Math.abs(dx)*.7)return;const n=serNb(b),t=dx<0?n.next:n.prev;if(t)bookReplace(t.id)},{passive:true})}
   $('#app').addEventListener('input',onInput);
   $('#app').addEventListener('change',onChange);
 }
@@ -298,8 +325,9 @@ function push(html,key,dark){const d=document.createElement('div');d.className='
 function pop(){const d=stack.pop();d&&d.remove()}
 function refreshTop(fn){const d=stack[stack.length-1];if(d){const s=d.querySelector('.scr'),y=s.scrollTop;s.innerHTML=fn();s.scrollTop=y}else{const y=$('#main').scrollTop;render();$('#main').scrollTop=y}}
 const backbar=(title='',right='')=>`<div class="top"><button class="ib gl" data-act="back" aria-label="Назад">${I('back',20)}</button><div class="grow b" style="text-align:center;font-size:15px">${esc(title)}</div>${right||'<span class="ib"></span>'}</div>`;
-let tt;function toast(m){const o=$('#ov');o.innerHTML=`<div class="toast" role="status">${esc(m)}</div>`;clearTimeout(tt);tt=setTimeout(()=>o.innerHTML='',2600)}
-function sheet(html){$('#ov').innerHTML=`<div class="veil" data-act="veil"><div class="sheet" role="dialog"><div class="grab"></div>${html}</div></div>`}
+let tt,undoFn=null;function toastUndo(m,fn){undoFn=fn;const o=$('#ov');o.innerHTML=`<div class="toast tundo" role="status"><span>${esc(m)}</span><button data-act="undo">Повернути</button></div>`;clearTimeout(tt);tt=setTimeout(()=>{o.innerHTML='';undoFn=null},6000)}
+function toast(m){const o=$('#ov');o.innerHTML=`<div class="toast" role="status">${esc(m)}</div>`;clearTimeout(tt);tt=setTimeout(()=>o.innerHTML='',2600)}
+function sheet(html){clearTimeout(tt);$('#ov').innerHTML=`<div class="veil" data-act="veil"><div class="sheet" role="dialog"><div class="grab"></div>${html}</div></div>`}
 const closeSheet=()=>$('#ov').innerHTML='';
 const header=()=>`<div class="top"><div class="grow" style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--lbl)"><img src="icons/icon.svg" width="26" height="26" alt="" style="border-radius:7px">Nookly</div><button class="pill gl" data-act="search">${I('search',17)}Пошук</button><button class="av" data-tab="me" aria-label="Профіль">${esc(ME.name[0]||'Я')}</button></div>`;
 
@@ -451,12 +479,19 @@ const STAT=['не читала','читаю','прочитано','закину�
 function bookView(id){const b=B.find(x=>x.id===id);if(!b)return '';
   const s=b.sid&&SER[b.sid];const where=isLib(b)?(city(b)==='Київ'?'Київ':placeName(b)||'місце не вказано'):isWish(b)?'у бажанках':'в дорозі';
   const stars=[1,2,3,4,5].map(i=>`<button data-rate="${i}" data-id="${b.id}" aria-label="${i} з 5"><svg width="24" height="24" viewBox="0 0 24 24" fill="${b.r>=i?'#181A24':'none'}" stroke="#181A24" stroke-width="1.4" stroke-linejoin="round">${P.star}</svg></button>`).join('');
-  let h=`<div style="position:relative;height:330px;margin:0 -16px"><div class="orb glow" style="left:20px;top:10px;width:360px;height:360px"></div>
-    <div style="position:absolute;left:16px;right:16px;top:0">${backbar()}</div><div style="position:absolute;left:calc(50% - 70px);top:70px;z-index:2">${cov(b,140,210,'box-shadow:0 30px 40px -18px rgba(24,26,36,.55)')}</div></div>
+  const nb=serNb(b);
+  let h=`<div style="position:relative;margin:0 -16px;padding:0 16px 22px"><div class="orb glow" style="left:20px;top:10px;width:360px;height:360px"></div>
+    <div class="top" style="position:relative;z-index:3"><button class="ib gl" data-act="back" aria-label="Назад">${I('back',20)}</button>${crumbs(b)}<button class="ib gl" data-act="search" aria-label="Пошук">${I('search',19)}</button></div>
+    <div data-swipe="${b.id}" style="position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px">
+     ${s?`<button class="nb gl" data-act="nbook" data-id="${nb.prev?nb.prev.id:''}" ${nb.prev?'':'disabled'} aria-label="Попередня в серії">${I('back',18)}</button>`:''}
+     <button class="cvbtn" data-act="qcov" data-id="${b.id}" aria-label="Змінити обкладинку">${cov(b,120,180,'box-shadow:0 30px 40px -18px rgba(24,26,36,.55)')}<span class="cam">${I('cam',16)}</span></button>
+     ${s?`<button class="nb gl" data-act="nbook" data-id="${nb.next?nb.next.id:''}" ${nb.next?'':'disabled'} aria-label="Наступна в серії" style="transform:scaleX(-1)">${I('back',18)}</button>`:''}</div>
+    ${s&&(nb.prev||nb.next)?`<div class="xs" style="text-align:center;margin-top:8px;position:relative;z-index:2">свайп убік — сусідня книжка серії</div>`:''}</div>
   <div class="gl" style="margin:0 -16px;border-radius:34px 34px 0 0;padding:24px 20px 40px;min-height:60vh">
   <div style="font-size:28px;font-weight:500;letter-spacing:-.03em;line-height:1.08">${esc(b.t)}</div>
   <button class="sm" data-author="${esc(b.a)}" style="margin-top:6px;text-decoration:none;color:var(--lbl)">${esc(b.a)} ›</button>
-  ${s?`<button class="tag" data-series="${s.id}" style="margin-top:10px;display:flex;width:max-content">${esc(s.name)}${b.sn?`, книга ${b.sn}`:''}${s.total?` з ${s.total}`:''} ›</button>`:''}
+  ${s?`<button class="tag" data-series="${s.id}" style="margin-top:10px;display:flex;width:max-content;max-width:100%">${esc(s.name)}${b.sn?`, книга ${b.sn}`:''}${s.total?` з ${s.total}`:''} ›</button>`:''}
+  ${quickActs(b)}
   ${isWish(b)&&TRACK(vs(b))?`<div class="wh" style="margin-top:16px;padding:16px 18px;border-radius:24px"><div class="row"><span class="tag d">${VSL[vs(b)]}</span></div><div class="sm" style="margin-top:10px;color:#2E3140">Це місце в карті серії, купувати не треба. Коли вийде українське видання, я знайду ISBN, назву й обкладинку і заміню цей запис.</div></div>`:''}
   ${aboutBlock(b)}
   ${isLib(b)?`<div class="xs" style="margin-top:20px">Статус</div><div class="chips" style="margin-top:8px">${STAT.map(x=>`<button class="chip ${b.rs===x?'on':''}" data-rs="${x}" data-id="${b.id}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div>
@@ -469,13 +504,48 @@ function bookView(id){const b=B.find(x=>x.id===id);if(!b)return '';
   ${isLib(b)&&kyiv(b)?(pkPrep(),`<button class="gl lrow" data-act="parcel" style="margin-top:10px">${I('truck',20)}<div class="grow"><div class="b" style="font-size:14px">У Києві, посилка: ${pk.P[b.id]?'пріоритет '+pk.P[b.id]:'без пріоритету'}</div><div class="xs">≈${NB}${kg(wt(b))}${NB}кг</div></div>${I('arr',16)}</button>`):''}
   ${b.lt?`<div class="wh" style="margin-top:10px;padding:14px 16px;border-radius:22px"><div class="row"><span class="av" style="width:34px;height:34px">${esc(b.lt[0])}</span><div class="grow"><div class="b" style="font-size:14px">Позичена: ${esc(b.lt)}</div><div class="xs">повернути до ${dshort(b.rb)}</div></div><button class="tag k" data-act="returned" data-id="${b.id}">Повернули</button></div></div>`:''}
   ${s?seriesStrip(b,s):''}
-  <div class="col" style="gap:8px;margin-top:22px">${isLib(b)?`${b.lt?'':`<button class="blk full" data-act="lend" data-id="${b.id}">Позичити${ARR}</button>`}<div class="row" style="gap:8px"><button class="ghost grow" data-act="bookplan" data-id="${b.id}">${PLAN[b.id]?'У плані: '+mFull(PLAN[b.id]).toLowerCase():'У план читання'}</button><button class="ghost grow" data-act="vinted" data-id="${b.id}">Продати</button></div><div class="row" style="gap:8px"><button class="ghost grow" data-act="move" data-id="${b.id}">Перемістити</button><button class="ghost grow" data-act="edit" data-id="${b.id}">Змінити</button></div><button class="ghost" data-act="copy" data-id="${b.id}">Є ще один примірник</button>`
-   :isWish(b)&&TRACK(vs(b))?`<button class="blk full" data-act="uaout" data-id="${b.id}">Вийшла українською${ARR}</button><div class="row" style="gap:8px"><button class="ghost grow" data-act="dropone" data-id="${b.id}">Не стежити</button><button class="ghost grow" data-act="edit" data-id="${b.id}">Змінити</button></div>`
-   :isWish(b)?`<button class="blk full" data-act="bought" data-id="${b.id}">Купила, у бібліотеку${ARR}</button><div class="row" style="gap:8px"><button class="ghost grow" data-act="toorder" data-id="${b.id}">Замовила</button><button class="ghost grow" data-act="edit" data-id="${b.id}">Змінити</button></div>`
-   :`<button class="blk full" data-act="gotone" data-id="${b.id}">Отримала${ARR}</button>`}</div></div>`;
+  </div>`;
   return h}
+/* Крихти й сусіди в серії (20.12.2026) */
+const rootLabel=()=>tab==='home'?'Головна':tab==='lib'?'Бібліотека':tab==='shop'?(shopSeg==='wish'?'Бажанки':'Замовлення'):'Я';
+function crumbs(b){const s=b&&b.sid&&SER[b.sid];return `<div class="crumb"><button class="gl" data-act="croot">${esc(rootLabel())}</button>${s?`<span>›</span><button class="gl" data-act="cser" data-id="${s.id}">${esc(s.name)}</button>`:''}</div>`}
+function serNb(b){if(!b.sid)return{};const L=B.filter(x=>x.sid===b.sid&&x.sn!=null).sort((x,y)=>x.sn-y.sn||x.id-y.id);const i=L.findIndex(x=>x.id===b.id);return i<0?{}:{prev:L[i-1]||null,next:L[i+1]||null}}
+/** Сусідня книжка серії замінює картку (не кладеться зверху), нова відкривається згори. */
+function bookReplace(id){const d=stack[stack.length-1];if(!d||!/^book:/.test(d.dataset.key||'')){openBookAsync(id);return}
+  d.dataset.key='book:'+id;const sc=d.querySelector('.scr');sc.innerHTML=bookView(id);sc.scrollTop=0;
+  if(!(id in ABOUT))loadAbout(id).then(()=>{if(d.dataset.key==='book:'+id){const y=sc.scrollTop;sc.innerHTML=bookView(id);sc.scrollTop=y}})}
+/** Швидкі дії під назвою: одна головна на всю ширину, під нею рівний ряд із трьох. */
+function quickActs(b){const q=(act,l,ic='')=>`<button data-act="${act}" data-id="${b.id}">${ic?I(ic,15):''}<span>${l}</span></button>`,more=q('bmore','•••');
+  if(isLib(b))return `<div class="qa">${b.lt?'':`<button class="blk" data-act="lend" data-id="${b.id}">Позичити${ARR}</button>`}<div class="qa3">${q('move','Перемістити')}${q('vinted','Продати')}${more}</div></div>`;
+  if(isWish(b)&&TRACK(vs(b)))return `<div class="qa"><button class="blk" data-act="uaout" data-id="${b.id}">Вийшла українською${ARR}</button><div class="qa3">${q('dropone','Не стежити')}${q('edit','Змінити','edit')}${more}</div></div>`;
+  if(isWish(b))return `<div class="qa"><button class="blk" data-act="bought" data-id="${b.id}">Купила, у бібліотеку${ARR}</button><div class="qa3">${q('toorder','Замовила')}${q('edit','Змінити','edit')}${more}</div></div>`;
+  return `<div class="qa"><button class="blk" data-act="gotone" data-id="${b.id}">Отримала${ARR}</button><div class="qa3">${b.on?`<button data-order="${esc(b.sh||'')}|${esc(b.on)}"><span>Замовлення</span></button>`:q('bookplan','У план')}${q('edit','Змінити','edit')}${more}</div></div>`}
+function moreSheet(id){const b=B.find(x=>x.id===id);if(!b)return;const r=(act,ic,l,sub='')=>`<button class="gl lrow" data-act="${act}" data-id="${b.id}" style="margin-top:8px;border-radius:22px">${I(ic,20)}<div class="grow"><div class="b" style="font-size:14.5px">${l}</div>${sub?`<div class="xs">${sub}</div>`:''}</div></button>`;
+  const L=isLib(b)?[r('edit','edit','Змінити','назва, серія, ціна, обкладинка'),r('bookplan','list',PLAN[b.id]?'У плані: '+mFull(PLAN[b.id]).toLowerCase():'У план читання'),r('copy','grid','Є ще один примірник'),r('qcov','cam','Обкладинка')]
+   :[r('qcov','cam','Обкладинка','фото, посилання або знайти в книгарнях'),r('bookplan','list',PLAN[b.id]?'У плані: '+mFull(PLAN[b.id]).toLowerCase():'У план читання'),...(isWish(b)?[r('delwish','x','Прибрати з бажанок','спершу спитаю')]:[])];
+  sheet(`<div class="row"><div class="grow" style="font-size:22px;font-weight:600;letter-spacing:-.03em">${esc(b.t)}</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>${L.join('')}`)}
+/* Обкладинка тапом (20.12.2026): фото зберігається одразу, «Повернути» в підказці. «Знайти сама» — лише пропозиція з джерелом, ставиш ти. */
+const qc={id:0,busy:'',err:'',found:null,link:false};
+function qcovSheet(id){const b=B.find(x=>x.id===id);if(!b)return;if(qc.id!==id){qc.id=id;qc.busy='';qc.err='';qc.found=null;qc.link=false}
+  sheet(`<div class="row"><div class="grow" style="font-size:22px;font-weight:600;letter-spacing:-.03em">Обкладинка</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
+  <div class="row" style="gap:14px;margin-top:12px;align-items:center">${cov(b,56,84)}<div class="grow sm">${esc(b.t)}<br><span class="xs">${esc(b.a)}</span></div></div>
+  <label class="blk" style="width:100%;margin-top:14px;cursor:pointer;position:relative">${qc.busy==='up'?'Завантажую…':'Фото з галереї'}${ARR}<input type="file" accept="image/*" data-k="qcovf" data-id="${b.id}" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  <div class="row" style="gap:8px;margin-top:8px"><button class="ghost grow" data-act="qclink" data-id="${b.id}">Посилання</button><button class="ghost grow" data-act="qcfind" data-id="${b.id}">${qc.busy==='find'?'Шукаю…':'Знайти сама'}</button></div>
+  ${qc.link?`<div class="row" style="gap:8px;margin-top:10px"><input class="field gl grow" id="qcurl" type="url" inputmode="url" placeholder="https://… посилання на картинку" autocomplete="off"><button class="blk" data-act="qcurl" data-id="${b.id}" style="padding:0 18px">Так</button></div>`:''}
+  ${qc.found?`<div class="gl" style="padding:12px 14px;margin-top:12px;border-radius:20px"><div class="row" style="gap:12px">${cov({...b,c:qc.found.cover},48,72)}<div class="grow"><div class="b" style="font-size:14px">Знайшла в ${esc(qc.found.from||'книгарні')}</div><div class="xs">${esc(qc.found.title||'')}${qc.found.pub?' · '+esc(qc.found.pub):''}</div></div></div><button class="blk" style="width:100%;margin-top:10px" data-act="qcuse" data-id="${b.id}">Поставити цю${ARR}</button></div>`:''}
+  ${qc.err?`<div class="xs" style="margin:10px 6px 0;color:#B5473A">${esc(qc.err)}</div>`:''}`)}
+function setCover(id,url,msg){const b=B.find(x=>x.id===id);if(!b)return Promise.resolve();const old=b.c||null;b.c=url;
+  return api('lbV2Set',{table:'books',id,set:{cover:url}}).then(()=>{refreshAll();toastUndo(msg||'Обкладинку змінено',()=>{b.c=old;api('lbV2Set',{table:'books',id,set:{cover:old}}).then(()=>{refreshAll();toast('Повернула стару')}).catch(e=>toast('Не вдалося: '+e.message))})})
+   .catch(e=>{b.c=old;throw e})}
+/* Обкладинки серії (20.12.2026): сітка томів, тап → фото → одразу збережено, наступний. */
+const sco={id:0,done:{}};
+function serCovView(id){const s=SER[id];if(!s)return backbar('Обкладинки серії');if(sco.id!==id){sco.id=id;sco.done={}}const L=B.filter(x=>x.sid===id).sort((x,y)=>(x.sn??1e9)-(y.sn??1e9)||x.t.localeCompare(y.t,'uk')).map(b=>({b})),n=Object.keys(sco.done).length;
+  return `<div class="top"><button class="ib gl" data-act="back" aria-label="Назад">${I('back',20)}</button><div class="grow b" style="text-align:center;font-size:15px">Обкладинки серії</div><button class="blk" data-act="back" style="padding:0 16px;min-height:38px">Готово</button></div>
+  <div class="h1" style="font-size:30px;margin:10px 4px 2px">${esc(s.name)}</div><div class="sm" style="margin:0 4px">тапни том, щоб замінити фото</div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 10px;margin-top:16px">${L.map(v=>`<label style="display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;position:relative"><span class="cvbtn">${cov(v.b,64,96)}<span class="cam" style="width:26px;height:26px;border-radius:13px;right:-6px;bottom:-6px">${sco.done[v.b.id]?I('check',13,2.6):I('cam',13)}</span></span><span class="xs" style="text-align:center;line-height:1.2">${v.b.sn!=null?v.b.sn+'. ':''}${esc(v.b.t.length>22?v.b.t.slice(0,21)+'…':v.b.t)}</span><input type="file" accept="image/*" data-k="scovf" data-id="${v.b.id}" style="position:absolute;opacity:0;width:1px;height:1px"></label>`).join('')}</div>
+  <div class="sm" style="text-align:center;margin-top:18px" id="scocnt">${n?`${n} з ${L.length} оновлено`:plural(L.length,'том','томи','томів')}</div>`}
 function seriesStrip(b,s){const i=serInfo(s);
-  const o=i.vols.map(v=>v.b?`<button data-book="${v.b.id}" style="flex:none;position:relative;${v.b.id===b.id?'outline:2px solid #4B5A8C;outline-offset:3px;border-radius:5px':''}">${TRACK(v.v)?trackCov(v.b,50,75):cov(v.b,50,75)}</button>`:`<div style="width:50px;height:75px;flex:none;border-radius:6px;border:1.5px dashed rgba(24,26,36,.3);display:flex;align-items:center;justify-content:center;color:var(--mut)">${v.i}</div>`).join('');
+  const o=i.vols.map(v=>v.b?`<button data-act="nbook" data-id="${v.b.id}" style="flex:none;position:relative;${v.b.id===b.id?'outline:2px solid #4B5A8C;outline-offset:3px;border-radius:5px':''}">${TRACK(v.v)?trackCov(v.b,50,75):cov(v.b,50,75)}</button>`:`<div style="width:50px;height:75px;flex:none;border-radius:6px;border:1.5px dashed rgba(24,26,36,.3);display:flex;align-items:center;justify-content:center;color:var(--mut)">${v.i}</div>`).join('');
   return `<div class="sec" style="margin-top:24px"><h2 style="font-size:18px">Серія</h2><button data-series="${s.id}">українською ${i.uaAll} з ${i.t||'?'} ›</button></div><div class="shelfrow" style="padding:4px 2px 12px;gap:8px">${o}</div>`}
 function trackCov(b,w,h){const fs=Math.max(7,Math.round(w*.12));return `<div class="bk dash" style="width:${w}px;height:${h}px;padding:${Math.round(w*.1)}px;box-shadow:none"><b style="font-size:${fs}px;font-weight:600">${esc(b.t)}</b>${w>=56?`<small style="font-size:${Math.max(6.5,fs*.7)}px">${esc(VSL[vs(b)])}</small>`:''}</div>`}
 function volRow(o,s){const b=o.b,v=o.v;
@@ -493,11 +563,12 @@ function seriesView(id){const s=SER[id],i=serInfo(s);const trk=TRK[id]||(i.verdi
    :i.verdict==='ready'?`Усі ${i.t} вже вийшли українською. Бракує ${i.buy.length}${i.sum?`, приблизно ${fmt(i.sum)} грн`:''}.`
    :i.verdict==='long'?`${i.t} книжок. Українською ${i.uaAll}. Можна стежити лише за українськими виходами або прибрати з бажанок.`
    :`Чекаю ще ${i.wait} ${i.wait===1?'книгу':i.wait<5?'книги':'книг'} українською${i.soon?`, з них ${i.soon} вже в анонсі`:''}.`;
-  return backbar('Серія',`<button class="ib gl" data-act="serone" data-id="${id}" aria-label="Оновити серію">${I('sync',19)}</button>`)+`<div style="margin:14px 4px 0"><div class="h1" style="font-size:34px">${esc(s.name)}</div><button class="sm" data-author="${esc(s.author)}" style="margin-top:6px">${esc(s.author)} ›</button></div>
+  return `<div class="top"><button class="ib gl" data-act="back" aria-label="Назад">${I('back',20)}</button>${crumbs(null)}<button class="ib gl" data-act="search" aria-label="Пошук">${I('search',19)}</button><button class="ib gl" data-act="serone" data-id="${id}" aria-label="Оновити серію">${I('sync',19)}</button></div>`+`<div style="margin:14px 4px 0"><div class="h1" style="font-size:34px">${esc(s.name)}</div><button class="sm" data-author="${esc(s.author)}" style="margin-top:6px">${esc(s.author)} ›</button></div>
   <div class="dk" style="margin-top:18px;padding:20px;position:relative;overflow:hidden"><div class="orb sun" style="right:-40px;bottom:-60px;width:170px;height:170px;opacity:.85"></div>
    <div class="row" style="position:relative;align-items:flex-start"><div class="grow"><div style="font-size:12.5px;color:#A3A8BD">Українською</div><div class="big" style="font-size:52px;color:#F1F2F7;margin-top:4px">${i.uaAll}<span style="color:#7A7888"> з ${i.t||'?'}</span></div></div><span class="tag ${vc==='k'?'w':vc}" style="${vc===''||vc==='d'?'color:#F1F2F7;border-color:rgba(241,242,247,.4)':''}">${vl}</span></div>
    <div style="font-size:14px;color:#E2E2E8;margin-top:10px;position:relative;max-width:280px">${say}</div>
    <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap;position:relative"><span class="tag" style="color:#C3C7D6;border-color:rgba(241,242,247,.25)">${enLine(s)}</span>${i.t>=10?`<span class="tag" style="color:#C3C7D6;border-color:rgba(241,242,247,.25)">${i.t} книжок</span>`:''}</div></div>
+  <button class="ghost" style="width:100%;margin-top:12px;gap:8px" data-act="sercov" data-id="${id}">${I('cam',17)} Оновити обкладинки</button>
   ${segs(s)}${legend()}
   ${i.verdict==='ready'?`<button class="blk full" style="margin-top:14px" data-act="buyall" data-id="${id}">Замовити, що бракує: ${i.buy.length}${ARR}</button>`:''}
   ${next?`<button class="gl" data-book="${next.id}" style="display:flex;gap:14px;align-items:center;width:100%;margin-top:14px;padding:14px;text-align:left;border-radius:24px">${cov(next,44,66)}<div class="grow"><div class="xs">Читати далі</div><div class="b" style="font-size:15px">${esc(next.t)}</div><div class="xs">книга ${next.sn}, стоїть ${esc(placeName(next)||city(next))}</div></div>${I('arr',16)}</button>`:''}
@@ -536,10 +607,11 @@ function ttnSave(k){const o=orders().find(o=>(o.sh||'')+'|'+o.on===k);if(!o)retu
 function orderView(k){const o=orders().find(o=>(o.sh||'')+'|'+o.on===k);if(!o)return backbar('Замовлення');const sum=o.items.reduce((s,b)=>s+(b.pr||0),0);const way=o.items.some(isWay);
   return backbar('Замовлення')+`<div style="margin:16px 4px 0"><div class="lbl">${esc(o.sh||'Магазин не вказано')}</div><div class="h1" style="font-size:36px;margin-top:4px">№${NB}${esc(o.on)}</div><div class="sm" style="margin-top:6px">${o.od?'замовлено '+dshort(o.od)+' '+pd(o.od).getFullYear():'дата не вказана'}</div></div>
   <div class="row" style="gap:10px;margin-top:18px"><div class="gl mini"><div class="xs">Сума</div><div class="big" style="font-size:30px;margin-top:8px">${sum?fmt(sum):'?'}</div><div class="xs">грн</div></div><div class="gl mini"><div class="xs">Книжок</div><div class="big" style="font-size:30px;margin-top:8px">${o.items.length}</div><div class="xs">${way?SLBL[stage(o)].toLowerCase():'отримано'}</div></div></div>
+  ${way?`<button class="blk full" style="margin-top:10px" data-act="got" data-k="${esc(k)}">Отримала все${ARR}</button>`:''}
   ${way?ttnBox(o):''}
   ${way?`<div class="gl" style="padding:16px;margin-top:10px">${stepper(stage(o))}</div>`:''}
   <div class="sec"><h2>Книжки</h2></div>${o.items.map(b=>`<button class="gl lrow" data-book="${b.id}">${cov(b,40,60)}<div class="grow"><div class="b" style="font-size:14px">${esc(b.t)}</div><div class="xs">${esc(b.a)}</div></div><div class="b" style="font-size:14px;white-space:nowrap">${b.pr?fmt(b.pr)+' грн':''}</div></button>`).join('')}
-  ${way?`<button class="blk full" style="margin-top:18px" data-act="got" data-k="${esc(k)}">Отримала все${ARR}</button>`:''}`}
+`}
 
 /* ---------- SHOP ---------- */
 function shop(){return `<div class="top"><div class="h1 grow">Покупки</div><button class="ib gl" data-act="search" aria-label="Пошук">${I('search',20)}</button></div>
@@ -587,14 +659,14 @@ function me(){const lib=B.filter(isLib),y=String(TODAY.getFullYear()),m=y+'-'+St
     const genres=Object.entries(lib.reduce((a,b)=>(b.g&&(a[b.g]=(a[b.g]||0)+1),a),{})).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const readY=B.filter(b=>b.fin&&b.fin.startsWith(y)).length;
   const gx=Math.max(...genres.map(g=>g[1]),1);
-  return `<div class="top"><span class="av" style="width:56px;height:56px;border-radius:28px;font-size:22px">${esc(ME.name[0]||'Я')}</span><div class="grow"><div class="h1" style="font-size:30px">${esc(ME.name||'Я')}</div><div class="sm">${lib.length} книжок у бібліотеці</div></div></div>
+  return `<div class="top"><span class="av" style="width:56px;height:56px;border-radius:28px;font-size:22px">${esc(ME.name[0]||'Я')}</span><div class="grow"><div class="h1" style="font-size:30px">${esc(ME.name||'Я')}</div><div class="sm">${lib.length} книжок у бібліотеці</div></div><button class="ib gl" data-act="toset" aria-label="Налаштування">${I('gear',20)}</button></div>
   <div class="row" style="gap:10px;margin-top:18px">${[['Прочитано всього',lib.filter(b=>b.rs==='прочитано').length],['Прочитано в '+y,readY],['Не читала вдома',lib.filter(b=>b.rs==='не читала').length]].map(([l,v])=>`<div class="gl mini"><div class="xs">${l}</div><div class="big" style="font-size:30px;margin-top:8px">${v}</div></div>`).join('')}</div>
   <button class="gl" data-act="stats" style="width:100%;margin-top:18px;padding:16px 18px;text-align:left;display:block;border-radius:24px"><div class="row"><div class="grow"><div class="b" style="font-size:16px">Статистика</div><div class="xs">що й скільки читаю, склад бібліотеки</div></div><span class="xs" style="font-weight:600;color:var(--lbl)">Відкрити ›</span></div>
     <div class="xs" style="margin-top:12px">прочитано по місяцях, ${y}</div>${statBars(monthsRead(y).map((v,i)=>({v,on:i===TODAY.getMonth()})),44)}</button>
   <div class="sec"><h2>Гроші й полиці</h2></div>
   <button class="dk" data-act="fin" style="width:100%;padding:20px;text-align:left;position:relative;overflow:hidden;display:block"><div class="orb sun" style="right:-40px;bottom:-60px;width:150px;height:150px;opacity:.85"></div><div style="position:relative"><div style="font-size:12.5px;color:#A3A8BD">Бібліотека коштує</div><div class="big" style="font-size:36px;margin-top:8px">${fmt(sumPr(lib))} грн</div><div style="font-size:12.5px;color:#A3A8BD;margin-top:6px">за ${y} рік витратила ${fmt(ysum(y))} грн ›</div></div></button>
   <div class="tiles" style="margin-top:10px">${[['report','chart','Підсумки '+y,'як стратсесія'],['parcel','truck','Посилка з Києва',plural(B.filter(b=>isLib(b)&&kyiv(b)).length,'книжка','книжки','книжок')+' у мами'],['sell','grid','Продаж і дублікати','Vinted, 2 примірники'],['battle','star','Book Battle','книга року']].map(([a,i,t,sub])=>`<button class="tile ${a==='battle'?'dkbg':'gl'}" data-act="${a}"><span class="ic" ${a==='battle'?'style="background:#4B5A8C"':''}>${I(i,20)}</span><div><div class="b" style="font-size:14.5px">${t}</div><div class="xs" style="margin-top:2px;${a==='battle'?'color:#A3A8BD':''}">${sub}</div></div></button>`).join('')}</div>
-  <div class="sec"><h2>Налаштування</h2></div>
+  <div class="sec" id="mset" style="scroll-margin-top:12px"><h2>Налаштування</h2></div>
   ${meSettings()}
   <button class="ghost" style="width:100%;margin-top:14px" data-act="old">Старий сайт (архів)</button>
   <div class="note">Старий сайт лишився в архіві на всякий випадок. Дані ті самі: зміни видно і там, і тут.</div>`}
@@ -683,7 +755,7 @@ function fillView(){let h=backbar(fl.mode==='rev'?'Перевір знахідк
         <div class="row" style="gap:6px;flex-wrap:wrap"><span class="b" style="font-size:14px">${FN[x.field]}</span><span class="tag ${x.sure?'k':'d'}" style="font-size:12px">${x.sure?'певно':'сумнівно'}</span><span class="xs">${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.source||'джерело')} ↗</a>`:esc(x.source||'')}</span></div>
         ${cv?covPair(b,was,x.new_value):`<div class="xs" style="margin-top:6px;overflow-wrap:anywhere">${val(was)} <span style="margin:0 4px">→</span> <b style="color:var(--ink)">${val(x.new_value)}</b></div>`}${x.note?`<div class="xs" style="margin-top:4px">${esc(x.note)}</div>`:''}</div></label>`}).join('')}</div>`}).join('');
   const n=P.filter(x=>fl.pick[x.id]).length;
-  h+=`<div style="position:sticky;bottom:10px;margin-top:16px;z-index:2"><button class="blk" style="width:100%" data-act="fillsave" ${n?'':'disabled'}>${n?`Записати позначене (${n})`:'Нічого не позначено'}${ARR}</button></div>
+  h+=`<div class="stick" style="margin-top:16px"><button class="blk" style="width:100%" data-act="fillsave" ${n?'':'disabled'}>${n?`Записати позначене (${n})`:'Нічого не позначено'}${ARR}</button></div>
   ${Object.keys(by).length>60?`<div class="note">Показала перші 60 книжок. Решта зʼявиться після запису.</div>`:''}`;
   return h}
 /* обкладинка «було → стане» картинками поруч (16.12.2026): що зараз і що знайшла; натиск відкриває знайдену більшою */
@@ -1143,7 +1215,7 @@ function resultView(){const sel=add.items.filter(x=>x.on).length;const dupOrder=
   <div class="gl seg" style="margin-bottom:12px">${[['lib','Бібліотека'],['wish','Бажанки'],['order','Замовлення']].map(([k,l])=>`<button class="${add.to===k?'on':''}" data-to2="${k}">${l}</button>`).join('')}</div>
   ${add.items.map((x,i)=>{const d=x.dup;return `<div class="gl lrow" style="border-radius:24px;${d?'opacity:.75':''}"><button class="check ${x.on?'on':''}" data-pick="${i}" aria-label="Вибрати">${x.on?I('check',14,2.6):''}</button><button data-act="itm" data-i="${i}" style="display:contents">${cov(d&&!x.c?d:x,40,60)}</button><div class="grow"><div class="b" style="font-size:14px">${esc(x.t)}</div>${x.a?`<div class="xs">${esc(x.a)}</div>`:`<input class="field" data-ia="${i}" placeholder="Автор (обовʼязково)" style="min-height:36px;margin-top:6px;font-size:16px">`}${itmLine(x,i)}${d?`<button class="tag o" data-book="${d.id}" style="min-height:22px;margin-top:6px;font-size:11.5px">вже є: ${isLib(d)?'у бібліотеці':isWish(d)?'у бажанках':'в дорозі'} ›</button>`:`<span class="tag w" style="min-height:22px;margin-top:6px;font-size:11.5px">нова</span>`}</div></div>`}).join('')}
   ${add.to==='order'?`<div class="xs" style="margin:18px 4px 8px">Замовлення</div><div class="col" style="gap:8px"><input class="field gl" id="osh" placeholder="Магазин" value="${esc(add.shop)}"><input class="field gl" id="oon" placeholder="Номер замовлення" value="${esc(add.on)}"><input class="field gl" id="osum" inputmode="decimal" placeholder="Сума, грн" value="${esc(add.sum)}"></div><div id="onmsg" class="xs" style="margin:8px 6px 0;${dupOrder?'color:#B5473A;font-weight:600':''}">${dupOrder?`Замовлення №${esc(add.on)} вже є (${esc(dupOrder.sh||'')}). Не додам вдруге.`:'Номер перевірю, щоб не було дубля.'}</div>`:''}
-  <button class="blk full" style="margin-top:18px" data-act="save" ${sel&&!dupOrder?'':'disabled style="margin-top:18px;opacity:.4"'}>Зберегти ${sel}${ARR}</button>`}
+  <div class="stick" style="margin-top:18px"><button class="blk full" data-act="save" ${sel&&!dupOrder?'':'disabled style="opacity:.4"'}>Зберегти ${sel}${ARR}</button></div>`}
 function toItems(list){return (list||[]).filter(x=>x&&String(x.title||'').trim()).map(x=>{const t=String(x.title).trim(),dup=findDup(t,x.isbn);const rel=String(x.release||'');
   return {t,a:String(x.author||'').trim()||(dup?dup.a:''),pr:x.price===''||x.price==null||isNaN(+x.price)?null:+x.price,dup,on:!dup,
     x:{series:x.series||x.seriesName||'',part:x.part||x.seriesNum||'',total:x.total||'',pub:x.pub||'',release:/^\d{4}-\d{2}(-\d{2})?$/.test(rel)?rel:'',avail:x.avail||'',isbn:String(x.isbn||'').replace(/\D/g,''),orig:x.orig||'',src:/^https:\/\//.test(String(x.src||''))?x.src:'',from:x.from||'',pubOther:x.pubOther||null},c:/^https:\/\//.test(String(x.cover||''))?x.cover:null}})}
@@ -1165,16 +1237,19 @@ function saveItems(){const sel=add.items.filter(x=>x.on);for(const x of sel)if(!
 
 /* ---------- events ---------- */
 function openBook(id){push(bookView(id),'book:'+id)}
-function editSheet(id){const b=B.find(x=>x.id===id);if(!b)return;const f=(k,l,v,t='text',im='')=>`<label class="xs" style="display:block;margin:10px 6px 4px">${l}</label><input class="field gl" id="e_${k}" type="${t}" ${im?`inputmode="${im}"`:''} value="${esc(v??'')}">`;
-  sheet(`<div class="row"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">Змінити</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
-  <div class="xs" style="margin:12px 6px 6px">Обкладинка</div>
-  <div class="row" style="gap:14px;align-items:center"><div id="ecovp">${cov(b,72,108)}</div><div class="col grow" style="gap:8px">
-    <label class="ghost" style="cursor:pointer;position:relative">Фото з галереї<input type="file" accept="image/*" data-k="ecov" data-id="${b.id}" style="position:absolute;opacity:0;width:1px;height:1px"></label>
-    <button class="ghost" data-act="ecovlink">Вставити посилання</button></div></div>
-  <div id="ecovmsg" class="xs" style="margin:6px 6px 0"></div>
-  <input class="field gl" id="e_cover" type="url" inputmode="url" placeholder="https://… посилання на картинку" value="${esc(b.c||'')}" style="margin-top:8px;${b.c?'':'display:none'}" autocomplete="off">
-  ${f('t','Назва',b.t)}${f('a','Автор',b.a)}${esInit(b)}<label class="xs" style="display:block;margin:10px 6px 4px">Серія</label><div id="eser">${esHtml()}</div><label class="xs" style="display:block;margin:10px 6px 4px">Номер у серії</label><input class="field gl" id="e_sn" data-k="esn" type="text" inputmode="decimal" value="${esc(b.sn??'')}"><div id="emerge">${esDupHtml()}</div>${f('p','Сторінок',b.p,'text','numeric')}${f('g','Жанр',b.g)}${f('pub','Видавництво',b.pub)}${f('pr','Ціна, грн',b.pr,'text','decimal')}${f('isbn','ISBN',b.isbn,'text','numeric')}${f('rel','Дата виходу',b.rel,'date')}
-  <button class="blk full" style="margin-top:16px" data-act="edit2" data-id="${b.id}">Зберегти${ARR}</button>`)}
+function editSheet(id,note=''){const b=B.find(x=>x.id===id);if(!b)return;const f=(k,l,v,t='text',im='')=>`<label class="xs" style="display:block;margin:10px 6px 4px">${l}</label><input class="field gl" id="e_${k}" type="${t}" ${im?`inputmode="${im}"`:''} value="${esc(v??'')}">`;
+  const nb=serNb(b);
+  sheet(`<div class="shead"><button class="sm" data-act="close" style="min-height:40px;padding:0 4px">Скасувати</button><div class="grow b" style="text-align:center;font-size:16px">Змінити</div><button class="blk" data-act="edit2" data-id="${b.id}" style="padding:0 16px;min-height:40px">Зберегти</button></div>
+  ${note?`<div class="xs" style="margin:0 6px 8px">${I('check',12,2.4)} ${esc(note)}</div>`:''}
+  <div class="row" style="gap:12px;align-items:flex-start"><label id="ecovp" style="cursor:pointer;position:relative;flex:none" aria-label="Змінити обкладинку">${cov(b,64,96)}<input type="file" accept="image/*" data-k="ecov" data-id="${b.id}" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+   <div class="col grow" style="gap:8px;min-width:0"><input class="field gl" id="e_t" data-id="${b.id}" type="text" value="${esc(b.t)}" placeholder="Назва" aria-label="Назва"><input class="field gl" id="e_a" type="text" value="${esc(b.a)}" placeholder="Автор" aria-label="Автор"></div></div>
+  <div id="ecovmsg" class="xs" style="margin:6px 6px 0">Тап на обкладинку — нове фото</div>
+  ${esInit(b)}<div class="row" style="gap:8px;margin-top:10px;align-items:flex-start"><div class="grow" style="min-width:0"><div class="xs" style="margin:0 6px 4px">Серія</div><div id="eser">${esHtml()}</div></div><div style="width:84px;flex:none"><div class="xs" style="margin:0 6px 4px">Номер</div><input class="field gl" id="e_sn" data-id="${b.id}" data-k="esn" type="text" inputmode="decimal" value="${esc(b.sn??'')}" aria-label="Номер у серії"></div></div>
+  <div id="emerge">${esDupHtml()}</div>
+  <button class="ghost" data-act="emore" style="width:100%;margin-top:12px;justify-content:space-between">Ще поля: жанр, ціна, ISBN <span>›</span></button>
+  <div id="emorebox" style="display:none">${f('p','Сторінок',b.p,'text','numeric')}${f('g','Жанр',b.g)}${f('pub','Видавництво',b.pub)}${f('pr','Ціна, грн',b.pr,'text','decimal')}${f('isbn','ISBN',b.isbn,'text','numeric')}${f('rel','Дата виходу',b.rel,'date')}
+   <label class="xs" style="display:block;margin:10px 6px 4px">Посилання на обкладинку</label><input class="field gl" id="e_cover" type="url" inputmode="url" placeholder="https://…" value="${esc(b.c||'')}" autocomplete="off"></div>
+  <div class="sfoot">${nb.next?`<button class="blk full" data-act="edit2" data-id="${b.id}" data-k="${nb.next.id}">Зберегти й наступна${ARR}</button>`:`<button class="blk full" data-act="edit2" data-id="${b.id}">Зберегти${ARR}</button>`}${nb.prev?`<button class="ghost" data-act="edit2" data-id="${b.id}" data-k="${nb.prev.id}" style="min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block">‹ попередня: ${esc(nb.prev.t)}</button>`:''}</div>`)}
 /* Серія в «Змінити» (19.12.2026): вибір із її серій (пошук, автор поруч) або нова; «Об'єднати з …», якщо в серії вже є книжка з тим самим номером чи назвою. */
 const es={id:0,sid:null,nw:'',q:'',open:false};
 function esInit(b){es.id=b.id;es.sid=b.sid||null;es.nw='';es.q='';es.open=false;return ''}
@@ -1191,7 +1266,7 @@ function esHtml(){const cur=esName(),sAut=es.sid&&SER[es.sid]?SER[es.sid].author
   ${es.sid||es.nw?`<button class="ghost" data-act="espick" data-k="" style="width:100%">Без серії</button>`:''}</div></div>`;
   return h}
 function esRefresh(){const e=$('#eser');if(e){const f=document.activeElement&&document.activeElement.id==='e_serq';e.innerHTML=esHtml();if(f){const i=$('#e_serq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}}const m=$('#emerge');if(m)m.innerHTML=esDupHtml()}
-function esDup(){if(!es.sid||es.nw)return null;const b=B.find(x=>x.id===es.id);if(!b)return null;const sn=String((($('#e_sn')||{}).value??b.sn??'')).trim().replace(',','.'),t=nrm((($('#e_t')||{}).value)||b.t);
+function esDup(){if(!es.sid||es.nw)return null;const b=B.find(x=>x.id===es.id);if(!b)return null;const fe=id=>{const e=$(id);return e&&+e.dataset.id===b.id?e:{}};const sn=String((fe('#e_sn').value??b.sn??'')).trim().replace(',','.'),t=nrm(fe('#e_t').value||b.t);
   return B.find(x=>x.id!==b.id&&x.sid===es.sid&&((sn!==''&&x.sn!=null&&+x.sn===+sn)||nrm(x.t)===t))||null}
 const stWord=x=>isLib(x)?'у бібліотеці':isWish(x)?'у бажанках':'в дорозі';
 function esDupHtml(){const d=esDup();if(!d)return '';
@@ -1351,7 +1426,9 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'move2':{const b=B.find(x=>x.id===Number(d.id));b.pl=Number(d.p);closeSheet();refreshTop(()=>bookView(b.id));save(api('lbV2Move',{ids:[b.id],place_id:b.pl}),'Переставила');return}
     case 'edit':editSheet(+d.id);return;
     case 'ecovlink':{const i=$('#e_cover');if(i){i.style.display='';i.focus()}return}
-    case 'edit2':{const b=B.find(x=>x.id===Number(d.id));const p=editCollect(b);if(!p)return;closeSheet();save(p.then(set=>api('lbV2Set',{table:'books',id:b.id,set})),'Збережено').then(reload);return}
+    case 'edit2':{const b=B.find(x=>x.id===Number(d.id));const p=editCollect(b);if(!p)return;const nx=+d.k||0;
+      if(nx){const t=b.t;p.then(set=>api('lbV2Set',{table:'books',id:b.id,set})).then(()=>{editSheet(nx,'Збережено «'+t+'»');if(topKey()==='book:'+b.id)bookReplace(nx);reload()}).catch(e=>toast('Не збереглося: '+e.message));return}
+      closeSheet();save(p.then(set=>api('lbV2Set',{table:'books',id:b.id,set})),'Збережено').then(reload);return}
     case 'soon':toast('Це поки є лише на старому сайті (архів)');return;
     case 'fill':fillOpen();return;
     case 'old':location.href='../old/'+location.search;return;
@@ -1415,8 +1492,10 @@ function onChange(e){const t=e.target;if(xChange(t))return;
   if(t.dataset.k==='fillp'){fl.pick[t.value]=t.checked;refreshTop(fillView);return}
   if(t.dataset.k==='lsort'){st.lsort=t.value;render();return}
   if(t.dataset.k==='wsort'||t.dataset.k==='osort'){st[t.dataset.k]=t.value;render();return}
-  if(t.dataset.k==='ecov'&&t.files&&t.files[0]){const m=$('#ecovmsg');m.textContent='Завантажую фото…';shrink(t.files[0],1200).then(data=>api('lbApiCoverUpload',{data})).then(r=>{const i=$('#e_cover');if(!i)return;i.value=r.url;i.style.display='';const b=B.find(x=>x.id===+t.dataset.id)||{t:'',a:''};$('#ecovp').innerHTML=cov({...b,c:r.url},72,108);m.textContent='Фото завантажено. Натисни «Зберегти».'}).catch(e=>{m.textContent='Не вдалося завантажити: '+e.message});return}
-  if(t.id==='e_cover'){const b=B.find(x=>x.id===+(document.querySelector('[data-act=edit2]')||{dataset:{}}).dataset.id);const v=t.value.trim();if(b&&/^https:\/\/\S+$/.test(v))$('#ecovp').innerHTML=cov({...b,c:v},72,108);return}
+  if(t.dataset.k==='qcovf'&&t.files&&t.files[0]){const id=+t.dataset.id;qc.busy='up';qc.err='';qcovSheet(id);shrink(t.files[0],1200).then(data=>api('lbApiCoverUpload',{data})).then(r=>{qc.busy='';closeSheet();return setCover(id,r.url)}).catch(e=>{qc.busy='';qc.err='Не вдалося: '+e.message;qcovSheet(id)});return}
+  if(t.dataset.k==='scovf'&&t.files&&t.files[0]){const id=+t.dataset.id,lab=t.closest('label');lab&&(lab.style.opacity='.5');shrink(t.files[0],1200).then(data=>api('lbApiCoverUpload',{data})).then(r=>{sco.done[id]=1;return setCover(id,r.url,'Обкладинку замінено')}).then(()=>{if(topKey().startsWith('scov:'))refreshTop(()=>serCovView(sco.id))}).catch(e=>{lab&&(lab.style.opacity='');toast('Не вдалося: '+e.message)});return}
+  if(t.dataset.k==='ecov'&&t.files&&t.files[0]){const m=$('#ecovmsg');m.textContent='Завантажую фото…';shrink(t.files[0],1200).then(data=>api('lbApiCoverUpload',{data})).then(r=>{const i=$('#e_cover');if(!i)return;i.value=r.url;i.style.display='';const b=B.find(x=>x.id===+t.dataset.id)||{t:'',a:''};const pv=$('#ecovp');pv.firstElementChild&&pv.firstElementChild.remove();pv.insertAdjacentHTML('afterbegin',cov({...b,c:r.url},64,96));m.textContent='Фото завантажено. Натисни «Зберегти».'}).catch(e=>{m.textContent='Не вдалося завантажити: '+e.message});return}
+  if(t.id==='e_cover'){const b=B.find(x=>x.id===+(document.querySelector('[data-act=edit2]')||{dataset:{}}).dataset.id);const v=t.value.trim();if(b&&/^https:\/\/\S+$/.test(v)){const pv=$('#ecovp');pv.firstElementChild&&pv.firstElementChild.remove();pv.insertAdjacentHTML('afterbegin',cov({...b,c:v},64,96))}return}
   if(t.dataset.k==='shot'&&t.files&&t.files.length){const fs=[...t.files].slice(0,6);startLoading(Promise.all(fs.map(f=>shrink(f))).then(images=>shotItems(images)))}
 }
 
@@ -1671,6 +1750,22 @@ function meSettings(){const own=!EX||!EX.me||EX.me.role==='owner',P0=EX&&EX.plac
 function refreshMe(){if(tab==='me'&&!stack.length)render()}
 
 const XA={
+  nbook:d=>{const id=+d.id;if(id)bookReplace(id)},
+  croot:()=>{const y=$('#main').scrollTop;while(stack.length)pop();closeSheet();render();$('#main').scrollTop=y},
+  cser:d=>{const k='ser:'+d.id,i=stack.findIndex(x=>x.dataset.key===k);if(i>=0){while(stack.length>i+1)pop()}else push(seriesView(+d.id),k)},
+  bmore:d=>moreSheet(+d.id),
+  qcov:d=>{qc.id=0;qcovSheet(+d.id)},
+  qclink:d=>{qc.link=!qc.link;qcovSheet(+d.id);setTimeout(()=>{const i=$('#qcurl');i&&i.focus()},50)},
+  qcurl:d=>{const v=(($('#qcurl')||{}).value||'').trim();if(!/^https:\/\/\S+$/.test(v)){qc.err='Посилання має починатися з https://';qcovSheet(+d.id);return}closeSheet();setCover(+d.id,v).catch(e=>toast('Не збереглося: '+e.message))},
+  qcfind:d=>{const b=B.find(x=>x.id===+d.id);if(!b||qc.busy)return;qc.busy='find';qc.err='';qc.found=null;qcovSheet(b.id);
+    api('lbApiOfficial',{title:b.t,author:b.a,pub:b.pub||'',isbn:b.isbn||''}).then(r=>{qc.busy='';if(r&&!r.notFound&&r.cover)qc.found=r;else qc.err='У книгарнях обкладинки не знайшла. Можна фото з галереї або посилання.';if(qc.id===b.id)qcovSheet(b.id)}).catch(e=>{qc.busy='';qc.err=e.message;qcovSheet(b.id)})},
+  qcuse:d=>{if(!qc.found)return;const u=qc.found.cover;closeSheet();setCover(+d.id,u,'Обкладинку з '+(qc.found.from||'книгарні')+' поставлено').catch(e=>toast('Не збереглося: '+e.message))},
+  delwish:d=>{const b=B.find(x=>x.id===+d.id);if(!b)return;sheet(`<div class="row"><div class="grow" style="font-size:22px;font-weight:600;letter-spacing:-.03em">Прибрати з бажанок?</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div><div class="sm" style="margin-top:6px">«${esc(b.t)}» зникне з бажанок. Усі її дані залишаться в журналі змін.</div><div class="row" style="gap:8px;margin-top:16px"><button class="ghost grow" data-act="close">Ні</button><button class="blk grow" data-act="delwish2" data-id="${b.id}">Прибрати${ARR}</button></div>`)},
+  delwish2:d=>{const id=+d.id;closeSheet();api('lbApiDeleteWish',{row:id,reason:'прибрала з картки'}).then(()=>{while(stack.length)pop();toast('Прибрала з бажанок');reload()}).catch(e=>toast('Не вдалося: '+e.message))},
+  sercov:d=>{sco.id=0;push(serCovView(+d.id),'scov:'+d.id)},
+  undo:()=>{const f=undoFn;undoFn=null;closeSheet();f&&f()},
+  toset:()=>{const e=$('#mset');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},
+  emore:(d,t)=>{const x=$('#emorebox');if(!x)return;const o=x.style.display==='none';x.style.display=o?'':'none';t.querySelector('span').textContent=o?'⌄':'›'},
   esopen:()=>{es.open=!es.open;es.q='';esRefresh();if(es.open)setTimeout(()=>{const i=$('#e_serq');i&&i.focus()},50)},espick:d=>{es.sid=d.k?+d.k:null;es.nw='';es.open=false;esRefresh()},esnew:()=>{es.nw=es.q.trim();es.sid=null;es.open=false;esRefresh()},
   mergeask:d=>{const b=B.find(x=>x.id===es.id);if(!b)return;const p=editCollect(b);if(!p)return;const other=+d.k;closeSheet();push(loadingView('Зберігаю…',''),'load');p.then(set=>api('lbV2Set',{table:'books',id:b.id,set})).then(()=>reload()).then(()=>{pop();mergeSheet(b.id,other)}).catch(e=>{pop();toast('Не збереглося: '+e.message)})},
   merge2:d=>{const[k,x]=d.k.split('|').map(Number);mergeDo(k,x)},
@@ -1738,7 +1833,7 @@ function build(D,N){
 const placeCity=id=>{let p=PL[id];while(p&&p.parent)p=PL[p.parent];return p?p.name:''};
 const HOME=()=>{const c=Object.values(PL).filter(p=>p.kind==='city').sort((a,b)=>a.pos-b.pos);return c[0]?c[0].id:null};
 const KYIV=()=>{const c=Object.values(PL).find(p=>p.kind==='city'&&p.name==='Київ');return c?c.id:null};
-const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView};
+const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView,scov:x=>serCovView(+x)};
 function refreshAll(){if(!$('#main'))return;const y=$('#main').scrollTop;render();$('#main').scrollTop=y;
   for(const d of stack){const k=d.dataset.key||'',i=k.indexOf(':'),f=VIEWS[i<0?k:k.slice(0,i)];if(!f)continue;const sc=d.querySelector('.scr'),yy=sc.scrollTop;sc.innerHTML=f(i<0?'':k.slice(i+1));sc.scrollTop=yy}}
 let booted=false,loadedAt=0,loading=null;
