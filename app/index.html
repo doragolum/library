@@ -1926,7 +1926,7 @@ function fgt(f,w,h,o={}){const[f1,f2,s1,s2]=FPAL[hh(String(f&&f.name||'')+(f&&f.
   const sz=w?`width:${w}px;height:${h||Math.round(w*1.25)}px;`:'',img=f&&f.photo_url&&!o.miss?`<img src="${esc(f.photo_url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'';
   return `<div class="fg${o.miss?' miss':''}" style="--f1:${f1};--f2:${f2};--s1:${s1};--s2:${s2};${sz}${o.r?`border-radius:${o.r}px`:''}">${img?'':'<div class="hd"></div><div class="bd"></div><div class="pd"></div>'}${img}${o.no&&f&&f.number?`<span class="no">#${esc(f.number)}</span>`:''}${o.ok?`<span class="ok">${I('check',12,2.6)}</span>`:''}</div>`}
 const fSoonSet=()=>FIG.filter(f=>f.status==='soon'||((f.status==='want'||f.status==='way')&&f.release_date&&ddays(f.release_date)>=0));
-const fSold=f=>f.sell_stage==='sold';
+const fSold=f=>f.sell_stage==='sold'||!!f.sold_on;
 const fHave=f=>f.status==='have'&&!fSold(f);
 const fSell=f=>f.decision==='sell'&&!fSold(f);
 const fTodo=()=>FIG.filter(f=>fHave(f)&&!f.decision);

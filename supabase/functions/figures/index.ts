@@ -185,8 +185,8 @@ const ACT: Record<string, (who: Who, p: Row) => Promise<unknown>> = {
     return { figures: await withUrls(chk(f, "figures")), series: chk(sr, "series") };
   },
   async figSummary(who) {
-    const L = chk(await raw.from("figures").select("status").eq("owner_id", who.uid), "figures") as Row[];
-    const c = (k: string) => L.filter((x) => x.status === k).length;
+    const L = chk(await raw.from("figures").select("status,sell_stage,sold_on").eq("owner_id", who.uid), "figures") as Row[];
+    const c = (k: string) => L.filter((x) => x.status === k && (k !== "have" || (x.sell_stage !== "sold" && !x.sold_on))).length;
     return { have: c("have"), want: c("want"), soon: c("soon") };
   },
   /** Нова фігурка ({...поля}) або зміна ({id, ...поля}). */
