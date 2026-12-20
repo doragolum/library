@@ -224,6 +224,7 @@ html[data-theme=dark] .tundo button{color:#4B5A8C}
 .fsg{display:flex;gap:4px;padding:4px;border-radius:999px;background:#ECEBEF;flex-wrap:wrap}
 .fsg button{border-radius:999px;padding:0 11px;min-height:36px;font-size:13px;font-weight:600;color:var(--ink)}
 .fsg button.on{background:#111;color:#fff}
+.fln.wide .fsg{width:100%;flex-wrap:nowrap}.fln.wide .fsg button{flex:1;padding:0 4px}
 .fsrt{text-align:center}
 .fsrt .card{border-radius:28px;padding:18px;margin:6px auto 14px;max-width:280px;background:#fff}
 .fsrt .prog{height:8px;border-radius:9px;background:#D6D4DA;overflow:hidden;margin:4px 0 12px}
@@ -1913,7 +1914,7 @@ const fColl=f=>f.collection||(f.kind==='toy'?'Інші':'Funko Pop');
 const fColls=()=>{const s=new Set(FCOLL);for(const f of FIG)s.add(fColl(f));return [...s]};
 const fKind=c=>c==='Funko Pop'?'funko':'toy';
 const fBoxTodo=f=>(f.box==='yes'||f.box==='damaged')&&(!f.box_fate||f.box_fate==='undecided');
-const FATE={keep:'залишити',toss:'викинути',undecided:'ще не вирішила'};
+const FATE={keep:'залишити',toss:'викинути',undecided:'ще не вирішила',sell:'продати'};
 function setMode(m){MODE=m==='funko'?'funko':'books';try{localStorage.setItem('lb.mode',MODE)}catch(e){}if(MODE==='funko'&&FIGOK===null)figLoad();tabIcons();while(stack.length)pop();closeSheet();render();$('#main').scrollTop=0}
 function figLoad(){if(figLoading)return figLoading;
   figLoading=figc('figData').then(r=>{FIG=(r&&r.figures)||[];FSER={};for(const s of (r&&r.series)||[])FSER[s.id]=s;FIGOK=true;FIGERR=''}).catch(e=>{FIGOK=false;FIGERR=e.message||''}).then(()=>{figLoading=null;if(MODE==='funko')refreshAll()});
@@ -1931,9 +1932,13 @@ const fHave=f=>f.status==='have'&&!fSold(f);
 const fSell=f=>f.decision==='sell'&&!fSold(f);
 const fTodo=()=>FIG.filter(f=>fHave(f)&&!f.decision);
 const DEC={keep:'Лишаю',sell:'Продаю',think:'Думаю'},SST={photo:'Готую фото',listed:'Виставлено',sold:'Продано'};
-const fBoxV=f=>f.box==='no'?'none':(f.box==='yes'||f.box==='damaged')&&f.box_fate==='keep'?'keep':(f.box==='yes'||f.box==='damaged')&&f.box_fate==='toss'?'toss':'';
+const fHasBox=f=>f.box==='yes'||f.box==='damaged';
+const fBoxV=f=>f.box==='no'?'none':fHasBox(f)&&['keep','toss','sell'].includes(f.box_fate)?f.box_fate:'';
+const fBoxSell=f=>fHasBox(f)&&f.box_fate==='sell'&&fHave(f);
+/* Фігурка продається в коробці, якщо коробка є і її не викидають і не продають окремо */
+const fSellHow=f=>fHasBox(f)&&f.box_fate!=='toss'&&f.box_fate!=='sell'?'Продаю в коробці':'Продаю без коробки';
 const fPath=f=>{let p=PL[f.place_id];const a=[];while(p&&p.kind!=='city'){a.unshift(p.name);p=PL[p.parent]}return a.length?a.join(' · '):(p?p.name:'')};
-const fCnt=()=>({sell:FIG.filter(fSell).length,have:FIG.filter(fHave).length,want:FIG.filter(f=>f.status==='want'||f.status==='way').length,soon:fSoonSet().length});
+const fCnt=()=>({sell:FIG.filter(fSell).length+FIG.filter(fBoxSell).length,have:FIG.filter(fHave).length,want:FIG.filter(f=>f.status==='want'||f.status==='way').length,soon:fSoonSet().length});
 const fSer=f=>f.series_id&&FSER[f.series_id];
 const fSub=f=>[f.franchise||(fSer(f)||{}).name||(fColl(f)!=='Funko Pop'?fColl(f):''),f.exclusive?'ексклюзив':''].filter(Boolean).join(' · ');
 const fTag=f=>f.status==='way'?['передзамовлено','o']:f.status==='want'?['у «Хочу»','']:f.release_date?['анонс','']:['слідкую','d'];
@@ -2022,18 +2027,22 @@ function figView(id){const f=FIG.find(x=>x.id===id);if(!f)return backbar('Фіг
 
 /* Картка: коробка, рішення, місце, продаж (макет «Розбір фанко») */
 function figLines(f){const sg=(k,cur,L)=>`<div class="fsg">${L.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="fset" data-id="${f.id}" data-f="${k}" data-k="${v}">${l}</button>`).join('')}</div>`;
-  let h=`<div class="flines"><div class="fln"><span class="l">Коробка</span>${sg('box',fBoxV(f),[['keep','Залишаю'],['toss','Викидаю'],['none','Немає']])}</div>
+  let h=`<div class="flines"><div class="fln wide"><span class="l">Коробка</span>${sg('box',fBoxV(f),[['keep','Залишаю'],['toss','Викидаю'],['sell','Продаю'],['none','Немає']])}</div>
   <div class="fln"><span class="l">Рішення</span>${sg('decision',f.decision||'',[['keep','Лишаю'],['sell','Продаю'],['think','Думаю']])}</div>
   <button class="fln" data-act="fmove" data-id="${f.id}" style="text-align:left;width:100%"><span class="l">Місце</span><span class="r">${esc(fPath(f))||'<span style="color:var(--mut)">не вказано</span>'} ${I('arr',14)}</span></button>`;
+  if(f.decision==='sell')h+=`<div class="fln"><span class="l">Фігурка</span><span class="r">${fSellHow(f)}</span></div>`;
   if(f.decision==='sell'||f.sell_stage)h+=`<div class="fln"><span class="l">Ціна на Vinted</span><span class="r"><input data-k="fsellp" data-id="${f.id}" inputmode="decimal" placeholder="—" value="${f.sell_price==null?'':esc(String(f.sell_price).replace('.',','))}" aria-label="Ціна на Vinted"> €</span></div>
   <div class="fln"><span class="l">Етап</span>${sg('sell_stage',f.sell_stage||'',[['photo','Готую фото'],['listed','Виставлено'],['sold','Продано']])}</div>`;
   return h+`</div>`}
 /* Вкладка «Продаю»: етапи й історія проданих */
 function figSellList(){const L=FIG.filter(fSell),S=FIG.filter(fSold).sort((a,b)=>String(b.sold_on||'').localeCompare(String(a.sold_on||'')));
-  const row=f=>`<button class="gl lrow" data-fig="${f.id}" style="margin-top:8px">${fgt(f,44,55,{r:12})}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px">${esc(f.name)}</div><div class="xs">${esc([f.franchise,fBoxV(f)==='none'?'без коробки':f.box?'з коробкою':''].filter(Boolean).join(' · '))}</div><span class="tag ${f.sell_stage==='listed'?'o':''}" style="margin-top:6px;min-height:24px;font-size:12px">${fSold(f)?'продано'+(f.sold_on?' '+dshort(f.sold_on):''):SST[f.sell_stage]||'ще не почала'}</span></div>${f.sell_price!=null?`<div class="big" style="font-size:22px">${String(f.sell_price).replace('.',',')}${NB}€</div>`:''}</button>`;
+  const row=f=>`<button class="gl lrow" data-fig="${f.id}" style="margin-top:8px">${fgt(f,44,55,{r:12})}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px">${esc(f.name)}</div><div class="xs">${esc([f.franchise,fSold(f)?'':fSellHow(f)==='Продаю в коробці'?'в коробці':'без коробки'].filter(Boolean).join(' · '))}</div><span class="tag ${f.sell_stage==='listed'?'o':''}" style="margin-top:6px;min-height:24px;font-size:12px">${fSold(f)?'продано'+(f.sold_on?' '+dshort(f.sold_on):''):SST[f.sell_stage]||'ще не почала'}</span></div>${f.sell_price!=null?`<div class="big" style="font-size:22px">${String(f.sell_price).replace('.',',')}${NB}€</div>`:''}</button>`;
   let h='';const order={photo:0,listed:1};
-  if(L.length)h+=`<div class="sm" style="margin:14px 4px 0">Ціну вписуєш сама. Нуклі нічого не виставляє і нікуди не надсилає.</div>`+L.sort((a,b)=>(order[a.sell_stage]??-1)-(order[b.sell_stage]??-1)).map(row).join('');
-  else h+=`<div class="empty">Тут будуть фігурки з рішенням «Продаю»</div>`;
+  const BX=FIG.filter(fBoxSell).sort((a,b)=>(a.franchise||'').localeCompare(b.franchise||'','uk')||a.name.localeCompare(b.name,'uk'));
+  if(L.length||BX.length)h+=`<div class="sm" style="margin:14px 4px 0">Ціну вписуєш сама. Нуклі нічого не виставляє і нікуди не надсилає.</div>`;
+  else h+=`<div class="empty">Тут будуть фігурки й коробки, які ти продаєш</div>`;
+  if(BX.length)h+=`<div class="sec"><h2 style="font-size:17px">Коробки · ${BX.length}</h2></div>`+BX.map(f=>`<button class="gl lrow" data-fig="${f.id}" style="margin-top:8px">${f.photo_box_url?`<img src="${esc(f.photo_box_url)}" alt="" style="width:44px;height:55px;object-fit:cover;border-radius:12px;flex:none">`:`<span class="ib fcam" style="width:44px;height:55px;border-radius:12px;flex:none">${I('box',18)}</span>`}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px">Коробка: ${esc(f.name)}${f.number?' #'+esc(f.number):''}</div><div class="xs">${esc([f.franchise,f.box==='damaged'?'пошкоджена':''].filter(Boolean).join(' · '))}</div></div>${I('arr',16)}</button>`).join('');
+  if(L.length)h+=`<div class="sec"><h2 style="font-size:17px">Фігурки · ${L.length}</h2></div>`+L.sort((a,b)=>(order[a.sell_stage]??-1)-(order[b.sell_stage]??-1)).map(row).join('');
   if(S.length){const sum=S.reduce((t,f)=>t+(+f.sell_price||0),0);h+=`<div class="sec"><h2 style="font-size:17px">Продані · ${S.length}</h2>${sum?`<span class="sm">${String(Math.round(sum*100)/100).replace('.',',')}${NB}€</span>`:''}</div>`+S.map(row).join('')}
   return h}
 /* Режим «Розбір»: по одній фігурці «Є» без рішення */
@@ -2054,7 +2063,7 @@ function figSortDecide(k){const id=fs.q[fs.i],f=FIG.find(x=>x.id===id);if(!f)ret
   Object.assign(f,set);fs.done[k]++;fs.i++;refreshTop(figSortView);
   figc('figSave',Object.assign({id},set)).then(r=>{figPut(Object.assign(r,{photo_url:r.photo_url||f.photo_url}))}).catch(e=>{for(const kk of Object.keys(set))delete f[kk];toast('Не збереглося «'+f.name+'»: '+e.message)})}
 function figSet(id,fld,v){const f=FIG.find(x=>x.id===id);if(!f)return;let set={};
-  if(fld==='box')set=v==='none'?{box:'no',box_fate:''}:{box:'yes',box_fate:v};
+  if(fld==='box')set=v==='none'?{box:'no',box_fate:''}:{box:fHasBox(f)?f.box:'yes',box_fate:v};
   else if(fld==='decision')set=f.decision===v?{decision:''}:Object.assign({decision:v},v==='sell'&&!f.sell_stage?{sell_stage:'photo'}:{});
   else if(fld==='sell_stage')set=Object.assign({sell_stage:v},v==='sold'?{sold_on:f.sold_on||ymd(TODAY)}:{sold_on:''});
   const old={};for(const k of Object.keys(set))old[k]=f[k];Object.assign(f,set);for(const k of Object.keys(set))if(set[k]==='')f[k]=null;refreshAll();
@@ -2115,7 +2124,7 @@ function figEdit(id,preset){const f=id?FIG.find(x=>x.id===id):Object.assign({col
   <label class="xs" style="display:block;margin:12px 4px 6px">Де стоїть</label><select class="field gl" id="fe_place_id">${placeOpts(f.place_id)}</select>
   ${inp('shelf_note','Полиця, уточнення',f.shelf_note)}
   <div class="xs" style="margin:14px 4px 6px">Коробка</div>${sg('box',fe.box==='damaged'?'yes':fe.box,[['yes','Є'],['no','Немає']])}
-  <div id="fe_fatew" style="${fe.box&&fe.box!=='no'?'':'display:none'}"><div class="xs" style="margin:12px 4px 6px">Що з нею</div>${sg('fate',fe.fate,[['keep','Залишити'],['toss','Викинути'],['undecided','Ще не вирішила']])}</div>
+  <div id="fe_fatew" style="${fe.box&&fe.box!=='no'?'':'display:none'}"><div class="xs" style="margin:12px 4px 6px">Що з нею</div>${sg('fate',fe.fate,[['keep','Залишити'],['toss','Викинути'],['sell','Продати коробку'],['undecided','Ще не вирішила']])}</div>
   ${inp('ttn','ТТН',f.ttn,'text','numeric')}${inp('note','Нотатка',f.note)}
   ${id?`<button class="lnk" data-act="fdel" data-id="${id}" style="margin:18px 4px 4px;color:#B5473A">Прибрати з колекції</button>`:''}
   <div class="sfoot"><button class="blk full" data-act="fsave">Зберегти${ARR}</button></div>`);

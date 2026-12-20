@@ -14,7 +14,7 @@ const s = (v: unknown) => String(v ?? "").trim();
 const n = (v: unknown) => { const t = s(v).replace(",", ".").replace(/[^\d.]/g, ""); if (!t) return null; const x = Number(t); return isFinite(x) ? x : null; };
 const chk = (r: any, what: string) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
 const BUCKET = "figures";
-const STATUS = ["have", "want", "soon", "way"], KIND = ["funko", "toy"], BOX = ["yes", "no", "damaged"], FATE = ["keep", "toss", "undecided"];
+const STATUS = ["have", "want", "soon", "way"], KIND = ["funko", "toy"], BOX = ["yes", "no", "damaged"], FATE = ["keep", "toss", "undecided", "sell"];
 const ST_UA: Record<string, string> = { have: "є", want: "хочу", soon: "скоро", way: "в дорозі" };
 const FRIEND_DAY_LIMIT = 3; // як в ai: безкоштовний Gemini спільний
 
