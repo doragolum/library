@@ -14,7 +14,7 @@ const s = (v: unknown) => String(v ?? "").trim();
 const n = (v: unknown) => { const t = s(v).replace(",", ".").replace(/[^\d.]/g, ""); if (!t) return null; const x = Number(t); return isFinite(x) ? x : null; };
 const chk = (r: any, what: string) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
 const BUCKET = "figures";
-const STATUS = ["have", "want", "soon", "way"], KIND = ["funko", "toy"], BOX = ["yes", "no", "damaged"];
+const STATUS = ["have", "want", "soon", "way"], KIND = ["funko", "toy"], BOX = ["yes", "no", "damaged"], FATE = ["keep", "toss", "undecided"];
 const ST_UA: Record<string, string> = { have: "є", want: "хочу", soon: "скоро", way: "в дорозі" };
 const FRIEND_DAY_LIMIT = 3; // як в ai: безкоштовний Gemini спільний
 
@@ -32,8 +32,8 @@ async function signed(paths: string[]): Promise<Record<string, string>> {
   return out;
 }
 async function withUrls(rows: Row[]) {
-  const u = await signed(rows.flatMap((f) => [f.photo, f.photo2]));
-  return rows.map((f) => ({ ...f, photo_url: f.photo ? u[f.photo] || null : null, photo2_url: f.photo2 ? u[f.photo2] || null : null }));
+  const u = await signed(rows.flatMap((f) => [f.photo, f.photo2, f.photo_box]));
+  return rows.map((f) => ({ ...f, photo_url: f.photo ? u[f.photo] || null : null, photo2_url: f.photo2 ? u[f.photo2] || null : null, photo_box_url: f.photo_box ? u[f.photo_box] || null : null }));
 }
 async function own(uid: number, id: number): Promise<Row> {
   const f = chk(await raw.from("figures").select("*").eq("id", id).eq("owner_id", uid).maybeSingle(), "figures");
@@ -64,6 +64,8 @@ async function toRow(uid: number, p: Row): Promise<Row> {
   if ("price" in p) r.price = n(p.price);
   if ("currency" in p) r.currency = s(p.currency).toUpperCase().slice(0, 3) || "EUR";
   if ("box" in p) { const b = s(p.box); if (b && !BOX.includes(b)) fail("Невірне значення коробки."); r.box = b || null; }
+  if ("box_fate" in p) { const b = s(p.box_fate); if (b && !FATE.includes(b)) fail("Невірне значення коробки."); r.box_fate = b || null; }
+  if ("collection" in p) r.collection = s(p.collection).slice(0, 60) || null;
   if ("place_id" in p) {
     const id = n(p.place_id);
     if (id) { const x = chk(await raw.from("places").select("id").eq("id", id).eq("owner_id", uid).maybeSingle(), "places"); if (!x) fail("Місце не знайдено."); }
@@ -71,7 +73,8 @@ async function toRow(uid: number, p: Row): Promise<Row> {
   }
   if ("photo" in p) r.photo = s(p.photo) || null;
   if ("photo2" in p) r.photo2 = s(p.photo2) || null;
-  for (const k of ["photo", "photo2"]) if (r[k] && !r[k].startsWith(uid + "/")) fail("Невірне фото.");
+  if ("photo_box" in p) r.photo_box = s(p.photo_box) || null;
+  for (const k of ["photo", "photo2", "photo_box"]) if (r[k] && !r[k].startsWith(uid + "/")) fail("Невірне фото.");
   if ("series" in p) r.series_id = await seriesId(uid, s(p.series), r.franchise ?? (s(p.franchise) || null));
   else if ("series_id" in p) {
     const id = n(p.series_id);
@@ -116,6 +119,58 @@ function cleanItem(x: Row): Row | null {
   for (const k of Object.keys(o)) if (typeof o[k] === "string" && looksPrivate(o[k])) o[k] = "";
   return o;
 }
+
+/* ---------- картинки: funko.com → Gemini ---------- */
+const UA = { "User-Agent": "Mozilla/5.0 (compatible; Nookly/1.0; personal collection)", "Accept-Language": "en" };
+const publicHttps = (u: string) => { try { const x = new URL(u); return x.protocol === "https:" && !/^(localhost|[\d.]+|\[.*\]|.*\.(local|internal|supabase\.co))$/i.test(x.hostname); } catch { return false; } };
+async function fetchT(url: string, ms = 10000, init: RequestInit = {}): Promise<Response | null> {
+  if (!publicHttps(url)) return null;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { ...init, headers: { ...UA, ...(init.headers || {}) }, signal: c.signal, redirect: "follow" }); }
+  catch { return null; } finally { clearTimeout(t); }
+}
+async function isImage(url: string) {
+  const r = await fetchT(url, 8000, { headers: { Range: "bytes=0-1023" } });
+  if (!r) return false;
+  const ok = (r.ok || r.status === 206) && /^image\//.test(r.headers.get("content-type") || "");
+  try { await r.body?.cancel(); } catch { /* */ }
+  return ok;
+}
+const abs = (u: string, base: string) => { try { return new URL(u.replace(/&amp;/g, "&"), base).href; } catch { return ""; } };
+/** og:image зі сторінки товару (без обходу захисту: якщо сайт не пускає — просто пропускаємо). */
+async function ogImage(page: string): Promise<string> {
+  const r = await fetchT(page, 10000, { headers: { Accept: "text/html" } });
+  if (!r || !r.ok || !/html/.test(r.headers.get("content-type") || "")) return "";
+  const h = (await r.text()).slice(0, 400000);
+  const m = h.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image/i);
+  return m ? abs(m[1], page) : "";
+}
+/** Пошук на funko.com: перші товари, назва яких схожа на шукану. */
+async function funkoSearch(q: string, name: string): Promise<{ list: { img: string; page: string }[]; err?: string }> {
+  const url = "https://funko.com/search/?q=" + encodeURIComponent(q);
+  const r = await fetchT(url, 12000, { headers: { Accept: "text/html" } });
+  if (!r) return { list: [], err: "не відповів" };
+  if (!r.ok) return { list: [], err: "не пустив (" + r.status + ")" };
+  const h = (await r.text()).slice(0, 1500000);
+  const words = name.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+  const list: { img: string; page: string }[] = [];
+  const tiles = h.split(/class="[^"]*product-tile/).slice(1, 25);
+  for (const t of tiles) {
+    const img = (t.match(/(?:data-src|src)=["'](https:\/\/[^"']*funko\.com\/[^"']*\/dw\/image\/[^"']+)/) || t.match(/(?:data-src|src)=["'](\/dw\/image\/[^"']+)/) || [])[1];
+    const page = (t.match(/href=["']([^"']+\.html[^"']*)/) || [])[1] || "";
+    const title = (t.match(/(?:title|alt|aria-label)=["']([^"']+)/) || [])[1] || "";
+    if (!img) continue;
+    const tl = (title + " " + page).toLowerCase();
+    const hit = words.filter((w) => tl.includes(w)).length;
+    if (words.length && hit < Math.min(2, words.length)) continue;
+    list.push({ img: abs(img, url), page: page ? abs(page, url) : "" });
+    if (list.length >= 3) break;
+  }
+  return { list, err: list.length ? undefined : "нічого схожого" };
+}
+const PICS_PROMPT = `Знайди сторінки, де є фото цієї фігурки (бажано офіційна сторінка товару на funko.com, далі великі магазини чи каталоги колекціонерів).
+Поверни JSON {"pages":["до 4 повних адрес сторінок https://…"],"images":["до 4 прямих адрес картинок https://…, лише якщо точно знаєш"]}.
+Лише адреси, які ти справді знаєш; не вигадуй. Якщо не знаєш — порожні списки.`;
 
 const ACT: Record<string, (who: Who, p: Row) => Promise<unknown>> = {
   async figData(who) {
@@ -177,6 +232,56 @@ const ACT: Record<string, (who: Who, p: Row) => Promise<unknown>> = {
     const up = await raw.storage.from(BUCKET).upload(path, bin, { contentType: "image/jpeg", upsert: false });
     if (up.error) fail("Не вдалося зберегти фото: " + up.error.message);
     return { path, url: (await signed([path]))[path] || null };
+  },
+  /** Картинки фігурки: спершу сторінка funko.com, далі адреси, які підкаже Gemini. Кожну адресу перевіряємо
+   * (справді картинка, не більша за 6 МБ). Нічого не зберігає: вона вибирає, тоді figPicSave. */
+  async figPics(who, p) {
+    const f = p.id ? await own(who.uid, Number(p.id)) : null;
+    const name = s(p.name || f?.name), num = s(p.number || f?.number), fr = s(p.franchise || f?.franchise);
+    if (!name) fail("Немає назви.");
+    const out: Row[] = [], seen = new Set<string>(), notes: string[] = [];
+    const add = async (url: string, src: string, page = "") => {
+      if (out.length >= 3 || !/^https:\/\//.test(url) || seen.has(url)) return;
+      seen.add(url);
+      if (await isImage(url)) out.push({ url, src, page });
+    };
+    const q = [name, num && !name.includes(num) ? num : ""].filter(Boolean).join(" ");
+    const fk = await funkoSearch(q, name);
+    if (fk.err) notes.push("funko.com: " + fk.err);
+    for (const x of fk.list) await add(x.img, "funko.com", x.page);
+    if (out.length < 3) {
+      if (who.role !== "owner") await aiQuota(who.uid);
+      let j: Row | null = null;
+      try {
+        j = await gemini([{ text: `Фігурка: ${name}${num ? ", номер " + num : ""}${fr ? ", франшиза " + fr : ""}.` }], PICS_PROMPT, { totalMs: 30000 });
+      } catch (e) { notes.push("Gemini: " + (e as Error).message); }
+      for (const u of (Array.isArray(j?.pages) ? j!.pages : []).slice(0, 4)) {
+        if (out.length >= 3) break;
+        const pg = s(u); if (!/^https:\/\//.test(pg)) continue;
+        const img = await ogImage(pg);
+        if (img) await add(img, "Gemini", pg);
+      }
+      for (const u of (Array.isArray(j?.images) ? j!.images : []).slice(0, 4)) await add(s(u), "Gemini");
+    }
+    return { pics: out, notes };
+  },
+  /** Вибрана картинка → приватна папка й поле photo (фігурка) або photo_box (коробка). */
+  async figPicSave(who, p) {
+    const f = await own(who.uid, Number(p.id));
+    const url = s(p.url); if (!/^https:\/\//.test(url)) fail("Невірна адреса.");
+    const r = await fetchT(url, 15000);
+    const ct = r?.headers.get("content-type") || "";
+    if (!r || !r.ok || !/^image\//.test(ct)) fail("Картинку не вдалося завантажити.");
+    const bin = new Uint8Array(await r!.arrayBuffer());
+    if (bin.length > 6 * 1024 * 1024) fail("Картинка завелика.");
+    const ext = /png/.test(ct) ? "png" : /webp/.test(ct) ? "webp" : "jpg";
+    const path = `${who.uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const up = await raw.storage.from(BUCKET).upload(path, bin, { contentType: ct.split(";")[0], upsert: false });
+    if (up.error) fail("Не вдалося зберегти: " + up.error.message);
+    const field = p.box ? "photo_box" : "photo";
+    const row = chk(await raw.from("figures").update({ [field]: path, updated_at: new Date().toISOString() }).eq("id", f.id).select("*").single(), "figures");
+    await log(who.uid, "🧸 Фігурку змінено", row, `${field}: ${f[field] ?? "—"} → ${path} (з ${s(p.src) || "інтернету"}: ${url.slice(0, 300)})`);
+    return (await withUrls([row]))[0];
   },
   /** Розпізнати: {images?: [base64], text?} → {items} (лише пропозиції). */
   async figAi(who, p) {
