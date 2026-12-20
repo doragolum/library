@@ -65,6 +65,10 @@ async function toRow(uid: number, p: Row): Promise<Row> {
   if ("currency" in p) r.currency = s(p.currency).toUpperCase().slice(0, 3) || "EUR";
   if ("box" in p) { const b = s(p.box); if (b && !BOX.includes(b)) fail("Невірне значення коробки."); r.box = b || null; }
   if ("box_fate" in p) { const b = s(p.box_fate); if (b && !FATE.includes(b)) fail("Невірне значення коробки."); r.box_fate = b || null; }
+  if ("decision" in p) { const b = s(p.decision); if (b && !["keep", "sell", "think"].includes(b)) fail("Невірне рішення."); r.decision = b || null; }
+  if ("sell_stage" in p) { const b = s(p.sell_stage); if (b && !["photo", "listed", "sold"].includes(b)) fail("Невірний етап продажу."); r.sell_stage = b || null; }
+  if ("sell_price" in p) r.sell_price = n(p.sell_price);
+  if ("sold_on" in p) r.sold_on = isoDate(p.sold_on);
   if ("collection" in p) r.collection = s(p.collection).slice(0, 60) || null;
   if ("place_id" in p) {
     const id = n(p.place_id);
