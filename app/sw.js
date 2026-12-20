@@ -1,6 +1,6 @@
 // Nookly (app/) як додаток на телефоні: спершу мережа (оновлення з'являються одразу), без інтернету — остання збережена копія.
 // Запити до бази (інший домен) не кешуються. Сповіщення: той самий формат, що й у кореневому sw.js; натиск відкриває Nookly.
-var CACHE = 'nookly-shell-v1';
+var CACHE = 'nookly-shell-v2';
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
@@ -48,7 +48,8 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (u.origin !== self.location.origin) return;
-  e.respondWith(fetch(req).then(function (res) {
+  // сторінки й скрипти сайту — завжди свіжі з мережі, повз кеш браузера (GitHub Pages віддає їх із кешем на 10 хв)
+  e.respondWith(fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' }).then(function (res) {
     if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
     return res;
   }).catch(function () {
