@@ -32,6 +32,8 @@ input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
 .sun{background:#4B5A8C}
 .scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:env(safe-area-inset-top,0px) 16px 120px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .scr::-webkit-scrollbar{display:none}
+.topfade{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 12px);z-index:25;pointer-events:none;background:linear-gradient(180deg,rgba(226,225,228,.72) 0,rgba(226,225,228,.45) 55%,rgba(226,225,228,0) 100%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%)}
+html[data-theme=dark] .topfade{background:linear-gradient(180deg,rgba(30,34,54,.72) 0,rgba(30,34,54,.45) 55%,rgba(30,34,54,0) 100%)}
 .layer{position:absolute;inset:0;background:var(--bg);z-index:20;animation:in .22s ease-out}
 @keyframes in{from{transform:translateX(30px);opacity:.3}}
 @media(prefers-reduced-motion:reduce){.layer,.sheet{animation:none!important}}
@@ -348,7 +350,7 @@ const st={lf:'all',lsort:'new',lshow:60,cityCase:3,shelf:16,view:'covers',sf:'wa
 /* chrome */
 function shell(){
   $('#app').innerHTML=`<div class="bgfx"><div class="orb glow" style="left:150px;top:-90px;width:380px;height:380px"></div><div class="orb glow" style="left:-160px;top:560px;width:420px;height:420px;opacity:.55"></div></div>
-  <div id="main" class="scr"></div><div id="layers"></div>
+  <div id="main" class="scr"></div><div id="layers"></div><div class="topfade" aria-hidden="true"></div>
   <nav class="tb gl" aria-label="Розділи">${[['home','Головна'],['lib','Бібліотека'],['add','Додати'],['shop','Покупки'],['me','Я']].map(([k,l])=>`<button data-tab="${k}" aria-label="${l}" class="${k==='add'?'add':''}">${I(k==='add'?'plus':k==='shop'?'bag':k,k==='add'?24:22,k==='add'?2.2:1.7)}</button>`).join('')}</nav><div id="ov"></div>`;
   tabIcons();$('#app').addEventListener('click',onClick);
   {let sx=0,sy=0,sid=0;$('#app').addEventListener('touchstart',e=>{const z=e.target.closest('[data-swipe]');sid=z?+z.dataset.swipe:0;if(sid){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});
