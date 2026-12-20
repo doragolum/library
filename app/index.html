@@ -30,7 +30,7 @@ input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
 .sph{background:radial-gradient(circle at 35% 30%,#fff 0,#F1F1F5 28%,#D3D5DF 62%,#BFC4D8 100%);box-shadow:0 26px 34px -18px rgba(30,36,70,.4)}
 .sph.p{background:radial-gradient(circle at 35% 30%,#D4D8E8 0,#A9B5E6 35%,#6F7DB0 75%,#4B5A8C 100%)}
 .sun{background:#4B5A8C}
-.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 120px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:env(safe-area-inset-top,0px) 16px 120px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .scr::-webkit-scrollbar{display:none}
 .layer{position:absolute;inset:0;background:var(--bg);z-index:20;animation:in .22s ease-out}
 @keyframes in{from{transform:translateX(30px);opacity:.3}}
@@ -100,7 +100,7 @@ textarea.field{border-radius:22px;padding:14px 18px;min-height:130px;resize:vert
 .tb button.add{background:#4B5A8C;color:#fff}
 /* sheet */
 .veil{position:absolute;inset:0;background:rgba(20,24,48,.25);z-index:40;display:flex;align-items:flex-end}
-.sheet{width:100%;max-width:100%;max-height:92%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:34px 34px 0 0;padding:10px 18px 28px;background:rgba(240,241,246,.94);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);animation:up .25s ease-out}
+.sheet{width:100%;max-width:100%;max-height:calc(92% - env(safe-area-inset-top,0px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:34px 34px 0 0;padding:10px 18px 28px;background:rgba(240,241,246,.94);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .grab{width:44px;height:5px;border-radius:3px;background:rgba(24,26,36,.2);margin:0 auto 14px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
