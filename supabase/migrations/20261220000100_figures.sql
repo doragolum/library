@@ -64,5 +64,5 @@ grant execute on function figures_summary() to anon, authenticated, service_role
 -- Приватна папка для фото коробок (не публічна: фото видно лише через тимчасові посилання з функції figures).
 insert into storage.buckets (id, name, public) values ('figures', 'figures', false) on conflict (id) do nothing;
 
-insert into log (action, details, owner_id) values ('🧸 Фанко: нові таблиці',
+insert into log (action, details, owner_id) values ('🧱 Фанко: нові таблиці',
   'Додано figures, figure_series, figures_summary(), приватну папку figures. Наявні таблиці й записи не змінено. Погоджено 20.12.', 1);
