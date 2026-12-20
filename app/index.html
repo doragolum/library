@@ -184,6 +184,45 @@ html[data-theme=dark] .cvbtn .cam{color:#181A24}
 .tundo button{white-space:nowrap;flex:none}
 .tundo button{font-weight:700;color:#A9B5E6;font-size:14px;padding:4px 2px}
 html[data-theme=dark] .tundo button{color:#4B5A8C}
+/* Фанко (20.12.2026): фігурки й іграшки, макет «Фанко у Нуклі» */
+.msw{flex:1;min-width:0;max-width:280px;margin-right:auto;display:flex;gap:3px;padding:4px;border-radius:24px}
+.msw button{flex:1;min-height:38px;border-radius:19px;font-size:14px;font-weight:600;color:var(--lbl);white-space:nowrap}
+.msw button.on{background:var(--blk);color:#F1F2F7}
+.fg{position:relative;flex:none;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,var(--f1),var(--f2))}
+.fg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fg .hd,.fg .bd{position:absolute;left:50%;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle at 35% 30%,#fff 0,var(--s1) 35%,var(--s2) 100%);box-shadow:0 10px 14px -8px rgba(30,36,70,.5)}
+.fg .hd{width:52%;aspect-ratio:1/.92;top:14%;border-radius:42%}
+.fg .bd{width:34%;aspect-ratio:1/1.05;top:55%;border-radius:40% 40% 30% 30%}
+.fg .pd{position:absolute;left:18%;right:18%;bottom:7%;height:7%;border-radius:50%;background:rgba(24,26,36,.16)}
+.fg .no{position:absolute;left:7px;top:7px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;background:rgba(255,255,255,.8);color:#2E3140;z-index:2}
+.fg .ok{right:7px;top:7px}
+.fg.miss{background:none;border:1.5px dashed rgba(24,26,36,.25)}
+.fg.miss .hd,.fg.miss .bd{background:rgba(24,26,36,.14);box-shadow:none}
+.fgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px;margin-top:14px}
+.fgc{display:flex;flex-direction:column;text-align:left;min-width:0}
+.fgc .fg{width:100%;aspect-ratio:4/5}
+.fgc .t{font-size:13px;font-weight:600;line-height:1.2;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fgc .a{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fwrap{display:flex;flex-wrap:wrap;gap:8px}
+.f5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.f5 .fg{width:100%;aspect-ratio:4/5;height:auto}
+.fchk{width:26px;height:26px;border-radius:13px;background:var(--blk);color:#F1F2F7;display:flex;align-items:center;justify-content:center;flex:none}
+.fchk.off{background:none;border:1.5px solid rgba(24,26,36,.25);color:transparent}
+.frow{display:flex;align-items:center;gap:10px;min-height:46px;padding:2px 2px;border-bottom:1px solid rgba(24,26,36,.12)}
+.frow .lbl{width:84px;flex:none;font-size:13px}
+.frow input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);padding:8px 0;outline:none}
+.frow input:focus{border-bottom:1.5px solid #4B5A8C}
+.frow.guess input{color:var(--lbl);font-weight:500}
+.fvoice{padding:12px 14px;border-radius:18px 18px 18px 6px;font-size:14px}
+.ffacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ffacts>div{padding:11px 14px;border-radius:20px}
+.ffacts .v{font-size:15px;font-weight:600;margin-top:3px;overflow-wrap:anywhere}
+.pinsel{appearance:none;-webkit-appearance:none;border:0;background:none;font:inherit;font-size:13.5px;font-weight:500;color:inherit;padding:0;outline:none;max-width:150px}
+.fcam{background:var(--blk);color:#F1F2F7}
+html[data-theme=dark] .msw button.on,html[data-theme=dark] .fchk,html[data-theme=dark] .fcam{color:#181A24}
+html[data-theme=dark] .fchk.off{border-color:rgba(235,238,255,.3);color:transparent}
+html[data-theme=dark] .frow{border-color:rgba(235,238,255,.12)}
+html[data-theme=dark] .fg.miss{border-color:rgba(235,238,255,.25)}
+html[data-theme=dark] .fg.miss .hd,html[data-theme=dark] .fg.miss .bd{background:rgba(235,238,255,.14)}
 /* Темна тема (16.12.2026): «Я» → Налаштування → Вигляд (Авто / Світла / Темна). html[data-theme=dark] ставить скрипт угорі сторінки. */
 html[data-theme=dark]{color-scheme:dark;--bg:#161925;--ink:#EEF0F6;--mut:#9BA0B6;--lbl:#A3A8BD;--blk:#F1F2F7;--wh:#232737}
 html[data-theme=dark] body{background:#0B0C12}
@@ -244,6 +283,7 @@ const ddays=s=>Math.round((pd(s)-TODAY)/864e5);
 
 /* icons */
 const P={home:'<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>',lib:'<path d="M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.2l2.9-.8 3.6 15-2.9.8z"/>',plus:'<path d="M12 5v14M5 12h14"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',me:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',back:'<path d="m15 6-6 6 6 6"/>',arr:'<path d="m10 7 5 5-5 5"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',cam:'<rect x="3.5" y="6.5" width="17" height="13" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6.5 10.5 4h3L15 6.5"/>',mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',text:'<path d="M5 6h14M5 11h14M5 16h9"/>',bar:'<path d="M5 5v14M8 5v14M11.5 5v14M14 5v14M17 5v14M19.5 5v14"/>',mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/>',truck:'<path d="M3.5 6.5h11v9h-11zM14.5 9.5h3.5l2.5 3v3h-6z"/><circle cx="7.5" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>',spark:'<path d="M12 4v4M12 16v4M4 12h4M16 12h4M6.5 6.5l2.5 2.5M15 15l2.5 2.5M17.5 6.5 15 9M9 15l-2.5 2.5"/>',grid:'<rect x="4" y="4" width="6.5" height="9" rx="1"/><rect x="13.5" y="4" width="6.5" height="9" rx="1"/><rect x="4" y="15.5" width="6.5" height="4.5" rx="1"/><rect x="13.5" y="15.5" width="6.5" height="4.5" rx="1"/>',spines:'<path d="M5 4v16M9 6v14M13 4v16M17.5 6.5l2.5 13"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',star:'<path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/>',user:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',send:'<path d="M4 12 20 4l-6 16-2.5-6.5z"/>',pin:'<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',jar:'<path d="M8.5 3.5h7M9.5 3.5v2.6C7 7 5.5 9 5.5 11.6V18a2.5 2.5 0 0 0 2.5 2.5h8a2.5 2.5 0 0 0 2.5-2.5v-6.4C18.5 9 17 7 14.5 6.1V3.5"/><path d="M5.5 12.5h13"/>',chart:'<path d="M5 19v-7M10 19V6M15 19v-9M20 19v-4"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/>'};
+P.fig='<rect x="6.5" y="3" width="11" height="9.5" rx="3.6"/><path d="M9.5 12.5v1.5h5v-1.5M8.5 21v-5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5v5"/>';
 P.sync='<path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.3h-4.3M5.5 21v-4.3h4.3"/>';
 const I=(n,s=22,w=1.7)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const ARR=`<i>${I('arr',16,2)}</i>`;
@@ -310,7 +350,7 @@ function shell(){
   $('#app').innerHTML=`<div class="bgfx"><div class="orb glow" style="left:150px;top:-90px;width:380px;height:380px"></div><div class="orb glow" style="left:-160px;top:560px;width:420px;height:420px;opacity:.55"></div></div>
   <div id="main" class="scr"></div><div id="layers"></div>
   <nav class="tb gl" aria-label="Розділи">${[['home','Головна'],['lib','Бібліотека'],['add','Додати'],['shop','Покупки'],['me','Я']].map(([k,l])=>`<button data-tab="${k}" aria-label="${l}" class="${k==='add'?'add':''}">${I(k==='add'?'plus':k==='shop'?'bag':k,k==='add'?24:22,k==='add'?2.2:1.7)}</button>`).join('')}</nav><div id="ov"></div>`;
-  $('#app').addEventListener('click',onClick);
+  tabIcons();$('#app').addEventListener('click',onClick);
   {let sx=0,sy=0,sid=0;$('#app').addEventListener('touchstart',e=>{const z=e.target.closest('[data-swipe]');sid=z?+z.dataset.swipe:0;if(sid){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});
    $('#app').addEventListener('touchend',e=>{if(!sid)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;const b=B.find(x=>x.id===sid);sid=0;if(!b||Math.abs(dx)<50||Math.abs(dy)>Math.abs(dx)*.7)return;const n=serNb(b),t=dx<0?n.next:n.prev;if(t)bookReplace(t.id)},{passive:true})}
   $('#app').addEventListener('input',onInput);
@@ -319,7 +359,7 @@ function shell(){
 function go(t){tab=t;stack=[];$('#layers').innerHTML='';render();$('#main').scrollTop=0}
 function render(){
   document.querySelectorAll('.tb [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  $('#main').innerHTML=({home,lib,shop,me}[tab])();
+  const f=MODE==='funko';$('#main').innerHTML=({home:f?figHome:home,lib:f?figColl:lib,shop,me}[tab])();
 }
 function push(html,key,dark){const d=document.createElement('div');d.className='layer'+(dark?' dkbg':'');d.innerHTML=`<div class="bgfx"><div class="orb glow" style="left:120px;top:-80px;width:380px;height:380px"></div></div><div class="scr">${html}</div>`;d.dataset.key=key||'';$('#layers').appendChild(d);stack.push(d)}
 function pop(){const d=stack.pop();d&&d.remove()}
@@ -329,7 +369,7 @@ let tt,undoFn=null;function toastUndo(m,fn){undoFn=fn;const o=$('#ov');o.innerHT
 function toast(m){const o=$('#ov');o.innerHTML=`<div class="toast" role="status">${esc(m)}</div>`;clearTimeout(tt);tt=setTimeout(()=>o.innerHTML='',2600)}
 function sheet(html){clearTimeout(tt);$('#ov').innerHTML=`<div class="veil" data-act="veil"><div class="sheet" role="dialog"><div class="grab"></div>${html}</div></div>`}
 const closeSheet=()=>$('#ov').innerHTML='';
-const header=()=>`<div class="top"><div class="grow" style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--lbl)"><img src="icons/icon.svg" width="26" height="26" alt="" style="border-radius:7px">Nookly</div><button class="pill gl" data-act="search">${I('search',17)}Пошук</button><button class="av" data-tab="me" aria-label="Профіль">${esc(ME.name[0]||'Я')}</button></div>`;
+const header=()=>`<div class="top">${modeSw()}<button class="ib gl" data-act="search" aria-label="Пошук">${I('search',19)}</button><button class="av" data-tab="me" aria-label="Профіль">${esc(ME.name[0]||'Я')}</button></div>`;
 
 /* ---------- HOME ---------- */
 function orders(){const m={};for(const b of B)if(b.on){const k=(b.sh||'')+'|'+b.on;(m[k]=m[k]||{sh:b.sh,on:b.on,od:b.od,items:[]}).items.push(b);if(b.od&&(!m[k].od||b.od<m[k].od))m[k].od=b.od}return Object.values(m)}
@@ -1126,7 +1166,7 @@ function searchRes(){const s=q.trim().toLowerCase();if(s.length<2)return `<div c
 
 /* ---------- ADD ---------- */
 const add={to:'lib',items:[],shop:'',on:'',sum:'',mode:''};
-function addSheet(){sheet(`<div class="row"><div class="grow" style="font-size:26px;font-weight:600;letter-spacing:-.03em">Додати</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>
+function addSheet(bk){if(!bk&&MODE==='funko'){figAddSheet();return}sheet(`${addSeg('book')}
   <div class="xs" style="margin:16px 4px 8px">Знайти в каталозі Nookly</div>
   <div style="position:relative"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none">${I('search',18)}</span><input class="field gl" id="catq" data-k="catq" type="search" enterkeyhint="search" placeholder="Назва, автор, серія чи ISBN" value="${esc(cat.q)}" autocomplete="off" style="padding-left:42px"></div>
   <div id="catres">${catRes()}</div>
@@ -1226,8 +1266,8 @@ function voiceToggle(){if(!SR){const t=$('#tx');t&&t.focus();return}
   if(voice.on){voice.rec&&voice.rec.stop();return}
   const r=new SR();r.lang='uk-UA';r.continuous=true;r.interimResults=true;const base=($('#tx')||{}).value||'';
   r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;voice.text=(base?base+' ':'')+t;const x=$('#tx');if(x)x.value=voice.text};
-  r.onend=()=>{voice.on=false;voice.rec=null;refreshTop(modeView)};r.onerror=e=>{if(e.error==='not-allowed')toast('Дозволь мікрофон у налаштуваннях браузера')};
-  voice.rec=r;voice.on=true;voice.text=base;r.start();refreshTop(modeView)}
+  r.onend=()=>{voice.on=false;voice.rec=null;refreshTop(voice.view||modeView)};r.onerror=e=>{if(e.error==='not-allowed')toast('Дозволь мікрофон у налаштуваннях браузера')};
+  voice.rec=r;voice.on=true;voice.text=base;r.start();refreshTop(voice.view||modeView)}
 function addSave(){const items=saveItems();if(!items||!items.length)return;const n=items.length,to=add.to;
       const p=to==='order'?api('lbV2NewOrder',{items,shop:add.shop,order_no:add.on,ordered_on:ymd(TODAY),pay_kind:'pre',note:add.sum?('сума '+add.sum+' грн'):null})
         :api('lbApiOrder',{mode:'wish',items}).then(r=>to==='lib'?Promise.all(r.rows.map(id=>api('lbV2Set',{table:'books',id,set:{stage:'library',bought_on:ymd(TODAY),place_id:HOME()}}))):r);
@@ -1322,6 +1362,8 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
   if(d.tab){if(d.tab==='add'){addSheet();return}go(d.tab);return}
   if(d.go){if(d.go==='lib')libSeg=d.seg;else if(d.seg==='way'){shopSeg='orders';st.of='way';st.osh=''}else shopSeg=d.seg;go(d.go);return}
   if(d.book){closeSheet();openBookAsync(Number(d.book));return}
+  if(d.fig){closeSheet();openFig(Number(d.fig));return}
+  if(d.act&&XF[d.act]){XF[d.act](d,t);return}
   if(d.series){closeSheet();push(seriesView(Number(d.series)),'ser:'+d.series);return}
   if(d.author!==undefined){push(authorView(d.author),'aut:'+d.author);return}
   if(d.order){push(orderView(d.order),'ord:'+d.order);return}
@@ -1344,9 +1386,9 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
   if(d.gen!==undefined){sg.gen.has(d.gen)?sg.gen.delete(d.gen):sg.gen.add(d.gen);sg.all=false;refreshTop(suggestView);return}
   if(d.eve){const n=+d.eve;if(sg.size==='custom'&&sg.eve===n){sg.size='any';sg.eve=0}else{sg.eve=n;sg.size='custom';sg.maxP=n*sg.pace}refreshTop(suggestView);return}
   if(d.pace){sg.pace=Math.min(400,Math.max(50,sg.pace+(+d.pace)));if(sg.eve){sg.maxP=sg.eve*sg.pace}refreshTop(suggestView);return}
-  if(d.to){add.to=d.to;addSheet();return}
+  if(d.to){add.to=d.to;addSheet(true);return}
   if(d.to2){add.to=d.to2;if(add.to==='order'&&!add.on){add.shop='';add.on='';add.sum=''}refreshTop(resultView);return}
-  if(d.mode){closeSheet();add.mode=d.mode;push(modeView(),'mode');return}
+  if(d.mode){closeSheet();add.mode=d.mode;voice.view=null;push(modeView(),'mode');return}
   if(d.pick!==undefined){const x=add.items[d.pick];x.on=!x.on;refreshTop(resultView);return}
   if(d.fy){finS.y=d.fy;finS.m=null;refreshTop(finView);return}
   if(d.fm!==undefined){finS.m=+d.fm;refreshTop(finView);return}
@@ -1397,7 +1439,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'story':push(storyView(d.k),'story',true);return;
     case 'storysave':toast('Зроби знімок екрана: картинка вже в розмірі сторіс');return;
     case 'close':case 'veil':closeSheet();return;
-    case 'search':q='';push(searchView(),'search');setTimeout(()=>{const i=$('#sq');i&&i.focus()},50);return;
+    case 'search':if(MODE==='funko'){fq='';push(figSearchView(),'fsearch');setTimeout(()=>{const i=$('#fsq');i&&i.focus()},50);return}q='';push(searchView(),'search');setTimeout(()=>{const i=$('#sq');i&&i.focus()},50);return;
     case 'suggest':push(suggestView(),'sug');if(!ABOUT)loadAbout().then(()=>{const s=stack[stack.length-1];if(s&&s.dataset.key==='sug')refreshTop(suggestView)});return;
     case 'reroll':sg.seed++;refreshTop(suggestView);return;
     case 'aboutmore':OPEN[d.id]=!OPEN[d.id];refreshTop(()=>bookView(Number(d.id)));return;
@@ -1472,7 +1514,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'save':addSave();return;
   }
 }
-function onInput(e){const t=e.target;
+function onInput(e){const t=e.target;if(figInput(t))return;
   if(t.dataset.k==='maxp'){const v=$('#maxpv');v&&(v.textContent=t.value);return}
   if(t.id==='btq'){btq.q=t.value;$('#btlist').innerHTML=btList(btq.i);return}
   if(t.id==='pq'){pla.q=t.value;const tmp=document.createElement('div');tmp.innerHTML=planAddSheet();$('#plist').innerHTML=tmp.querySelector('#plist').innerHTML;return}
@@ -1590,7 +1632,7 @@ function pushOff(){const sub=PU.sub;if(!sub)return pushSheet();const ep=sub.endp
 let PP=null;
 const PP_KIND={streak:'Серія читання',release:'Реліз',onsale:'Уже в продажу',ttn:'Замовлення',lent:'Позичена книга',parcel:'Посилка',week:'Підсумок тижня',month:'Підсумок місяця',news:'Новини серій'};
 const PP_WHEN={'1h':'через годину','22':'о 22:00',tomorrow:'завтра о 9:00',week:'через тиждень'};
-function pushOpen(o){if(!o)return;if(typeof o==='string'){if(o==='streak')jrOpen();return}
+function pushOpen(o){if(!o)return;if(typeof o==='string'){if(o==='streak')jrOpen();if(o==='funko'&&MODE!=='funko')setMode('funko');return}
   PP=o;if(o.do)return ppAct(o.do==='later'?'tomorrow':o.do);
   const b=o.id?B.find(x=>x.id===+o.id):null;
   const btn=(v,t,main)=>`<button class="${main?'blk full':'ghost'}" style="${main?'':'flex:1;'}margin-top:10px" data-act="pp" data-v="${v}">${t}${main?ARR:''}</button>`;
@@ -1788,7 +1830,7 @@ const XA={
   lgmail:()=>loginMail(),lgretry:()=>loginScreen(),
   obaway:()=>{obKeep();ONB.away=true;onbSheet()},obgoal:d=>{obKeep();ONB.goal=+d.v;onbSheet()},obnext:(d,t)=>obNext(t),obadd:()=>{closeSheet();addSheet()},
 };
-function xChange(t){
+function xChange(t){if(figChange(t))return true;
   if(t.dataset.pref){const ch={[t.dataset.pref]:t.checked};api('lbApiPush',{act:'prefs',prefs:ch}).then(r=>{PU.prefs=r.prefs;toast(t.checked?'Увімкнено':'Вимкнено')}).catch(e=>{t.checked=!t.checked;toast(e.message)});return true}
   if(t.dataset.gr&&GR){GR.pick[t.dataset.gr]=t.checked;grSheet();return true}
   if(t.dataset.k==='gr'&&t.files&&t.files[0]){grFile(t.files[0]);return true}
@@ -1833,7 +1875,223 @@ function build(D,N){
 const placeCity=id=>{let p=PL[id];while(p&&p.parent)p=PL[p.parent];return p?p.name:''};
 const HOME=()=>{const c=Object.values(PL).filter(p=>p.kind==='city').sort((a,b)=>a.pos-b.pos);return c[0]?c[0].id:null};
 const KYIV=()=>{const c=Object.values(PL).find(p=>p.kind==='city'&&p.name==='Київ');return c?c.id:null};
-const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView,scov:x=>serCovView(+x)};
+/* ---------- ФАНКО (20.12.2026): фігурки Funko Pop та інші іграшки. Дані — функція figures (таблиці figures, figure_series). ---------- */
+const FGURL=API.replace(/\/api$/,'/figures');
+const figc=(fn,a)=>call(FGURL,fn,a,fn==='figAi');
+let MODE=(()=>{let m='books';try{m=localStorage.getItem('lb.mode')||'books'}catch(e){}const q=/[?&]mode=(funko|books)/.exec(location.search);if(q)m=q[1];return m==='funko'?'funko':'books'})();
+let FIG=[],FSER={},FIGOK=null,FIGERR='',figLoading=null;
+const fgs={seg:'have',fr:'all'};
+function setMode(m){MODE=m==='funko'?'funko':'books';try{localStorage.setItem('lb.mode',MODE)}catch(e){}if(MODE==='funko'&&FIGOK===null)figLoad();tabIcons();while(stack.length)pop();closeSheet();render();$('#main').scrollTop=0}
+function figLoad(){if(figLoading)return figLoading;
+  figLoading=figc('figData').then(r=>{FIG=(r&&r.figures)||[];FSER={};for(const s of (r&&r.series)||[])FSER[s.id]=s;FIGOK=true;FIGERR=''}).catch(e=>{FIGOK=false;FIGERR=e.message||''}).then(()=>{figLoading=null;if(MODE==='funko')refreshAll()});
+  return figLoading}
+function tabIcons(){const b=document.querySelector('.tb [data-tab=lib]');if(!b)return;const f=MODE==='funko';b.innerHTML=I(f?'fig':'lib',22,1.7);b.setAttribute('aria-label',f?'Колекція':'Бібліотека')}
+const modeSw=()=>`<div class="gl msw" role="tablist" aria-label="Розділ">${[['books','Книжки'],['funko','Фанко']].map(([k,l])=>`<button class="${MODE===k?'on':''}" data-act="setmode" data-k="${k}" role="tab" aria-selected="${MODE===k}">${l}</button>`).join('')}</div>`;
+const FPAL=[['#D8DBEA','#B9C0DC','#E9EAF2','#8E98C4'],['#E4E2E6','#C9C8D2','#F2F1F4','#A3A2B2'],['#E6DFD7','#D0C5B8','#F3EEE8','#B8A898'],['#CFD4EA','#A9B2DA','#DFE3F3','#6F7DB0'],['#DCDCE4','#BFC1D0','#EDEDF2','#9095AE']];
+/** Фігурка: фото, якщо є, інакше дві сфери на подіумі (як у макеті). */
+function fgt(f,w,h,o={}){const[f1,f2,s1,s2]=FPAL[hh(String(f&&f.name||'')+(f&&f.number||''))%FPAL.length];
+  const sz=w?`width:${w}px;height:${h||Math.round(w*1.25)}px;`:'',img=f&&f.photo_url&&!o.miss?`<img src="${esc(f.photo_url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'';
+  return `<div class="fg${o.miss?' miss':''}" style="--f1:${f1};--f2:${f2};--s1:${s1};--s2:${s2};${sz}${o.r?`border-radius:${o.r}px`:''}">${img?'':'<div class="hd"></div><div class="bd"></div><div class="pd"></div>'}${img}${o.no&&f&&f.number?`<span class="no">#${esc(f.number)}</span>`:''}${o.ok?`<span class="ok">${I('check',12,2.6)}</span>`:''}</div>`}
+const fSoonSet=()=>FIG.filter(f=>f.status==='soon'||((f.status==='want'||f.status==='way')&&f.release_date&&ddays(f.release_date)>=0));
+const fCnt=()=>({have:FIG.filter(f=>f.status==='have').length,want:FIG.filter(f=>f.status==='want'||f.status==='way').length,soon:fSoonSet().length});
+const fSer=f=>f.series_id&&FSER[f.series_id];
+const fSub=f=>[f.franchise||(fSer(f)||{}).name||(f.kind==='toy'?'Інша іграшка':''),f.exclusive?'ексклюзив':''].filter(Boolean).join(' · ');
+const fTag=f=>f.status==='way'?['передзамовлено','o']:f.status==='want'?['у «Хочу»','']:f.release_date?['анонс','']:['слідкую','d'];
+const CUR_S={EUR:'€',UAH:'грн',USD:'$',GBP:'£'};
+const fPrice=f=>f.price==null?'':(String(f.price).replace('.',','))+NB+(CUR_S[f.currency]||f.currency||'');
+const fPlace=f=>{let p=PL[f.place_id];if(!p)return '';while(p&&p.parent&&p.kind!=='city')p=PL[p.parent];return p?p.name:''};
+const fShelf=f=>{const p=PL[f.place_id];const a=p&&p.kind!=='city'?p.name:'';return [a,f.shelf_note].filter(Boolean).join(', ')};
+const fUA={have:'є в колекції',want:'хочу',soon:'скоро вийде',way:'в дорозі'};
+
+function figWait(){if(FIGOK===null){figLoad();return `<div class="empty"><div class="spin"></div></div>`}
+  if(FIGOK===false)return `<div class="wh" style="padding:20px;margin-top:18px"><div class="b">Фанко ще не підключено до бази</div><div class="sm" style="margin-top:6px">${esc(FIGERR||'База не відповіла.')}</div><button class="ghost" data-act="figretry" style="margin-top:14px;width:100%">Спробувати ще раз</button></div>`;
+  return ''}
+function figEmpty(){return `<div class="wh" style="padding:22px 20px;margin-top:18px;position:relative;overflow:hidden"><div class="orb glow" style="right:-60px;top:-60px;width:180px;height:180px"></div><div style="position:relative"><div class="row" style="gap:8px">${[0,2,4].map(i=>fgt({name:'x'+i},46,58)).join('')}</div><div class="ttl" style="margin-top:16px">Тут буде твоя колекція</div><div class="sm" style="margin-top:4px">Сфотографуй коробку або скажи назву, я заповню картку.</div><button class="blk full" data-act="figadd" style="margin-top:14px">Додати першу фігурку${ARR}</button></div></div>`}
+
+/* Головна в режимі Фанко */
+function figHome(){let h=header();
+  h+=`<div style="margin:18px 4px 0"><div class="big" style="font-size:52px">Фанко</div><div class="big" style="font-size:52px;color:#9A9EB2">і іграшки</div></div>`;
+  const w=figWait();if(w)return h+w;const c=fCnt();
+  h+=`<div class="row" style="gap:10px;margin-top:20px">${[['have','Колекція',c.have,'фігурок'],['want','Хочу',c.want,'фігурок'],['soon','Скоро',c.soon,'анонси']].map(([k,l,n,u])=>`<button class="gl" data-act="fgo" data-k="${k}" style="flex:1;padding:14px;border-radius:24px;text-align:left"><div class="lbl" style="font-size:12.5px">${l}</div><div class="big" style="font-size:32px;margin-top:10px">${n}</div><div class="xs" style="margin-top:4px">${u}</div></button>`).join('')}</div>`;
+  if(!FIG.length)return h+figEmpty();
+  const rel=FIG.filter(f=>f.release_date&&ddays(f.release_date)>=0&&f.status!=='have').sort((a,b)=>a.release_date<b.release_date?-1:1);
+  if(rel.length){const r=rel[0],tg=fTag(r);
+    h+=`<div class="sec"><h2>Скоро вийдуть</h2><span class="sm">${rel.length}</span></div>
+    <button class="wh" data-fig="${r.id}" style="display:flex;width:100%;height:230px;position:relative;overflow:hidden;text-align:left">
+    <div style="width:56%;padding:20px 18px;display:flex;flex-direction:column;position:relative;z-index:2"><div class="big" style="font-size:44px">${D2[pd(r.release_date).getDay()]}</div><div class="big" style="font-size:44px;color:#9A9EB2">${dshort(r.release_date)}</div>
+    <div style="margin-top:auto"><div class="b" style="font-size:14.5px;line-height:1.2">${esc(r.name)}</div><div class="xs" style="margin-top:3px">${esc([r.franchise,r.number?'#'+r.number:''].filter(Boolean).join(', '))}</div><div style="margin-top:8px"><span class="tag ${tg[1]}">${tg[0]}</span></div></div></div>
+    <div style="flex:1;position:relative"><div class="orb" style="left:10px;top:30px;width:190px;height:190px;background:#4B5A8C;opacity:.9"></div><div style="position:absolute;left:30px;top:36px;z-index:2">${fgt(r,108,136)}</div></div></button>
+    ${rel.slice(1,4).map(f=>`<button class="gl lrow" data-fig="${f.id}" style="margin-top:10px">${fgt(f,40,50,{r:12})}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px">${esc(f.name)}</div><div class="xs">${esc(fSub(f))}</div></div><div style="text-align:right"><div class="big" style="font-size:24px">${pd(f.release_date).getDate()}</div><div class="xs">${MON3[pd(f.release_date).getMonth()]}</div></div></button>`).join('')}`}
+  const nw=FIG.filter(f=>f.status==='have').sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||b.id-a.id).slice(0,8);
+  if(nw.length)h+=`<div class="sec"><h2>Нові на полиці</h2><button data-act="fgo" data-k="have">усі ›</button></div><div class="f5">${nw.slice(0,5).map(f=>`<button data-fig="${f.id}" aria-label="${esc(f.name)}">${fgt(f,0,0,{r:14})}</button>`).join('')}</div>`;
+  h+=`<button class="gl lrow" data-act="figlink" style="margin-top:22px"><span class="ib fcam">${I('fig',20)}</span><div class="grow"><div class="b" style="font-size:14px">Посилання для планера</div><div class="xs">відкриває Нуклі одразу на «Фанко»</div></div>${I('arr',16)}</button>`;
+  return h}
+
+/* Колекція: Є / Хочу / Скоро */
+function figColl(){let h=header()+`<div class="h1" style="margin:14px 4px 12px">Колекція</div>`;const w=figWait();if(w)return h+w;const c=fCnt();
+  h+=`<div class="gl seg">${[['have','Є',c.have],['want','Хочу',c.want],['soon','Скоро',c.soon]].map(([k,l,n])=>`<button class="${fgs.seg===k?'on':''}" data-act="fseg" data-k="${k}">${l} <small style="opacity:.65;font-size:12px">${n}</small></button>`).join('')}</div>`;
+  if(!FIG.length)return h+figEmpty();
+  if(fgs.seg==='soon')return h+figSoon();
+  const L=FIG.filter(f=>fgs.seg==='have'?f.status==='have':(f.status==='want'||f.status==='way'));
+  const fr={};let toys=0;for(const f of L){if(f.kind==='toy'){toys++;continue}const k=f.franchise||'Без франшизи';fr[k]=(fr[k]||0)+1}
+  const frs=Object.entries(fr).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'uk'));
+  if(fgs.fr!=='all'&&fgs.fr!=='toys'&&!fr[fgs.fr])fgs.fr='all';
+  h+=`<div class="fwrap" style="margin-top:12px">${[['all','Усі',L.length]].concat(frs.map(([k,n])=>[k,k,n])).concat(toys?[['toys','Інші іграшки',toys]]:[]).map(([k,l,n])=>`<button class="chip ${fgs.fr===k?'on':''}" data-act="ffr" data-k="${esc(k)}">${esc(l)} <small>${n}</small></button>`).join('')}</div>`;
+  const V=L.filter(f=>fgs.fr==='all'||(fgs.fr==='toys'?f.kind==='toy':f.kind!=='toy'&&(f.franchise||'Без франшизи')===fgs.fr)).sort((a,b)=>(a.franchise||'').localeCompare(b.franchise||'','uk')||((+a.number||1e9)-(+b.number||1e9))||a.name.localeCompare(b.name,'uk'));
+  if(!V.length)return h+`<div class="empty">${fgs.seg==='have'?'Тут поки порожньо':'Бажаних фігурок ще немає'}</div>`;
+  return h+`<div class="fgr">${V.map(f=>`<button class="fgc" data-fig="${f.id}">${fgt(f,0,0,{no:1})}<div class="t">${esc(f.name)}</div><div class="a">${esc(fSub(f)||'\u00a0')}</div></button>`).join('')}</div>`}
+function figSoon(){const S=fSoonSet(),dated=S.filter(f=>f.release_date).sort((a,b)=>a.release_date<b.release_date?-1:1),nod=S.filter(f=>!f.release_date);let h='';
+  const row=f=>{const tg=fTag(f),d=f.release_date&&pd(f.release_date);return `<button class="gl lrow" data-fig="${f.id}">${fgt(f,44,55,{r:12})}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px">${esc(f.name)}</div><div class="xs">${esc([f.franchise,f.exclusive?'ексклюзив':''].filter(Boolean).join(' · ')||(f.release_note||''))}</div><span class="tag ${tg[1]}" style="margin-top:6px;min-height:24px;font-size:12px">${tg[0]}</span></div>${d?`<div style="text-align:right"><div class="big" style="font-size:26px">${d.getDate()}</div><div class="xs">${MON3[d.getMonth()]}</div></div>`:''}</button>`};
+  let cur='';for(const f of dated){const d=pd(f.release_date),k=MONN[d.getMonth()]+' '+d.getFullYear();if(k!==cur){cur=k;h+=`<div class="sec"><h2 style="font-size:17px">${k[0].toUpperCase()+k.slice(1)}</h2></div>`}h+=row(f)}
+  if(nod.length)h+=`<div class="sec"><h2 style="font-size:17px">Без дати</h2></div>`+nod.map(row).join('');
+  if(!S.length)h+=`<div class="empty">Анонсів поки немає</div>`;
+  const W=FIG.filter(f=>f.status==='want'||f.status==='way');
+  if(W.length)h+=`<div class="sec"><h2 style="font-size:17px">Хочу · ${W.length}</h2><button data-act="fseg" data-k="want">усі ›</button></div><div class="f5">${W.slice(0,5).map(f=>`<button data-fig="${f.id}" aria-label="${esc(f.name)}">${fgt(f,0,0,{r:14})}</button>`).join('')}</div>`;
+  return h}
+
+/* Картка фігурки */
+function figView(id){const f=FIG.find(x=>x.id===id);if(!f)return backbar('Фігурка');const s=fSer(f);
+  let h=`<div class="top"><button class="pill gl" data-act="back">${I('back',17)}Колекція</button></div>
+  <div class="wh" style="position:relative;overflow:hidden;height:250px;margin-top:6px;display:flex">
+   <div style="padding:20px;position:relative;z-index:2;display:flex;flex-direction:column"><div class="lbl">${f.kind==='toy'?'іграшка':'номер'}</div><div class="big" style="font-size:${f.number?68:40}px;margin-top:4px">${f.number?'#'+esc(f.number):f.kind==='toy'?'':'—'}</div><div style="margin-top:auto">${f.exclusive?`<span class="tag o">${I('star',13,2)}ексклюзив</span>`:''}</div></div>
+   <div class="orb" style="right:-40px;top:52px;width:240px;height:240px;background:#4B5A8C"></div>
+   <label style="position:absolute;right:26px;top:20px;z-index:2;cursor:pointer" aria-label="Змінити фото">${fgt(f,144,180)}<span class="fcam" style="position:absolute;right:-6px;bottom:-6px;width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center">${I('cam',16)}</span><input type="file" accept="image/*" data-k="figph" data-id="${f.id}" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  </div>
+  <div class="ttl" style="margin:16px 4px 2px;font-size:22px">${esc(f.name)}</div><div class="sm" style="margin:0 4px">${esc([s?s.name:'',f.franchise].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' · ')||(f.kind==='toy'?'Інша іграшка':''))}</div>
+  <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap"><span class="tag k">${fUA[f.status]}</span>${f.box?`<span class="tag">${{yes:'в коробці',no:'без коробки',damaged:'коробка пошкоджена'}[f.box]}</span>`:''}${f.exclusive?`<span class="tag">ексклюзив ${esc(f.exclusive)}</span>`:''}${f.variant?`<span class="tag">${esc(f.variant)}</span>`:''}</div>`;
+  const F=f.status==='have'?[['Ціна',fPrice(f)],['Куплено',f.bought_on?dshort(f.bought_on)+' '+f.bought_on.slice(0,4):''],['Де стоїть',fPlace(f)],['Полиця',fShelf(f)]]
+   :[['Ціна',fPrice(f)],[f.release_date&&ddays(f.release_date)<0?'Вийшла':'Вийде',f.release_date?dshort(f.release_date)+' '+f.release_date.slice(0,4):(f.release_note||'')],['Магазин',f.shop||''],[f.status==='way'?'ТТН':'Де стоятиме',f.status==='way'?(f.ttn||''):fPlace(f)]];
+  h+=`<div class="ffacts">${F.map(([l,v])=>`<div class="gl"><div class="lbl">${l}</div><div class="v">${v?esc(v):'<span style="color:var(--mut);font-weight:500">—</span>'}</div></div>`).join('')}</div>`;
+  if(s){const own=FIG.filter(x=>x.series_id===s.id&&x.status==='have'),tot=s.total||0,show=own.slice(0,tot?4:5),miss=tot?Math.max(0,Math.min(5-show.length,tot-own.length)):0;
+    h+=`<div class="sec"><h2 style="font-size:17px">Серія ${esc(s.name)}</h2><span class="sm">${tot?`${own.length} з ${tot}`:plural(own.length,'фігурка','фігурки','фігурок')}</span></div>${tot?`<div class="bar"><i style="width:${Math.min(100,Math.round(own.length/tot*100))}%"></i></div>`:''}
+    <div class="f5" style="margin-top:12px">${show.map(x=>`<button data-fig="${x.id}" aria-label="${esc(x.name)}">${fgt(x,0,0,{ok:1,r:12})}</button>`).join('')}${Array.from({length:miss},(_,i)=>`<div>${fgt({name:'m'+i},0,0,{miss:1,r:12})}</div>`).join('')}</div>`}
+  if(f.note)h+=`<div class="gl" style="padding:14px 16px;margin-top:14px;border-radius:20px"><div class="lbl">Нотатка</div><div style="margin-top:4px;font-size:14.5px">${esc(f.note)}</div></div>`;
+  h+=`<div class="row" style="gap:8px;margin-top:22px">${f.status==='have'?`<button class="blk grow" data-act="fedit" data-id="${f.id}">Змінити${ARR}</button><button class="ghost" data-act="fmove" data-id="${f.id}">Перемістити</button>`:`<button class="blk grow" data-act="fgot" data-id="${f.id}">${f.status==='way'?'Отримала':'Купила'}, у колекцію${ARR}</button><button class="ghost" data-act="fedit" data-id="${f.id}">Змінити</button>`}</div>`;
+  return h}
+
+/* Місця: ті самі, що в книжок */
+function placeOpts(cur){const kids=p=>Object.values(PL).filter(x=>x.parent===p).sort((a,b)=>(a.pos||0)-(b.pos||0));let o=`<option value="">не вказано</option>`;
+  const walk=(p,d)=>{if(d>2||p.kind==='row')return;o+=`<option value="${p.id}"${+cur===p.id?' selected':''}>${'\u00a0\u00a0'.repeat(d)}${esc(p.name)}</option>`;for(const k of kids(p.id))walk(k,d+1)};
+  for(const c of Object.values(PL).filter(p=>!p.parent).sort((a,b)=>(a.pos||0)-(b.pos||0)))walk(c,0);return o}
+const cities=()=>Object.values(PL).filter(p=>p.kind==='city').sort((a,b)=>(a.pos||0)-(b.pos||0));
+
+/* Змінити / нова фігурка вручну */
+const fe={id:0,kind:'funko',status:'have',box:''};
+function figEdit(id,preset){const f=id?FIG.find(x=>x.id===id):Object.assign({kind:fa.kind==='toy'?'toy':'funko',status:fa.to,currency:'EUR'},preset||{});if(!f)return;fe.id=id||0;fe.kind=f.kind||'funko';fe.status=f.status||'have';fe.box=f.box||'';
+  const s=fSer(f),inp=(k,l,v,t='text',im='')=>`<label class="xs" style="display:block;margin:12px 4px 6px">${l}</label><input class="field gl" id="fe_${k}" type="${t}" ${im?`inputmode="${im}"`:''} value="${esc(v??'')}" autocomplete="off">`;
+  const sg=(k,cur,L)=>`<div class="gl seg" id="fe_${k}s">${L.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="feset" data-f="${k}" data-k="${v}">${l}</button>`).join('')}</div>`;
+  sheet(`<div class="shead row"><button class="lnk" data-act="close">Скасувати</button><div class="grow b" style="text-align:center">${id?'Змінити':'Нова'}</div><button class="blk" data-act="fsave" style="padding:0 18px;min-height:40px">Зберегти</button></div>
+  ${sg('kind',fe.kind,[['funko','Фанко'],['toy','Іграшка']])}
+  <div class="xs" style="margin:14px 4px 6px">Статус</div><div class="fwrap" id="fe_statuss">${[['have','Є'],['want','Хочу'],['soon','Скоро'],['way','В дорозі']].map(([v,l])=>`<button class="chip ${fe.status===v?'on':''}" data-act="feset" data-f="status" data-k="${v}">${l}</button>`).join('')}</div>
+  ${inp('name','Назва *',f.name)}<div class="row" style="gap:8px"><div style="width:110px">${inp('number','Номер',f.number,'text','numeric')}</div><div class="grow">${inp('franchise','Франшиза',f.franchise)}</div></div>
+  ${inp('series','Серія',s?s.name:(f.series||''))}<datalist id="fe_serl">${Object.values(FSER).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
+  <div class="row" style="gap:8px"><div class="grow">${inp('exclusive','Ексклюзив (магазин)',f.exclusive)}</div><div class="grow">${inp('variant','Варіант',f.variant)}</div></div>
+  <div class="row" style="gap:8px"><div class="grow">${inp('price','Ціна',f.price,'text','decimal')}</div><div style="width:110px"><label class="xs" style="display:block;margin:12px 4px 6px">Валюта</label><select class="field gl" id="fe_currency">${['EUR','UAH','USD','GBP'].map(c=>`<option${(f.currency||'EUR')===c?' selected':''}>${c}</option>`).join('')}</select></div></div>
+  <div class="row" style="gap:8px"><div class="grow">${inp('release_date','Дата виходу',f.release_date,'date')}</div><div class="grow">${inp('bought_on','Куплено',f.bought_on,'date')}</div></div>
+  ${inp('shop','Де купила',f.shop)}
+  <label class="xs" style="display:block;margin:12px 4px 6px">Де стоїть</label><select class="field gl" id="fe_place_id">${placeOpts(f.place_id)}</select>
+  ${inp('shelf_note','Полиця, уточнення',f.shelf_note)}
+  <div class="xs" style="margin:14px 4px 6px">Коробка</div>${sg('box',fe.box,[['yes','є'],['no','немає'],['damaged','пошкоджена']])}
+  ${inp('ttn','ТТН',f.ttn,'text','numeric')}${inp('note','Нотатка',f.note)}
+  ${id?`<button class="lnk" data-act="fdel" data-id="${id}" style="margin:18px 4px 4px;color:#B5473A">Прибрати з колекції</button>`:''}
+  <div class="sfoot"><button class="blk full" data-act="fsave">Зберегти${ARR}</button></div>`);
+  const sr=$('#fe_series');sr&&sr.setAttribute('list','fe_serl')}
+function feCollect(){const g=k=>(($('#fe_'+k)||{}).value||'').trim();const name=g('name');if(!name){toast('Впиши назву');return null}
+  return {kind:fe.kind,status:fe.status,box:fe.box,name,number:g('number'),franchise:g('franchise'),series:g('series'),exclusive:g('exclusive'),variant:g('variant'),price:g('price'),currency:g('currency'),release_date:g('release_date'),bought_on:g('bought_on'),shop:g('shop'),place_id:g('place_id'),shelf_note:g('shelf_note'),ttn:g('ttn'),note:g('note')}}
+function figPut(r){const i=FIG.findIndex(x=>x.id===r.id);if(i>=0)FIG[i]=r;else FIG.push(r)}
+function figSaveEdit(btn){const p=feCollect();if(!p)return;const id=fe.id;if(id)p.id=id;else p.source='вручну';btn&&(btn.disabled=true);
+  figc('figSave',p).then(r=>{figPut(r);closeSheet();toast(id?'Збережено':'Додала «'+r.name+'»');return figLoad().then(()=>{if(!id){fa.items=[];while(stack.length&&/^(fadd|fchk)/.test(topKey()))pop();fgs.seg=r.status==='have'?'have':r.status==='soon'?'soon':'want';if(tab!=='lib')go('lib');openFig(r.id)}})}).catch(e=>{btn&&(btn.disabled=false);toast('Не збереглося: '+e.message)})}
+function openFig(id){push(figView(id),'fig:'+id)}
+function figMove(id){const f=FIG.find(x=>x.id===id);if(!f)return;
+  sheet(`<div class="ttl" style="font-size:24px">Перемістити</div><div class="sm" style="margin-top:4px">${esc(f.name)}</div><label class="xs" style="display:block;margin:16px 4px 6px">Де стоїть</label><select class="field gl" id="fm_pl">${placeOpts(f.place_id)}</select><label class="xs" style="display:block;margin:12px 4px 6px">Полиця, уточнення</label><input class="field gl" id="fm_sh" value="${esc(f.shelf_note||'')}" placeholder="2, зліва"><button class="blk full" data-act="fmove2" data-id="${id}" style="margin-top:16px">Перемістити${ARR}</button>`)}
+
+/* ---------- Додавання: Книжку | Фанко | Іграшку ---------- */
+const fa={kind:'funko',to:'have',mode:'',items:[],images:[],text:'',pl:'',busy:false};
+const addSeg=cur=>`<div class="gl seg" style="margin-bottom:6px">${[['book','Книжку'],['funko','Фанко'],['toy','Іграшку']].map(([k,l])=>`<button class="${cur===k?'on':''}" data-act="addk" data-k="${k}">${l}</button>`).join('')}</div>`;
+function figAddSheet(){sheet(addSeg(fa.kind)+`
+  <div class="tiles" style="margin-top:12px">${[['photo','cam','Фото коробки',fa.kind==='toy'?'або самої іграшки':'номер і назву прочитаю'],['voice','mic','Голос','скажи назву й номер'],['text','text','Текст','встав назву чи посилання'],['manual','edit','Вручну','сама впишеш усе']].map(([k,i,t,s])=>k==='photo'?`<label class="tile wh" style="cursor:pointer;position:relative"><span class="ic" style="background:#4B5A8C">${I(i,21)}</span><div><div class="b" style="font-size:15.5px">${t}</div><div class="xs" style="margin-top:2px">${s}</div></div><input type="file" accept="image/*" multiple data-k="figshot" style="position:absolute;opacity:0;width:1px;height:1px"></label>`:`<button class="tile gl" data-act="fmode" data-k="${k}"><span class="ic">${I(i,21)}</span><div><div class="b" style="font-size:15.5px">${t}</div><div class="xs" style="margin-top:2px">${s}</div></div></button>`).join('')}</div>
+  <div class="xs" style="margin:16px 4px 8px">Куди</div><div class="fwrap">${[['have','Є'],['want','Хочу'],['soon','Скоро']].map(([k,l])=>`<button class="chip ${fa.to===k?'on':''}" data-act="fto" data-k="${k}">${l}</button>`).join('')}</div>`)}
+function figModeView(){const m=fa.mode,toy=fa.kind==='toy';
+  if(m==='voice')return backbar('Голосом')+`<div class="h1" style="font-size:30px;margin:12px 4px 6px;text-align:center">Говори</div><div class="sm" style="text-align:center">Наприклад: «${toy?'Пушин, плюшевий, хочу':'Гедвіґа, номер 76, вона в мене є'}»</div>
+   <div style="margin:34px 0 26px"><button class="mic ${voice.on?'shake':''}" data-act="voice" aria-label="${voice.on?'Зупинити':'Записати'}">${I('mic',44,1.8)}</button></div>
+   <div class="sm" style="text-align:center;margin-bottom:10px">${voice.on?'Слухаю… натисни ще раз, щоб зупинити':SR?'Натисни мікрофон і говори':'Цей браузер не вміє слухати. Натисни мікрофон на клавіатурі й надиктуй у поле нижче.'}</div>
+   <textarea class="field gl" id="tx" placeholder="Тут зʼявиться те, що я почула. Можна виправити.">${esc(voice.text)}</textarea>
+   <button class="blk full" style="margin-top:12px" data-act="fparse">Розпізнати${ARR}</button>`;
+  return backbar('Текстом')+`<div class="h1" style="font-size:30px;margin:12px 4px 6px">Встав текст</div><div class="sm" style="margin:0 4px 16px">Назва, номер, франшиза, можна кілька рядків.</div>
+   <textarea class="field gl" id="tx" placeholder="${toy?'Пушин, плюшевий':'Гедвіґа #76 Harry Potter&#10;Добі зі шкарпеткою, ексклюзив'}">${esc(fa.text)}</textarea>
+   <button class="blk full" style="margin-top:12px" data-act="fparse">Розпізнати${ARR}</button><div class="note">Нічого не збережу, поки ти не натиснеш «Додати».</div>`}
+function figDup(x){const n=v=>nrm(v).replace(/\s/g,''),num=String(x.number||'').replace(/^#/,'');
+  return FIG.find(f=>(num&&String(f.number||'')===num&&(!x.franchise||!f.franchise||n(f.franchise)===n(x.franchise))&&(f.kind||'funko')===(x.kind||'funko'))||(n(f.name)&&n(f.name)===n(x.name)&&(!num||!f.number||String(f.number)===num)))||null}
+const FROWS=[['name','Назва'],['number','Номер'],['series','Серія'],['franchise','Франшиза'],['exclusive','Ексклюзив'],['variant','Варіант'],['release_date','Вийде'],['release_note','Коли'],['price','Ціна']];
+function figItems(list){return (list||[]).map((x,i)=>{const seen=new Set(x.seen||[]);const on={};for(const[k]of FROWS)if(x[k]!==''&&x[k]!=null)on[k]=k==='name'||seen.has(k)||fa.mode==='manual';
+  return {x:Object.assign({},x,{number:String(x.number||'')}),on,guess:Object.fromEntries(FROWS.map(([k])=>[k,!(k==='name'||seen.has(k))])),use:true,img:fa.images.length===list.length?i:(list.length===1&&fa.images.length?0:-1),dup:null}})}
+function figCheckView(){const n=fa.items.filter(it=>it.use).length,multi=fa.items.length>1;
+  const src=fa.mode==='photo'?'Знайшла за фото коробки':fa.mode==='voice'?'Почула голосом':'Знайшла в тексті';
+  let h=`<div class="top"><button class="pill gl" data-act="back">${I('back',17)}Назад</button></div><div class="h1" style="font-size:34px;margin:10px 4px 2px">Перевір</div><div class="sm" style="margin:0 4px 14px">${src}</div>`;
+  fa.items.forEach((it,i)=>{const x=it.x,d=figDup(x),img=it.img>=0&&fa.images[it.img]?`data:image/jpeg;base64,${fa.images[it.img]}`:'';
+    const fake=Object.assign({},x,{photo_url:img});
+    h+=`<div ${multi?'class="gl" style="padding:12px;border-radius:24px;margin-bottom:12px"':''}>${multi?`<div class="row" style="margin-bottom:8px"><div class="b grow">${i+1}. ${esc(x.name)}</div><button class="fchk ${it.use?'':'off'}" data-act="fuse" data-i="${i}" aria-label="Додати цю">${I('check',13,2.6)}</button></div>`:''}
+    <div class="row" style="gap:12px;align-items:stretch"><div class="gl" style="padding:7px;border-radius:22px;flex:none">${fgt(fake,96,120,{no:1})}</div>${fa.mode!=='photo'&&fa.text?`<div class="fvoice gl grow" style="align-self:center"><div class="lbl" style="margin-bottom:4px">${I(fa.mode==='voice'?'mic':'text',13)} ${fa.mode==='voice'?'голосом':'текстом'}</div>«${esc(fa.text.length>120?fa.text.slice(0,118)+'…':fa.text)}»</div>`:`<div class="grow sm" style="align-self:center">${img?'Фото збережу в картку.':''}</div>`}</div>
+    <div style="margin-top:12px">${FROWS.filter(([k])=>x[k]!==''&&x[k]!=null).map(([k,l])=>`<div class="frow${it.guess[k]?' guess':''}"><span class="lbl">${l}</span><input data-fi="${i}" data-ff="${k}" value="${esc(k==='number'&&x[k]?'#'+x[k]:k==='price'&&x[k]!=null?x[k]+(x.currency?' '+x.currency:''):x[k])}" ${k==='name'?'':''} aria-label="${l}"><button class="fchk ${it.on[k]?'':'off'}" data-act="fon" data-i="${i}" data-k="${k}" aria-label="Зберегти поле ${l}"${k==='name'?' disabled style="opacity:.9"':''}>${I('check',13,2.6)}</button></div>`).join('')}</div>
+    <div class="xs" style="margin:8px 4px 0">${FROWS.some(([k])=>it.guess[k]&&x[k]!==''&&x[k]!=null)?`${I('search',12)} сірим — те, що Gemini знає сам, без фото; познач, що зберегти · `:''}${d?`<button class="tag o" data-fig="${d.id}" style="min-height:22px;font-size:11.5px">вже є: ${esc(fUA[d.status])} ›</button>`:'такої ще немає в колекції'}</div></div>`});
+  const cs=cities();
+  h+=`<div class="fwrap" style="margin-top:14px">${[['have','Є'],['want','Хочу'],['soon','Скоро']].map(([k,l])=>`<button class="chip ${fa.to===k?'on':''}" data-act="fto2" data-k="${k}">${l}</button>`).join('')}${cs.length?`<span class="chip">${I('pin',14)}<select class="pinsel" data-k="fapl" aria-label="Де стоїть"><option value="">місце?</option>${cs.map(c=>`<option value="${c.id}"${String(fa.pl)===String(c.id)?' selected':''}>${esc(c.name)}</option>`).join('')}</select></span>`:''}</div>`;
+  const lab=fa.to==='have'?'Додати в колекцію':fa.to==='want'?'Додати в «Хочу»':'Додати в «Скоро»';
+  h+=`<div style="height:80px"></div><div class="stick"><button class="blk full" data-act="fsavemany"${n?'':' disabled'}>${lab}${multi?` (${n})`:''}${ARR}</button></div>`;
+  return h}
+function figParse(p){fa.items=[];push(loadingView('Розпізнаю…','шукаю номер, назву й серію, перевіряю дублі'),'fload');
+  p.then(r=>{pop();const L=(r&&r.items)||[];if(!L.length){toast('Не знайшла фігурок. Спробуй інакше або впиши вручну.');return}fa.items=figItems(L);if(!fa.pl&&fa.to==='have'){const c=cities()[0];fa.pl=c?c.id:''}push(figCheckView(),'fchk')}).catch(e=>{pop();toast(e.message)})}
+function figSaveMany(btn){const sel=fa.items.filter(it=>it.use);if(!sel.length)return;btn.disabled=true;btn.firstChild&&(btn.firstChild.textContent='Зберігаю…');
+  const up=sel.map(it=>it.img>=0&&fa.images[it.img]?figc('figPhoto',{data:fa.images[it.img]}).then(r=>r.path).catch(()=>null):Promise.resolve(null));
+  Promise.all(up).then(paths=>{const items=sel.map((it,j)=>{const x=it.x,o={kind:x.kind||fa.kind||'funko',status:fa.to,source:{photo:'фото коробки',voice:'голос',text:'текст'}[fa.mode]||'вручну'};
+      for(const[k]of FROWS)if(it.on[k]){let v=x[k];if(k==='number')v=String(v||'').replace(/^#/,'');if(k==='price'){o.price=v;o.currency=x.currency||'EUR';continue}o[k]=v}
+      if(fa.pl&&fa.to==='have')o.place_id=fa.pl;if(paths[j])o.photo=paths[j];if(fa.to==='have')o.bought_on=ymd(TODAY);return o});
+    return figc('figSaveMany',{items})}).then(r=>{for(const f of r.figures||[])figPut(f);const n=(r.figures||[]).length;fa.items=[];fa.images=[];fa.text='';
+      while(stack.length)pop();fgs.seg=fa.to==='have'?'have':fa.to;fgs.fr='all';if(tab!=='lib')go('lib');else render();toast(n===1?'Додала «'+r.figures[0].name+'»':'Додала '+plural(n,'фігурку','фігурки','фігурок'));figLoad()})
+   .catch(e=>{btn.disabled=false;toast('Не збереглося: '+e.message);refreshTop(figCheckView)})}
+function figSearchView(){return backbar('Пошук')+`<input class="field gl" id="fsq" data-k="fsq" type="search" placeholder="Назва, номер чи франшиза" value="${esc(fq)}" autocomplete="off"><div id="fsres">${figSearchRes()}</div>`}
+let fq='';
+function figSearchRes(){const s=nrm(fq);if(s.length<1)return `<div class="empty">Почни вводити</div>`;const L=FIG.filter(f=>nrm([f.name,f.number,f.franchise,f.exclusive,(fSer(f)||{}).name].join(' ')).includes(s.replace(/^#/,'')));
+  return L.length?L.slice(0,40).map(f=>`<button class="gl lrow" data-fig="${f.id}" style="margin-top:8px">${fgt(f,40,50,{r:12})}<div class="grow" style="min-width:0"><div class="b" style="font-size:14px">${esc(f.name)}${f.number?' #'+esc(f.number):''}</div><div class="xs">${esc(fUA[f.status])}${fSub(f)?' · '+esc(fSub(f)):''}</div></div></button>`).join(''):`<div class="empty">Нічого не знайшла</div>`}
+const FIGLINK=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'?mode=funko';
+const XF={
+  setmode:d=>setMode(d.k),
+  figretry:()=>{FIGOK=null;render();figLoad()},
+  figadd:()=>{fa.kind='funko';figAddSheet()},
+  fgo:d=>{fgs.seg=d.k;fgs.fr='all';go('lib')},
+  fseg:d=>{fgs.seg=d.k;fgs.fr='all';if(stack.length){while(stack.length)pop()}render();$('#main').scrollTop=0},
+  ffr:d=>{fgs.fr=d.k;render()},
+  fedit:d=>figEdit(+d.id),
+  feset:d=>{fe[d.f]=d.k;const box=$('#fe_'+d.f+'s');if(box)box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===d.k))},
+  fsave:(d,t)=>figSaveEdit(t),
+  fdel:d=>{const f=FIG.find(x=>x.id===+d.id);if(!f)return;sheet(`<div class="ttl" style="font-size:22px">Прибрати «${esc(f.name)}»?</div><div class="sm" style="margin-top:6px">Запис зникне з колекції, а в журналі змін лишиться копія.</div><div class="row" style="gap:8px;margin-top:16px"><button class="ghost grow" data-act="close">Ні</button><button class="blk grow" data-act="fdel2" data-id="${f.id}" style="justify-content:center;padding:0 14px">Так, прибрати</button></div>`)},
+  fdel2:(d,t)=>{t.disabled=true;figc('figDelete',{id:+d.id}).then(()=>{FIG=FIG.filter(x=>x.id!==+d.id);closeSheet();while(stack.length)pop();render();toast('Прибрала')}).catch(e=>{t.disabled=false;toast(e.message)})},
+  fmove:d=>figMove(+d.id),
+  fmove2:(d,t)=>{t.disabled=true;figc('figSave',{id:+d.id,place_id:($('#fm_pl')||{}).value||'',shelf_note:($('#fm_sh')||{}).value||''}).then(r=>{figPut(r);closeSheet();refreshAll();toast('Перемістила')}).catch(e=>{t.disabled=false;toast(e.message)})},
+  fgot:(d,t)=>{t.disabled=true;const c=cities()[0];const f=FIG.find(x=>x.id===+d.id)||{};figc('figSave',Object.assign({id:+d.id,status:'have',bought_on:f.bought_on||ymd(TODAY)},!f.place_id&&c?{place_id:c.id}:{})).then(r=>{figPut(r);refreshAll();toast('У колекції')}).catch(e=>{t.disabled=false;toast(e.message)})},
+  addk:d=>{if(d.k==='book'){fa.kind='funko';closeSheet();addSheet(true);return}fa.kind=d.k;figAddSheet()},
+  fto:d=>{fa.to=d.k;figAddSheet()},
+  fto2:d=>{fa.to=d.k;if(d.k==='have'&&!fa.pl){const c=cities()[0];fa.pl=c?c.id:''}refreshTop(figCheckView)},
+  fmode:d=>{fa.mode=d.k;closeSheet();fa.images=[];if(d.k==='manual'){figEdit(0,{kind:fa.kind==='toy'?'toy':'funko'});return}voice.text='';voice.view=figModeView;push(figModeView(),'fadd')},
+  fparse:()=>{const t=(($('#tx')||{}).value||'').trim();if(!t){toast('Скажи чи впиши хоча б назву');return}voice.rec&&voice.rec.stop();fa.text=t;fa.images=[];figParse(figc('figAi',{text:t+(fa.kind==='toy'?'\n(це іграшка, не Funko)':'')}))},
+  fon:d=>{const it=fa.items[+d.i];if(!it||d.k==='name')return;it.on[d.k]=!it.on[d.k];refreshTop(figCheckView)},
+  fuse:d=>{const it=fa.items[+d.i];if(!it)return;it.use=!it.use;refreshTop(figCheckView)},
+  fsavemany:(d,t)=>figSaveMany(t),
+  figlink:()=>{const u=FIGLINK();copyText(u);sheet(`<div class="ttl" style="font-size:24px">Посилання для планера</div><div class="sm" style="margin-top:6px">Скопіювала. Воно відкриває Нуклі одразу на «Фанко». Числа для плитки планер бере з бази функцією figures_summary(): є, хочу, скоро.</div><div class="field gl" style="margin-top:14px;display:flex;align-items:center;font-size:13px;overflow-wrap:anywhere;padding:12px 16px;min-height:0">${esc(u)}</div><button class="blk full" data-act="close" style="margin-top:14px">Готово${ARR}</button>`)},
+};
+/** Поле на екрані «Перевір» змінене руками → значення й галочка. */
+function figInput(t){if(t.dataset.k==='fsq'){fq=t.value;const r=$('#fsres');r&&(r.innerHTML=figSearchRes());return true}
+  if(t.dataset.fi===undefined)return false;const it=fa.items[+t.dataset.fi];if(!it)return true;const k=t.dataset.ff;let v=t.value.trim();
+  if(k==='number')v=v.replace(/^#/,'');if(k==='price'){const m=v.match(/[\d.,]+/);it.x.price=m?m[0].replace(',','.'):'';const c=v.match(/€|eur|грн|uah|\$|usd|£|gbp/i);if(c)it.x.currency={'€':'EUR',eur:'EUR','грн':'UAH',uah:'UAH','$':'USD',usd:'USD','£':'GBP',gbp:'GBP'}[c[0].toLowerCase()]||it.x.currency}else it.x[k]=v;
+  it.on[k]=!!v||k==='name';it.guess[k]=false;const row=t.closest('.frow');if(row){row.classList.remove('guess');const b=row.querySelector('.fchk');b&&b.classList.toggle('off',!it.on[k])}return true}
+function figChange(t){
+  if(t.dataset.k==='fapl'){fa.pl=t.value;return true}
+  if(t.dataset.k==='figshot'&&t.files&&t.files.length){const fs=[...t.files].slice(0,4);fa.mode='photo';fa.text='';closeSheet();
+    figParse(Promise.all(fs.map(f=>shrink(f,1400))).then(imgs=>{fa.images=imgs;return figc('figAi',{images:imgs,text:fa.kind==='toy'?'(це іграшка, не Funko)':''})}));return true}
+  if(t.dataset.k==='figph'&&t.files&&t.files[0]){const id=+t.dataset.id;toast('Завантажую фото…');shrink(t.files[0],1400).then(data=>figc('figPhoto',{data})).then(r=>figc('figSave',{id,photo:r.path})).then(r=>{figPut(r);refreshAll();toast('Фото змінено')}).catch(e=>toast('Не вдалося: '+e.message));return true}
+  return false}
+
+const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView,scov:x=>serCovView(+x),fig:x=>figView(+x),fchk:figCheckView,fadd:figModeView,fsearch:figSearchView};
 function refreshAll(){if(!$('#main'))return;const y=$('#main').scrollTop;render();$('#main').scrollTop=y;
   for(const d of stack){const k=d.dataset.key||'',i=k.indexOf(':'),f=VIEWS[i<0?k:k.slice(0,i)];if(!f)continue;const sc=d.querySelector('.scr'),yy=sc.scrollTop;sc.innerHTML=f(i<0?'':k.slice(i+1));sc.scrollTop=yy}}
 let booted=false,loadedAt=0,loading=null;
