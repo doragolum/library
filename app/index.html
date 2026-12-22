@@ -1944,7 +1944,7 @@ const XA={
   pagain:()=>{placeStart(ps.hist.filter(x=>!x.to).map(x=>x.id));placeTop()},
   pfin:()=>{pop();refreshAll();WQ.then(reload)},
   parcost:d=>sheet(`<div class="ttl" style="font-size:24px">Скільки коштувала посилка?</div><input class="field gl" id="parc" inputmode="decimal" placeholder="Ціна перевезення, €" aria-label="Ціна перевезення, €" style="margin-top:14px"><button class="blk full" style="margin-top:14px" data-act="parcost2" data-id="${+d.id}">Зберегти${ARR}</button>`),
-  parcost2:d=>{const v=parCost($('#parc').value),p=PAR.find(x=>x.id===+d.id);if(!v||!p){toast('Впиши лише число, наприклад 70');return}p.cost=v;closeSheet();refreshAll();wq('lbV2Set',{table:'parcels',id:p.id,set:{cost:v,currency:'EUR'}})},
+  parcost2:d=>{const v=parCost($('#parc').value),p=PAR.find(x=>x.id===+d.id);if(v==null||v===false||!p){toast('Впиши лише число, наприклад 70 або 0');return}p.cost=v;closeSheet();refreshAll();wq('lbV2Set',{table:'parcels',id:p.id,set:{cost:v,currency:'EUR'}})},
   nbook:d=>{const id=+d.id;if(id)bookReplace(id)},
   croot:()=>{const y=$('#main').scrollTop;while(stack.length)pop();closeSheet();render();$('#main').scrollTop=y},
   cser:d=>{const k='ser:'+d.id,i=stack.findIndex(x=>x.dataset.key===k);if(i>=0){while(stack.length>i+1)pop()}else push(seriesView(+d.id),k)},

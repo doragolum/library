@@ -150,15 +150,23 @@ for (const theme of ['dark', 'light']) {
       await page.waitForTimeout(200);
       assert.ok(!calls.some((c) => c.fn === 'lbV2Create'), 'текст замість ціни не мав створити посилку');
       assert.ok(/Не зрозуміла ціну/.test(await page.innerText('#ov')), 'немає підказки про ціну');
+      // ціна: 0 (мама везла у валізі) — справжня ціна, порожньо — без ціни, «70 €» — 70
       await page.click('[data-act=pksent]');
-      await page.fill('#pkcost', '70 €');
+      await page.fill('#pkcost', '0');
       await page.click('[data-act=pksent2]');
       await page.waitForTimeout(500);
       const cr = calls.filter((c) => c.fn === 'lbV2Create');
-      assert.strictEqual(cr.length, 1); assert.strictEqual(cr[0].a.row.cost, 70);
+      assert.strictEqual(cr.length, 1); assert.strictEqual(cr[0].a.row.cost, 0, 'ціна 0 стала ' + cr[0].a.row.cost);
       assert.deepStrictEqual(cr[0].a.books.length, 1, 'у нову посилку пішли книжки, що вже їдуть');
-      done(cfg.name + ': ціна «70 €» → 70, текст → підказка, книжки з посилки, що їде, не дублюються');
       await page.click('.tb [data-tab=home]'); await page.waitForTimeout(300);
+      assert.ok(/0\s€/.test(await page.innerText('#main')), 'на картці посилки немає «0 €»');
+      // «＋ вписати ціну» в посилці 1: порожньо — не пише, «70 €» — пише 70
+      await page.click('[data-act=parcost][data-id="1"]'); await page.fill('#parc', ''); await page.click('[data-act=parcost2]'); await page.waitForTimeout(200);
+      assert.ok(!calls.some((c) => c.fn === 'lbV2Set' && c.a.table === 'parcels'), 'порожня ціна записалась');
+      await page.click('[data-act=parcost][data-id="1"]'); await page.fill('#parc', '70 €'); await page.click('[data-act=parcost2]'); await page.waitForTimeout(300);
+      const pc = calls.find((c) => c.fn === 'lbV2Set' && c.a.table === 'parcels');
+      assert.ok(pc && pc.a.set.cost === 70, '«70 €» через «вписати ціну» не стало 70');
+      done(cfg.name + ': ціна 0 → 0 (і на картці «0 €»), порожньо → без ціни, «70 €» → 70, текст → підказка; книжки з посилки, що їде, не дублюються');
       await snap('04-home-two');
       // посилка 2 (щойно створена, 1 книжка) — без ціни через «вписати ціну»: порожнє поле не зберігається
       const pg = await page.$$eval('[data-act=pgot]', (e) => e.map((x) => +x.dataset.id));
@@ -177,7 +185,7 @@ for (const theme of ['dark', 'light']) {
       await snap('07-got-one-off');
       assert.ok((await page.innerText('[data-act=gpok]')).includes('19 з 20'));
       await page.click('[data-act=gpok]'); await page.waitForTimeout(500);
-      const parSet = calls.find((c) => c.fn === 'lbV2Set' && c.a.table === 'parcels');
+      const parSet = calls.find((c) => c.fn === 'lbV2Set' && c.a.table === 'parcels' && c.a.set.got_on);
       assert.ok(parSet && parSet.a.set.got_on, 'посилка не отримала got_on');
       assert.ok(calls.some((c) => c.fn === 'lbV2Set' && c.a.id === off && c.a.set.parcel_id === null), 'неприїхала не лишилась у Києві');
       done(cfg.name + ': «Що приїхало?» — усі, жодної (вимкнено), 19 з 20');
