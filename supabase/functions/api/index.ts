@@ -1071,7 +1071,9 @@ async function v2BookSet(id: number, set: Row) {
   const upd: Row = {}; const notes: string[] = [];
   for (const [k, v] of Object.entries(set || {})) {
     if (!V2_BOOK.has(k)) fail(`Поле ${k} не можна змінювати.`);
-    const val = v2Val(k, v);
+    let val = v2Val(k, v);
+    // 22.12: ISBN у тому ж вигляді, що в catalog (13 цифр, без дефісів і пробілів)
+    if (k === "isbn" && val != null) { val = isbnKey(val); if (!val) fail("ISBN має бути з 10 або 13 цифр."); }
     if (JSON.stringify(val) === JSON.stringify(b[k] ?? null)) continue;
     upd[k] = val; notes.push(`${k}: ${b[k] ?? "—"} → ${val ?? "—"}`);
   }
@@ -1091,6 +1093,8 @@ async function v2BookSet(id: number, set: Row) {
   }
   if (upd.read_status === "прочитано" && !upd.finished_on && !b.finished_on) upd.finished_on = today();
   if (upd.read_status === "читаю" && !b.started_on && !upd.started_on) upd.started_on = today();
+  // 22.12: books.isbn посилається на catalog — новий ISBN спершу додається в каталог, як в інших шляхах
+  if (upd.isbn) await ensureCatalog(upd.isbn, { ...b, ...upd });
   chk(await db.from("books").update(upd).eq("id", id), "books");
   if ("author" in upd) await v2SyncAuthors(id, upd.author || "");
   if (upd.started_on) await v2Event(id, "started", upd.started_on);
