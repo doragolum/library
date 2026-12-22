@@ -249,6 +249,24 @@ html[data-theme=dark] .fsrt .prog{background:#2B2F45}
 html[data-theme=dark] .fbt button{color:#ECEAF2}
 html[data-theme=dark] .fk1{background:#2A3150}html[data-theme=dark] .fk2{background:#33343D}html[data-theme=dark] .fk3{background:#4A3121}
 html[data-theme=dark] .fg.miss .hd,html[data-theme=dark] .fg.miss .bd{background:rgba(235,238,255,.14)}
+/* Посилка: отримала → розкласти по полицях (23.12.2026) */
+.pkbar{gap:3px;margin-top:16px;height:10px;border-radius:5px;background:rgba(24,26,36,.08);overflow:hidden}.pkbar i{height:100%}
+html[data-theme=dark] .pkbar{background:rgba(235,238,255,.12)}
+.pstep{display:flex;gap:4px;margin:8px 4px 0}.pstep i{flex:1;height:4px;border-radius:2px;background:rgba(127,130,150,.28)}.pstep i.on{background:var(--blk)}.pstep i.cur{background:#7584BE}
+.pund{display:flex;align-items:center;gap:8px;min-height:36px;margin:6px 4px 0;font-size:13px;color:var(--lbl)}
+.pund span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pund button{min-height:36px;padding:0 4px;font-weight:700;color:#4B5A8C}
+html[data-theme=dark] .pund button{color:#A9B5E6}
+.pcard{animation:in .22s ease-out}
+@media(prefers-reduced-motion:reduce){.pcard{animation:none}}
+.pshelf{display:flex;gap:8px;align-items:flex-end;padding:0 6px;height:80px;overflow:hidden;position:relative;z-index:2}
+.pshelf.sm{height:68px}.pshelf.sm .pgap{width:42px;height:63px}
+.pgap{width:50px;height:75px;flex:none;border-radius:4px 7px 7px 4px;border:2px dashed #7584BE;background:rgba(117,132,190,.14);display:flex;align-items:center;justify-content:center;color:#4B5A8C;font-size:12px;font-weight:700}
+html[data-theme=dark] .pgap{color:#C3CCF0;border-color:#8E9BD0}
+.popt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.popt .chip{white-space:normal}
+html[data-theme=dark] .popt .chip:not(.on){background:rgba(235,238,255,.1)}
+.shn{width:40px;height:40px;border-radius:20px;background:var(--blk);color:#F1F2F7;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px;font-weight:600}
+html[data-theme=dark] .shn{color:#181A24}
 /* Темна тема (16.12.2026): «Я» → Налаштування → Вигляд (Авто / Світла / Темна). html[data-theme=dark] ставить скрипт угорі сторінки. */
 html[data-theme=dark]{color-scheme:dark;--bg:#161925;--ink:#EEF0F6;--mut:#9BA0B6;--lbl:#A3A8BD;--blk:#F1F2F7;--wh:#232737}
 html[data-theme=dark] body{background:#0B0C12}
@@ -279,6 +297,9 @@ html[data-theme=dark] .spin{border-color:rgba(235,238,255,.14);border-top-color:
 html[data-theme=dark] .dash{border-color:rgba(235,238,255,.3)!important}
 html[data-theme=dark] .stripe{background:repeating-linear-gradient(135deg,rgba(235,238,255,.2) 0 3px,rgba(235,238,255,.05) 3px 6px)}
 html[data-theme=dark] .tgl{background:rgba(235,238,255,.2)}
+html[data-theme=dark] .pc{background:rgba(235,238,255,.12);color:#D5D8E6}
+html[data-theme=dark] .pc.on{background:#F1F2F7;color:#181A24}
+.nw{color:#3E4C7A;font-weight:700}html[data-theme=dark] .nw{color:#A9B5E6}
 html[data-theme=dark] select option{background:#232737;color:#EEF0F6}
 /* вбудовані світлі підкладки й рамки в розмітці */
 html[data-theme=dark] [style*="rgba(255,255,255,.7)"],html[data-theme=dark] [style*="rgba(255,255,255,.6)"],html[data-theme=dark] [style*="rgba(255,255,255,.5)"]{background:rgba(235,238,255,.1)!important}
@@ -333,7 +354,7 @@ const setB=(id,set,ok)=>api('lbV2Set',{table:'books',id,set}).then(r=>{ok&&toast
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function copyText(t){try{navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
 let ORD={},ME={name:'Даша'};
-const F=b=>{const o=(b.order_id&&ORD[b.order_id])||{};return{id:b.id,st:b.stage,t:b.title||'',a:b.author||'',sid:b.series_id||null,sn:b.series_num==null?null:+b.series_num,p:b.pages?+b.pages:null,g:b.genre||'',pr:b.price==null?null:+b.price,rel:b.release||null,sh:b.shop||o.shop||null,on:b.order_no||o.order_no||null,od:b.ordered_on||o.ordered_on||null,rs:b.read_status||'не читала',r:b.rating==null?null:+b.rating,pl:b.place_id||null,place:b.place||'',lt:b.lent_to||null,rb:b.return_by||null,pub:b.publisher||'',fin:b.finished_on||null,np:b.np_status||'',wk:b.wish_kind||'',av:b.avail||'',c:/^https?:\/\//.test(b.cover||'')?b.cover:null,lang:b.lang==='англійська'?'en':'uk',isbn:b.isbn||null,bo:b.bought_on||null,kp:b.kyiv_prio?+b.kyiv_prio||0:0,ttn:b.ttn||'',oid:b.order_id||null}};
+const F=b=>{const o=(b.order_id&&ORD[b.order_id])||{};return{id:b.id,st:b.stage,t:b.title||'',a:b.author||'',sid:b.series_id||null,sn:b.series_num==null?null:+b.series_num,p:b.pages?+b.pages:null,g:b.genre||'',pr:b.price==null?null:+b.price,rel:b.release||null,sh:b.shop||o.shop||null,on:b.order_no||o.order_no||null,od:b.ordered_on||o.ordered_on||null,rs:b.read_status||'не читала',r:b.rating==null?null:+b.rating,pl:b.place_id||null,place:b.place||'',lt:b.lent_to||null,rb:b.return_by||null,pub:b.publisher||'',fin:b.finished_on||null,np:b.np_status||'',wk:b.wish_kind||'',av:b.avail||'',c:/^https?:\/\//.test(b.cover||'')?b.cover:null,lang:b.lang==='англійська'?'en':'uk',isbn:b.isbn||null,bo:b.bought_on||null,kp:b.kyiv_prio?+b.kyiv_prio||0:0,ttn:b.ttn||'',oid:b.order_id||null,pid:b.parcel_id||null}};
 const isLib=b=>b.st==='library';
 const isWish=b=>b.st==='wish';
 const isWay=b=>['ordered','ttn','delivered','shipped'].includes(b.st);
@@ -418,6 +439,7 @@ function home(){
   let h=header();
   h+=`<div style="margin:18px 4px 0"><div class="big" style="font-size:52px">${DAYS[d.getDay()]}</div><div class="big" style="font-size:52px;color:#9A9EB2">${d.getDate()} ${MON[d.getMonth()]}</div></div>`;
   h+=`<div class="row" style="gap:10px;margin-top:20px">${[['lib','books','Бібліотека',B.filter(isLib).length,'книжок'],['shop','wish','Бажанки',B.filter(isWish).length,'хочу'],['shop','way','В дорозі',nWay,'книжок']].map(([t,s,l,n,u])=>`<button class="gl" data-go="${t}" data-seg="${s}" style="flex:1;padding:14px;border-radius:24px;text-align:left"><div class="lbl" style="font-size:12.5px">${l}</div><div class="big" style="font-size:32px;margin-top:10px">${n}</div><div class="xs" style="margin-top:4px">${u}</div></button>`).join('')}</div>`;
+  h+=parCards();
   // mail import
   if(false)h+=`<div class="sec"><h2>Нове з пошти</h2><span class="xs">так виглядатиме</span></div>
   <div class="wh" style="padding:18px;position:relative;overflow:hidden"><div class="orb sun" style="right:-40px;top:-40px;width:130px;height:130px;opacity:.9"></div>
@@ -434,7 +456,7 @@ function home(){
   <div style="display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:4px 16px 26px;scrollbar-width:none">${pmL.map(b=>`<button data-book="${b.id}" style="flex:none;${b.rs==='читаю'?'border-radius:7px;box-shadow:0 0 0 3px #4B5A8C':''}" aria-label="${esc(b.t)}">${cov(b,76,114)}</button>`).join('')}<button data-act="plan" class="bk dash" style="width:76px;height:114px;align-items:center;justify-content:center;flex:none" aria-label="Додати в план">${I('plus',22,1.6)}</button></div>
   <div class="row" style="gap:8px;margin-top:-8px"><button class="ghost grow" data-act="plan">Весь план</button><button class="blk grow" data-act="jar">Книжкова банка${ARR}</button></div>`}
   if(way.length)h+=`<div class="sec"><h2>Посилки</h2><button data-go="shop" data-seg="way">${nWay} в дорозі ›</button></div><div style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 30px;scrollbar-width:none">${way.map(o=>parcelCard(o)).join('')}</div>`;
-  {const pc=pkCalc();h+=`<button class="gl" data-act="parcel" style="width:100%;margin-top:${way.length?-14:28}px;padding:18px;display:flex;gap:16px;align-items:center;text-align:left"><div class="grow"><div class="lbl">Посилка з Києва</div><div class="big" style="font-size:32px;margin-top:8px">≈${kg(pc.w)}${NB}кг</div><div class="xs" style="margin-top:4px">${plural(pc.box.length,'книжка','книжки','книжок')} поїде, у мами ще ${pc.L.length-pc.box.length}</div></div><span style="padding-right:18px">${fan(pc.box.length?pc.box:pc.L,46)}</span></button>`;}
+  {const pc=pkCalc();h+=`<button class="gl" data-act="parcel" style="width:100%;margin-top:${way.length?-14:28}px;padding:18px;display:flex;gap:16px;align-items:center;text-align:left"><div class="grow"><div class="lbl">${parWay().length?'Наступна посилка з Києва':'Посилка з Києва'}</div><div class="big" style="font-size:32px;margin-top:8px">≈${kg(pc.w)}${NB}кг</div><div class="xs" style="margin-top:4px">${plural(pc.box.length,'книжка','книжки','книжок')} поїде, у мами ще ${pc.L.length-pc.box.length}</div></div><span style="padding-right:18px">${fan(pc.box.length?pc.box:pc.L,46)}</span></button>`;}
   if(rel.length){const r=rel[0];
     h+=`<div class="sec" style="margin-top:0"><h2>Скоро вийдуть</h2><span class="sm">${rel.length}</span></div>
     <button class="wh" data-book="${r.id}" style="display:flex;width:100%;height:230px;position:relative;overflow:hidden;text-align:left">
@@ -544,7 +566,7 @@ function aboutBlock(b){
 function openBookAsync(id){openBook(id);if(!(id in ABOUT))loadAbout(id).then(()=>{for(const d of stack)if(d.dataset.key==='book:'+id){const sc=d.querySelector('.scr'),y=sc.scrollTop;sc.innerHTML=bookView(id);sc.scrollTop=y}})}
 const STAT=['не читала','читаю','прочитано','закинула'];
 function bookView(id){const b=B.find(x=>x.id===id);if(!b)return '';
-  const s=b.sid&&SER[b.sid];const where=isLib(b)?(city(b)==='Київ'?'Київ':placeName(b)||'місце не вказано'):isWish(b)?'у бажанках':'в дорозі';
+  const s=b.sid&&SER[b.sid];const where=isLib(b)?(inPar(b)?'їде до '+gorod():city(b)==='Київ'?'Київ':placeName(b)||'місце не вказано'):isWish(b)?'у бажанках':'в дорозі';
   const stars=[1,2,3,4,5].map(i=>`<button data-rate="${i}" data-id="${b.id}" aria-label="${i} з 5"><svg width="24" height="24" viewBox="0 0 24 24" fill="${b.r>=i?'#181A24':'none'}" stroke="#181A24" stroke-width="1.4" stroke-linejoin="round">${P.star}</svg></button>`).join('');
   const nb=serNb(b);
   let h=`<div style="position:relative;margin:0 -16px;padding:0 16px 22px"><div class="orb glow" style="left:20px;top:10px;width:360px;height:360px"></div>
@@ -568,7 +590,7 @@ function bookView(id){const b=B.find(x=>x.id===id);if(!b)return '';
   </div>
   ${b.on?`<button class="gl lrow" data-order="${esc(b.sh||'')}|${esc(b.on)}" style="margin-top:10px">${I('bag',20)}<div class="grow"><div class="b" style="font-size:14px">Замовлення №${NB}${esc(b.on)}</div><div class="xs">${esc(b.sh||'')}${b.od?', '+dshort(b.od):''}</div></div>${I('arr',16)}</button>`:''}
   ${COPIES[b.id]?`<button class="gl lrow" data-act="sell" style="margin-top:10px">${I('grid',20)}<div class="grow"><div class="b" style="font-size:14px">${plural(COPIES[b.id].length+1,'примірник','примірники','примірників')}</div><div class="xs">${COPIES[b.id].map(x=>(x.note||'ще один')+(x.where?', '+x.where.toLowerCase():'')).join('; ')}</div></div>${I('arr',16)}</button>`:''}
-  ${isLib(b)&&kyiv(b)?(pkPrep(),`<button class="gl lrow" data-act="parcel" style="margin-top:10px">${I('truck',20)}<div class="grow"><div class="b" style="font-size:14px">У Києві, посилка: ${pk.P[b.id]?'пріоритет '+pk.P[b.id]:'без пріоритету'}</div><div class="xs">≈${NB}${kg(wt(b))}${NB}кг</div></div>${I('arr',16)}</button>`):''}
+  ${inPar(b)?`<button class="gl lrow" data-act="parcel" style="margin-top:10px">${I('truck',20)}<div class="grow"><div class="b" style="font-size:14px">У посилці, вже їде</div><div class="xs">відправлена ${dshort(inPar(b).sent_on)}</div></div>${I('arr',16)}</button>`:isLib(b)&&kyiv(b)?(pkPrep(),`<button class="gl lrow" data-act="parcel" style="margin-top:10px">${I('truck',20)}<div class="grow"><div class="b" style="font-size:14px">У Києві, посилка: ${pk.P[b.id]?'пріоритет '+pk.P[b.id]:'без пріоритету'}</div><div class="xs">≈${NB}${kg(wt(b))}${NB}кг</div></div>${I('arr',16)}</button>`):''}
   ${b.lt?`<div class="wh" style="margin-top:10px;padding:14px 16px;border-radius:22px"><div class="row"><span class="av" style="width:34px;height:34px">${esc(b.lt[0])}</span><div class="grow"><div class="b" style="font-size:14px">Позичена: ${esc(b.lt)}</div><div class="xs">повернути до ${dshort(b.rb)}</div></div><button class="tag k" data-act="returned" data-id="${b.id}">Повернули</button></div></div>`:''}
   ${s?seriesStrip(b,s):''}
   </div>`;
@@ -930,7 +952,7 @@ const COPIES={};const LISTED=[];
 const pk={mode:'car',suit:20,res:5,P:{},init:false};
 const wt=b=>b.p?Math.round(b.p*1.35+60):450;
 const pkNew=b=>b.st==='delivered'||(b.bo&&(TODAY-pd(b.bo))/864e5<=21);
-const pkBooks=()=>B.filter(b=>(isLib(b)&&kyiv(b))||b.st==='delivered');
+const pkBooks=()=>B.filter(b=>((isLib(b)&&kyiv(b))||b.st==='delivered')&&!inPar(b));
 function pkPrep(){if(pk.init)return;pk.init=true;for(const b of pkBooks())pk.P[b.id]=b.kp||(pkNew(b)?1:0)}
 function pkCalc(){pkPrep();const L=pkBooks(),cap=((pk.mode==='car'?25:pk.suit)-pk.res)*1000;
   const ord=p=>L.filter(b=>pk.P[b.id]===p).sort((a,c)=>(c.bo||'').localeCompare(a.bo||''));
@@ -940,18 +962,19 @@ function pkCalc(){pkPrep();const L=pkBooks(),cap=((pk.mode==='car'?25:pk.suit)-p
   const inBox=new Set(box.map(b=>b.id));
   return{L,cap,box,over,w,inBox,rest:[2,3,4,0].map(p=>[p,ord(p).filter(b=>!inBox.has(b.id)&&!over.includes(b))])}}
 function pkRow(b,dim){const p=pk.P[b.id]||0,cp=COPIES[b.id];
-  return `<div class="gl lrow" style="${dim?'opacity:.75':''}"><button data-book="${b.id}">${cov(b,38,57)}</button><div class="grow"><div class="b" style="font-size:14px;line-height:1.2">${esc(b.t)}</div><div class="xs" style="margin-top:3px">≈${NB}${kg(wt(b))}${NB}кг${pkNew(b)?' · <b style="color:#3E4C7A">нове</b>':''}${b.st==='delivered'?' · у відділенні':''}</div>${cp?`<div class="xs" style="margin-top:3px;color:#2E3140">${plural(cp.length+1,'примірник','примірники','примірників')}${cp.some(x=>x.plan==='parcel')?': бери той, що «у посилку»':''}</div>`:''}</div>
+  return `<div class="gl lrow" style="${dim?'opacity:.75':''}"><button data-book="${b.id}">${cov(b,38,57)}</button><div class="grow"><div class="b" style="font-size:14px;line-height:1.2">${esc(b.t)}</div><div class="xs" style="margin-top:3px">≈${NB}${kg(wt(b))}${NB}кг${pkNew(b)?' · <b class="nw">нове</b>':''}${b.st==='delivered'?' · у відділенні':''}</div>${cp?`<div class="xs" style="margin-top:3px;color:#2E3140">${plural(cp.length+1,'примірник','примірники','примірників')}${cp.some(x=>x.plan==='parcel')?': бери той, що «у посилку»':''}</div>`:''}</div>
    <div class="pcs" role="group" aria-label="Пріоритет">${[1,2,3,4].map(i=>`<button class="pc ${p===i?'on':''} ${i===1?'p1':''}" data-pk="${b.id}" data-v="${i}" aria-label="Пріоритет ${i}">${i}</button>`).join('')}</div></div>`}
 function parcelView(){const c=pkCalc(),way=B.filter(b=>['ordered','ttn'].includes(b.st)),ww=way.reduce((s,b)=>s+wt(b),0);
   const w1=c.box.filter(b=>pk.P[b.id]===1).reduce((s,b)=>s+wt(b),0),w2=c.w-w1;
   const step=(k,v,l)=>`<div class="row" style="gap:6px"><span class="sm grow">${l}</span><button class="ib gl" style="width:36px;height:36px" data-act="pkstep" data-k="${k}" data-v="-1" aria-label="Менше">−</button><b style="width:52px;text-align:center">${v}${NB}кг</b><button class="ib gl" style="width:36px;height:36px" data-act="pkstep" data-k="${k}" data-v="1" aria-label="Більше">+</button></div>`;
-  return backbar('Посилка з Києва')+`
+  const top=parCards();
+  return backbar('Посилка з Києва')+top+(top?'<div class="sec"><h2>Наступна посилка</h2></div>':'')+`
   <div class="seg gl" style="margin-top:10px">${[['car','Перевізник'],['suit','Мама у валізі']].map(([k,l])=>`<button class="${pk.mode===k?'on':''}" data-act="pkmode" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="gl" style="padding:12px 16px;margin-top:10px;display:flex;flex-direction:column;gap:8px">${pk.mode==='car'?`<div class="row"><span class="sm grow">До 25 кг</span><b>70 €</b></div>`:step('suit',pk.suit,'Скільки бере валіза')}${step('res',pk.res,'Солодощі та інше')}</div>
   <div class="wh" style="padding:20px 18px;margin-top:10px;position:relative;overflow:hidden"><div class="orb sun" style="right:-50px;top:-50px;width:140px;height:140px;opacity:.85"></div>
    <div style="position:relative"><div class="xs">На книжки ${c.cap/1000}${NB}кг</div><div class="big" style="font-size:52px;margin-top:6px">≈${kg(c.w)}<span style="font-size:20px;letter-spacing:0"> кг</span></div><div class="sm" style="margin-top:4px">${plural(c.box.length,'книжка','книжки','книжок')} у посилці</div>
-   <div class="row" style="gap:3px;margin-top:16px;height:10px;border-radius:5px;background:rgba(24,26,36,.08);overflow:hidden"><i style="height:100%;width:${w1/c.cap*100}%;background:#181A24"></i><i style="height:100%;width:${w2/c.cap*100}%;background:#4B5A8C"></i></div>
-   <div class="row xs" style="gap:14px;margin-top:8px"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#181A24"></i>пріоритет 1</span><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#4B5A8C"></i>докладаю з 2</span><span class="grow" style="text-align:right">вільно ${kg(Math.max(0,c.cap-c.w))}${NB}кг</span></div></div></div>
+   <div class="row pkbar"><i style="width:${w1/c.cap*100}%;background:var(--blk)"></i><i style="width:${w2/c.cap*100}%;background:#7584BE"></i></div>
+   <div class="row xs" style="gap:14px;margin-top:8px"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:var(--blk)"></i>пріоритет 1</span><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#7584BE"></i>докладаю з 2</span><span class="grow" style="text-align:right">вільно ${kg(Math.max(0,c.cap-c.w))}${NB}кг</span></div></div></div>
   ${c.over.length?`<div class="dk" style="padding:16px 18px;margin-top:10px"><div class="b">З пріоритету 1 не влазить ${plural(c.over.length,'книжка','книжки','книжок')}</div><div style="font-size:12.5px;color:#A3A8BD;margin-top:4px">${c.over.map(b=>esc(b.t)).join(', ')}</div><button class="tag w" style="margin-top:12px" data-act="pkover">Перенести в 2 на наступну</button></div>`:''}
   <div class="sec"><h2>У посилку</h2><span class="sm">${c.box.length}</span></div>
   ${c.box.map(b=>pkRow(b)).join('')||'<div class="empty">Постав книжкам пріоритет 1, і я складу посилку</div>'}
@@ -960,6 +983,87 @@ function parcelView(){const c=pkCalc(),way=B.filter(b=>['ordered','ttn'].include
   ${way.length?`<div class="sec"><h2>Ще їдуть до мами</h2><span class="sm">${way.length}</span></div><button class="gl" data-go="shop" data-seg="way" style="width:100%;padding:16px;display:flex;gap:16px;align-items:center;text-align:left">${fan(way,46)}<div class="grow"><div class="b" style="font-size:14px">≈${NB}${kg(ww)}${NB}кг замовлень</div><div class="xs" style="margin-top:3px">коли приїдуть, запропоную їх у пріоритет 1</div></div>${I('arr',16)}</button>`:''}
   <div class="col" style="gap:8px;margin-top:22px"><button class="blk full" data-act="pklist">Список для мами${ARR}</button><button class="ghost" data-act="pksent">Посилку відправлено</button></div>
   <div class="note">Вага приблизна: рахую за кількістю сторінок.</div>`}
+
+/* ---------- ПОСИЛКА: ОТРИМАЛА → РОЗКЛАСТИ ПО ПОЛИЦЯХ (23.12.2026, макет «Посилка → полиці») ----------
+   Посилка «в дорозі» = parcels.kind 'kyiv' без got_on, у якій ще є книжки з Києва. «Отримала посилку» одним натиском
+   переносить усі книжки в місто «удома» (без полиці), далі картка на кожну книжку з підказкою полиці. */
+let PAR=[];
+const inPar=b=>(b.pid&&PAR.find(p=>p.id===b.pid&&!p.got_on)&&(b.st==='delivered'||(isLib(b)&&kyiv(b))))?PAR.find(p=>p.id===b.pid):null;
+const parBooks=p=>B.filter(b=>{const x=inPar(b);return x&&x.id===p.id});
+const parWay=()=>PAR.map(p=>({p,L:parBooks(p)})).filter(x=>x.L.length);
+const homeName=()=>(PL[HOME()]||{}).name||'';
+const gorod=()=>{const n=homeName();return n==='Роттердам'?'Роттердама':n||'дому'};
+/** Книжки вдома без полиці. Лише якщо полиці в людини взагалі заведені. */
+const noShelf=()=>{const h=HOME();return Object.values(PL).some(p=>p.kind==='shelf')?B.filter(b=>isLib(b)&&!b.lt&&(b.pl===h||(!b.pl&&b.place===homeName()))):[]};
+/** Ціна: число, null (порожньо) або false (щось вписано, але це не число: не губимо мовчки). */
+const parCost=v=>{const t=String(v||'').trim();if(!t)return null;const m=t.replace(/\s/g,'').match(/\d+(?:[.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):false};
+function parCards(){const h=parWay().map(({p,L})=>`<div class="wh" style="padding:18px;margin-top:14px">
+   <div class="row" style="justify-content:space-between"><span class="lbl">Посилка з Києва</span><span class="tag">їде з ${dshort(p.sent_on)}</span></div>
+   <div class="row" style="margin-top:14px;align-items:flex-end">${fan(L,58)}<div class="grow" style="padding-left:16px"><div class="big" style="font-size:40px">${L.length}</div><div class="sm" style="margin-top:4px">${plural(L.length,'книжка','книжки','книжок').replace(/^\d+\s/,'')}${p.cost!=null?`, ${String(p.cost).replace('.',',')}${NB}€`:''}</div>${p.cost==null?`<button class="nw" data-act="parcost" data-id="${p.id}" style="font-size:13px;min-height:36px">＋ вписати ціну</button>`:''}</div></div>
+   <button class="blk full" style="margin-top:16px" data-act="pgot" data-id="${p.id}">Отримала посилку${ARR}</button></div>`).join('');
+  const N=noShelf();
+  return h+(N.length?`<button class="wh" data-act="pplace" style="width:100%;padding:16px 18px;margin-top:14px;display:flex;gap:16px;align-items:center;text-align:left">${fan(N,40)}<div class="grow" style="padding-left:8px"><div class="b" style="font-size:15px">Без полиці: ${N.length}</div><div class="xs" style="margin-top:2px">покажу, куди поставити</div></div><span class="shn">${I('arr',17,2)}</span></button>`:'')}
+
+/* Крок 1: що приїхало */
+const gp={id:0,off:new Set()};
+function gotParView(){const p=PAR.find(x=>x.id===gp.id),L=p?parBooks(p):[],n=L.filter(b=>!gp.off.has(b.id)).length;
+  return backbar('Посилка з Києва')+`<div class="h1" style="margin:14px 4px 0">Що приїхало?</div><div class="sm" style="margin:8px 4px 16px">Усі вже позначені. Якщо якоїсь немає, тапни її.</div>
+  ${L.map(b=>{const on=!gp.off.has(b.id);return `<button class="gl lrow" data-act="gptog" data-id="${b.id}" aria-pressed="${on}">${cov(b,38,57,on?'':'opacity:.4')}<div class="grow"><div class="b" style="font-size:14px;line-height:1.2">${esc(b.t)}</div><div class="xs" style="margin-top:3px">${on?esc(b.a):'не приїхала, лишаю в Києві'}</div></div><span class="check ${on?'on':''}">${on?I('check',15,2.4):''}</span></button>`}).join('')}
+  <div class="stick" style="margin-top:16px"><button class="blk full" data-act="gpok" ${n?'':'disabled style="opacity:.45"'}>${n===L.length?`Приїхали всі ${n}`:`Приїхало ${n} з ${L.length}`}, розкласти${ARR}</button></div>`}
+
+/* Підказки полиці: серія → автор → для чого полиця (нотатка) → найбільше книжок цього жанру (лише коли іншого немає) */
+const spotOf=b=>{let p=PL[b.pl];while(p&&p.kind==='row')p=PL[p.parent];return p&&(p.kind==='shelf'||p.kind==='spot')?p:null};
+const authKeys=a=>String(a||'').split(',').map(x=>x.toLowerCase().replace(/ґ/g,'г').replace(/[^\p{L}\p{N}]+/gu,' ').trim()).filter(Boolean);
+const spotPar=p=>p.kind==='shelf'?(PL[p.parent]||{}).name||'':homeName();
+function shelfHints(b){
+  const L=B.filter(x=>x.id!==b.id&&isLib(x)&&spotOf(x)&&placeCity(x.pl)===homeName()),H=[];
+  const add=(p,kind,why,near)=>{if(!H.some(h=>h.p.id===p.id))H.push({p,kind,why,near})};
+  const by=A=>{const m={};for(const x of A){const p=spotOf(x);(m[p.id]=m[p.id]||[]).push(x)}return Object.values(m).sort((a,c)=>c.length-a.length)};
+  if(b.sid&&SER[b.sid]){const d=x=>x.sn==null||b.sn==null?99:Math.abs(b.sn-x.sn)+(x.sn>b.sn?.5:0),S=by(L.filter(x=>x.sid===b.sid));
+    S.forEach(A=>A.sort((x,y)=>d(x)-d(y)));S.sort((a,c)=>d(a[0])-d(c[0]));
+    S.forEach(A=>{const x=A[0];add(spotOf(x),'series',`Тут ${x.sn?`книга ${x.sn}`:'книга'} серії «${SER[b.sid].name}»: ${x.t}`,A)})}
+  const K=authKeys(b.a);
+  if(K.length)by(L.filter(x=>authKeys(x.a).some(k=>K.includes(k)))).forEach(A=>add(spotOf(A[0]),'author',`${b.a.split(',')[0]}: тут ${plural(A.length,'книжка','книжки','книжок')}`,A));
+  const stem=(b.g||'').toLowerCase().slice(0,5),has=p=>stem.length>3&&(p.note||'').toLowerCase().includes(stem);
+  if(!H.length&&stem){for(const p of Object.values(PL))if(p.kind==='shelf'&&has(p)&&placeCity(p.id)===homeName())add(p,'note',`Ця полиця в тебе для: ${p.note}`,L.filter(x=>spotOf(x).id===p.id&&x.g===b.g));
+    if(!H.length){const A=by(L.filter(x=>x.g===b.g&&!(spotOf(x).note||'').trim()))[0];if(A&&A.length>2)add(spotOf(A[0]),'genre',`Цього автора ще немає. Жанр «${b.g}»: тут ${plural(A.length,'книжка','книжки','книжок')}, найбільше`,A)}}
+  return H.slice(0,3)}
+
+/* Крок 2: одна книжка — одна картка */
+const ps={q:[],i:0,sel:0,hist:[],over:null};
+const spotOrd=p=>p?(p.kind==='shelf'?((PL[p.parent]||{}).pos||0)*100+p.pos:9000+p.pos):99999;
+function placeStart(ids){const k=id=>{const h=shelfHints(B.find(b=>b.id===id))[0];return spotOrd(h&&h.p)};
+  Object.assign(ps,{q:ids.map(id=>[id,k(id)]).sort((a,c)=>a[1]-c[1]).map(x=>x[0]),i:0,sel:0,hist:[]})} // полиця за полицею, щоб не ходити двічі
+let WQ=Promise.resolve(); // записи по черзі: «приїхала» завжди раніше за «полиця»
+const wq=(fn,a)=>WQ=WQ.then(()=>api(fn,a)).catch(e=>{if(e&&e.offline){qPush(fn,a);toast('Немає інтернету. Зміну збережено на телефоні, відправлю сама');return}toast('Не збереглося: '+e.message);reload()});
+function placeView(){
+  const b=B.find(x=>x.id===ps.q[ps.i]);if(!b)return placeDone();
+  const H=shelfHints(b),h=H[ps.sel]||H[0],last=ps.hist[ps.hist.length-1],s=b.sid&&SER[b.sid];
+  const lb=last&&B.find(x=>x.id===last.id);
+  let o=backbar('Розкладаю книжки',`<span class="ib sm" style="white-space:nowrap">${ps.i+1} з ${ps.q.length}</span>`)+`<div class="pstep">${ps.q.map((_,i)=>`<i class="${i<ps.i?'on':i===ps.i?'cur':''}"></i>`).join('')}</div>
+  ${lb?`<div class="pund"><span>${esc(lb.t)}: ${last.to?esc(PL[last.to].name):'на потім'}</span><button data-act="pundo">Повернути</button></div>`:''}
+  <div class="pcard"><div class="row" style="gap:18px;margin:12px 4px 16px;align-items:center">${cov(b,78,117,'box-shadow:0 24px 32px -16px rgba(24,26,36,.55)')}<div class="grow"><div style="font-size:23px;font-weight:500;letter-spacing:-.03em;line-height:1.1">${esc(b.t)}</div><div class="sm" style="margin-top:6px">${esc(b.a)}</div>${s?`<span class="tag" style="margin-top:10px;max-width:100%;white-space:normal">${esc(s.name)}${b.sn?`, книга ${b.sn}`:''}</span>`:''}</div></div>`;
+  if(h)o+=`<div class="wh" style="padding:18px">
+   ${H.length>1?`<div class="popt" role="group" aria-label="Варіанти полиць">${H.map((x,i)=>`<button class="chip ${x===h?'on':''}" data-act="psel" data-v="${i}">${esc(x.p.name)} <small>${esc(spotPar(x.p))}</small></button>`).join('')}</div>`:''}
+   <div class="lbl">${h.kind==='genre'?'Може, сюди?':'Постав сюди'}</div><div class="big" style="font-size:${H.length>1?32:38}px;margin-top:${H.length>1?4:6}px;line-height:1.05">${esc(h.p.name)}</div><div class="sm" style="margin-top:4px">${esc(spotPar(h.p))}</div>
+   <div style="font-size:14px;line-height:1.35;margin:${H.length>1?'10px 0 12px':'12px 0 14px'}">${esc(h.why)}</div>
+   <div class="pshelf${H.length>1?' sm':''}"><span class="pgap">сюди</span>${h.near.slice(0,4).map(x=>H.length>1?cov(x,42,63):cov(x,50,75)).join('')}</div><div class="gl ledge"></div></div>
+   <div style="margin-top:14px"><button class="blk full" data-act="pset" data-p="${h.p.id}">Поставила сюди${ARR}</button></div>
+   <div class="row" style="gap:8px;margin-top:8px"><button class="ghost grow" data-act="pother">Інша полиця</button><button class="ghost grow" data-act="plater">Пізніше</button></div>`;
+  else o+=`<div class="lbl" style="margin:0 4px 10px">Схожих книжок удома ще немає. Обери полицю:</div>${shelfRows()}<button class="ghost" style="width:100%;margin-top:12px" data-act="plater">Пізніше</button>`;
+  return o+'</div>'}
+/** Усі полиці: номер, хто там стоїть найчастіше (або нотатка), скільки книжок. */
+function shelfRows(){const L=B.filter(isLib),hm=homeName();
+  const row=p=>{const A=L.filter(x=>{const q=spotOf(x);return q&&q.id===p.id}),m={};A.forEach(x=>{const k=x.a.split(',')[0];if(k)m[k]=(m[k]||0)+1});const who=Object.entries(m).sort((a,c)=>c[1]-a[1]).slice(0,2).map(x=>x[0].split(' ').pop()).join(', '),n=(p.name.match(/\d+/)||[])[0];
+    return `<button class="gl lrow" data-act="pset" data-p="${p.id}"><span class="shn">${n||I('pin',18)}</span><div class="grow"><div class="b" style="font-size:14px">${esc(p.name)}</div><div class="xs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.note||who||'порожня')}</div></div><span class="xs">${A.length}</span></button>`};
+  const all=Object.values(PL).filter(p=>placeCity(p.id)===hm),C=all.filter(p=>p.kind==='case').sort((a,c)=>a.pos-c.pos),sp=all.filter(p=>p.kind==='spot').sort((a,c)=>a.pos-c.pos);
+  return C.map(c=>`<div class="lbl" style="margin:16px 4px 8px">${esc(c.name)}</div>${all.filter(p=>p.kind==='shelf'&&p.parent===c.id).sort((a,d)=>a.pos-d.pos).map(row).join('')}`).join('')+(sp.length?`<div class="lbl" style="margin:16px 4px 8px">Інше</div>${sp.map(row).join('')}`:'')}
+function placeDone(){const ok=ps.hist.filter(x=>x.to),late=ps.hist.filter(x=>!x.to&&noShelf().some(b=>b.id===x.id)),G={};ok.forEach(x=>(G[x.to]=G[x.to]||[]).push(B.find(b=>b.id===x.id)));
+  return backbar('Розкладаю книжки')+`<div class="pstep">${ps.q.map(()=>'<i class="on"></i>').join('')}</div><div class="h1" style="margin:24px 4px 0">${late.length?'Майже все':'Усе на місцях'}</div><div class="sm" style="margin:8px 4px 16px">На полицях ${ok.length} з ${ps.q.length}</div>
+  ${Object.entries(G).sort((a,c)=>spotOrd(PL[a[0]])-spotOrd(PL[c[0]])).map(([id,L])=>`<div class="gl lrow" style="padding:12px 14px"><div class="grow"><div class="b" style="font-size:15px">${esc(PL[id].name)}</div><div class="xs">${esc(spotPar(PL[id]))}</div></div><div class="row" style="gap:6px">${L.slice(0,4).map(b=>cov(b,34,51)).join('')}</div></div>`).join('')}
+  ${late.length?`<div class="wh" style="padding:16px 18px;margin-top:14px"><div class="row"><div class="grow"><div class="b">На потім: ${late.length}</div><div class="xs" style="margin-top:2px">чекатимуть на Головній</div></div><div class="row" style="gap:6px">${late.slice(0,4).map(x=>cov(B.find(b=>b.id===x.id),34,51)).join('')}</div></div><button class="ghost" style="width:100%;margin-top:12px" data-act="pagain">Розкласти зараз</button></div>`:''}
+  <button class="blk full" style="margin-top:16px" data-act="pfin">Готово${ARR}</button>`}
+const placeTop=()=>{refreshTop(placeView);const d=stack[stack.length-1];if(d)d.querySelector('.scr').scrollTop=0};
 
 /* ---------- SELL & COPIES ---------- */
 const SOLD=[];
@@ -1441,7 +1545,7 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'pklist':{const c=pkCalc();sheet(`<div class="row"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">Список для мами</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div><div class="sm" style="margin-top:4px">${plural(c.box.length,'книжка','книжки','книжок')}, ≈${kg(c.w)} кг</div><div class="gl" style="padding:16px 18px;margin-top:14px;border-radius:22px;font-size:14.5px;line-height:1.55">${c.box.map((b,i)=>`${i+1}. ${esc(b.t)}, ${esc(b.a)}${COPIES[b.id]?' (нове видання)':''}`).join('<br>')||'Поки порожньо'}</div><button class="blk full" style="margin-top:14px" data-act="pkcopy">Скопіювати${ARR}</button>`);return}
     case 'pkcopy':{const c=pkCalc();copyText(c.box.map((b,i)=>`${i+1}. ${b.t}, ${b.a}`).join('\n'));closeSheet();toast('Список скопійовано, можна переслати мамі');return}
     case 'pksent':{const c=pkCalc();if(!c.box.length){toast('Посилка порожня');return}sheet(`<div class="ttl" style="font-size:24px">Посилку відправлено?</div><div class="sm" style="margin-top:6px">${plural(c.box.length,'книжка','книжки','книжок')}, ≈${kg(c.w)} кг. Запишу посилку, а книжки позначу як такі, що їдуть.</div><input class="field gl" id="pkcost" inputmode="decimal" placeholder="Ціна перевезення, €" style="margin-top:14px" value="${pk.mode==='car'?70:''}"><button class="blk full" style="margin-top:14px" data-act="pksent2">Так, відправили${ARR}</button>`);return}
-    case 'pksent2':{const c=pkCalc(),cost=parseFloat(($('#pkcost').value||'').replace(',','.'))||null;closeSheet();save(api('lbV2Create',{table:'parcels',row:{kind:'kyiv',cost,currency:'EUR',sent_on:ymd(TODAY),status:'їде'},books:c.box.map(b=>b.id)}),'Записала посилку: '+plural(c.box.length,'книжка','книжки','книжок')).then(reload);return}
+    case 'pksent2':{const c=pkCalc(),cost=parCost($('#pkcost').value);if(cost===false){toast('Не зрозуміла ціну. Впиши лише число, наприклад 70');return}closeSheet();save(api('lbV2Create',{table:'parcels',row:{kind:'kyiv',cost,currency:'EUR',sent_on:ymd(TODAY),status:'їде'},books:c.box.map(b=>b.id)}),'Записала посилку: '+plural(c.box.length,'книжка','книжки','книжок')).then(reload).then(()=>{const d=stack[stack.length-1];if(d&&d.dataset.key==='pk')d.querySelector('.scr').scrollTop=0});return}
     case 'sell':closeSheet();push(sellView(),'sell');return;
     case 'vinted':vintedSheet(+d.id,+d.ser||0,+d.copy||0);return;
     case 'vcopy':copyText(($('#vdesc')||{}).textContent||'');toast('Опис скопійовано, встав його в оголошення на Vinted');return;
@@ -1819,6 +1923,27 @@ function meSettings(){const own=!EX||!EX.me||EX.me.role==='owner',P0=EX&&EX.plac
 function refreshMe(){if(tab==='me'&&!stack.length)render()}
 
 const XA={
+  /* посилка → полиці (23.12.2026) */
+  pgot:d=>{gp.id=+d.id;gp.off.clear();push(gotParView(),'gotp')},
+  gptog:d=>{const id=+d.id;gp.off.has(id)?gp.off.delete(id):gp.off.add(id);refreshTop(gotParView)},
+  gpok:()=>{const p=PAR.find(x=>x.id===gp.id);if(!p)return;const L=parBooks(p),yes=L.filter(b=>!gp.off.has(b.id)),no=L.filter(b=>gp.off.has(b.id)),h=HOME();if(!yes.length)return;
+    const lib=yes.filter(isLib),dlv=yes.filter(b=>!isLib(b)),day=ymd(TODAY);
+    if(lib.length)wq('lbV2Move',{ids:lib.map(b=>b.id),place_id:h});
+    dlv.forEach(b=>wq('lbV2Set',{table:'books',id:b.id,set:{stage:'library',bought_on:b.bo||day,place_id:h}}));
+    no.forEach(b=>wq('lbV2Set',{table:'books',id:b.id,set:{parcel_id:null}}));
+    wq('lbV2Set',{table:'parcels',id:p.id,set:{got_on:day,status:'отримано'}});
+    yes.forEach(b=>{if(!isLib(b)){b.st='library';b.bo=b.bo||day}b.pl=h});no.forEach(b=>{b.pid=null;pk.P[b.id]=pk.P[b.id]||b.kp||1});p.got_on=day;
+    pop();refreshAll();placeStart(yes.map(b=>b.id));if(Object.values(PL).some(x=>x.kind==='shelf'))push(placeView(),'place');else toast('Отримала: '+plural(yes.length,'книжка','книжки','книжок'))},
+  pplace:()=>{placeStart(noShelf().map(b=>b.id));push(placeView(),'place')},
+  psel:d=>{ps.sel=+d.v;refreshTop(placeView)},
+  pother:()=>{const b=B.find(x=>x.id===ps.q[ps.i]);if(b)sheet(`<div class="shead"><div class="grow" style="font-size:22px;font-weight:600;letter-spacing:-.03em">Куди поставити?</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div>${shelfRows()}`)},
+  pset:d=>{const b=B.find(x=>x.id===ps.q[ps.i]),to=+d.p;if(!b||!PL[to])return;b.pl=to;ps.hist.push({id:b.id,to});ps.i++;ps.sel=0;closeSheet();placeTop();wq('lbV2Move',{ids:[b.id],place_id:to})},
+  plater:()=>{const id=ps.q[ps.i];if(!id)return;ps.hist.push({id,to:0});ps.i++;ps.sel=0;placeTop()},
+  pundo:()=>{const x=ps.hist.pop();if(!x)return;ps.i--;ps.sel=0;const b=B.find(y=>y.id===x.id);if(x.to&&b){b.pl=HOME();wq('lbV2Move',{ids:[b.id],place_id:b.pl})}placeTop()},
+  pagain:()=>{placeStart(ps.hist.filter(x=>!x.to).map(x=>x.id));placeTop()},
+  pfin:()=>{pop();refreshAll();WQ.then(reload)},
+  parcost:d=>sheet(`<div class="ttl" style="font-size:24px">Скільки коштувала посилка?</div><input class="field gl" id="parc" inputmode="decimal" placeholder="Ціна перевезення, €" aria-label="Ціна перевезення, €" style="margin-top:14px"><button class="blk full" style="margin-top:14px" data-act="parcost2" data-id="${+d.id}">Зберегти${ARR}</button>`),
+  parcost2:d=>{const v=parCost($('#parc').value),p=PAR.find(x=>x.id===+d.id);if(!v||!p){toast('Впиши лише число, наприклад 70');return}p.cost=v;closeSheet();refreshAll();wq('lbV2Set',{table:'parcels',id:p.id,set:{cost:v,currency:'EUR'}})},
   nbook:d=>{const id=+d.id;if(id)bookReplace(id)},
   croot:()=>{const y=$('#main').scrollTop;while(stack.length)pop();closeSheet();render();$('#main').scrollTop=y},
   cser:d=>{const k='ser:'+d.id,i=stack.findIndex(x=>x.dataset.key===k);if(i>=0){while(stack.length>i+1)pop()}else push(seriesView(+d.id),k)},
@@ -1896,6 +2021,7 @@ function build(D,N){
   for(const x of N.battle||[]){if(x.year!==Y||!BT[x.kind])continue;if(x.slot[0]==='m')BT[x.kind].m[+x.slot.slice(1)-1]=x.book_id;else BT[x.kind].w[x.slot]=x.book_id}
   const sp={};for(const b of B){if(b.st==='wish'||!b.pr)continue;const d=b.od||b.bo;if(!d)continue;const k=d.slice(0,7);(sp[k]=sp[k]||[k,0,0]);sp[k][1]++;sp[k][2]+=b.pr}
   SPEND=Object.values(sp).sort((a,b)=>a[0]<b[0]?-1:1);
+  PAR=(D.parcels||[]).filter(p=>p.kind==='kyiv');
   pk.init=false;clr(pk.P);
   mkUpd();
 }
@@ -2258,7 +2384,7 @@ function figChange(t){
   if((t.dataset.k==='figph'||t.dataset.k==='figphb')&&t.files&&t.files[0]){const id=+t.dataset.id,fld=t.dataset.k==='figphb'?'photo_box':'photo';closeSheet();toast('Завантажую фото…');shrink(t.files[0],1400).then(data=>figc('figPhoto',{data})).then(r=>figc('figSave',{id,[fld]:r.path})).then(r=>{figPut(r);refreshAll();toast('Фото збережено')}).catch(e=>toast('Не вдалося: '+e.message));return true}
   return false}
 
-const VIEWS={book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView,scov:x=>serCovView(+x),fig:x=>figView(+x),fchk:figCheckView,fsort:figSortView,fprev:figRevView,fadd:figModeView,fsearch:figSearchView};
+const VIEWS={gotp:gotParView,place:placeView,book:x=>bookView(+x),ser:x=>seriesView(+x),aut:x=>authorView(x),ord:x=>orderView(x),fin:finView,rep:repView,pk:parcelView,sell:sellView,plan:planView,bat:battleView,sug:suggestView,upd:updView,stats:statsView,fill:fillView,scov:x=>serCovView(+x),fig:x=>figView(+x),fchk:figCheckView,fsort:figSortView,fprev:figRevView,fadd:figModeView,fsearch:figSearchView};
 function refreshAll(){if(!$('#main'))return;const y=$('#main').scrollTop;render();$('#main').scrollTop=y;
   for(const d of stack){const k=d.dataset.key||'',i=k.indexOf(':'),f=VIEWS[i<0?k:k.slice(0,i)];if(!f)continue;const sc=d.querySelector('.scr'),yy=sc.scrollTop;sc.innerHTML=f(i<0?'':k.slice(i+1));sc.scrollTop=yy}}
 let booted=false,loadedAt=0,loading=null;
