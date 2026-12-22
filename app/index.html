@@ -256,15 +256,16 @@ html[data-theme=dark] .pkbar{background:rgba(235,238,255,.12)}
 .pund{display:flex;align-items:center;gap:8px;min-height:36px;margin:6px 4px 0;font-size:13px;color:var(--lbl)}
 .pund span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pund button{min-height:36px;padding:0 4px;font-weight:700;color:#4B5A8C}
 html[data-theme=dark] .pund button{color:#A9B5E6}
+.pund span{flex:0 1 auto}.pund b{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.pund button{flex:none;margin-left:auto}
+.pttl{font-size:23px;font-weight:500;letter-spacing:-.03em;line-height:1.1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .pcard{animation:in .22s ease-out}
 @media(prefers-reduced-motion:reduce){.pcard{animation:none}}
 .pshelf{display:flex;gap:8px;align-items:flex-end;padding:0 6px;height:80px;overflow:hidden;position:relative;z-index:2}
-.pshelf.sm{height:68px}.pshelf.sm .pgap{width:42px;height:63px}
 .pgap{width:50px;height:75px;flex:none;border-radius:4px 7px 7px 4px;border:2px dashed #7584BE;background:rgba(117,132,190,.14);display:flex;align-items:center;justify-content:center;color:#4B5A8C;font-size:12px;font-weight:700}
 html[data-theme=dark] .pgap{color:#C3CCF0;border-color:#8E9BD0}
-.popt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.popt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .popt .chip{white-space:normal}
-html[data-theme=dark] .popt .chip:not(.on){background:rgba(235,238,255,.1)}
+.popt .chip:not(.on){background:rgba(24,26,36,.06)}html[data-theme=dark] .popt .chip:not(.on){background:rgba(235,238,255,.1)}
 .shn{width:40px;height:40px;border-radius:20px;background:var(--blk);color:#F1F2F7;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px;font-weight:600}
 html[data-theme=dark] .shn{color:#181A24}
 /* Темна тема (16.12.2026): «Я» → Налаштування → Вигляд (Авто / Світла / Темна). html[data-theme=dark] ставить скрипт угорі сторінки. */
@@ -1009,7 +1010,7 @@ const gp={id:0,off:new Set()};
 function gotParView(){const p=PAR.find(x=>x.id===gp.id),L=p?parBooks(p):[],n=L.filter(b=>!gp.off.has(b.id)).length;
   return backbar('Посилка з Києва')+`<div class="h1" style="margin:14px 4px 0">Що приїхало?</div><div class="sm" style="margin:8px 4px 16px">Усі вже позначені. Якщо якоїсь немає, тапни її.</div>
   ${L.map(b=>{const on=!gp.off.has(b.id);return `<button class="gl lrow" data-act="gptog" data-id="${b.id}" aria-pressed="${on}">${cov(b,38,57,on?'':'opacity:.4')}<div class="grow"><div class="b" style="font-size:14px;line-height:1.2">${esc(b.t)}</div><div class="xs" style="margin-top:3px">${on?esc(b.a):'не приїхала, лишаю в Києві'}</div></div><span class="check ${on?'on':''}">${on?I('check',15,2.4):''}</span></button>`}).join('')}
-  <div class="stick" style="margin-top:16px"><button class="blk full" data-act="gpok" ${n?'':'disabled style="opacity:.45"'}>${n===L.length?`Приїхали всі ${n}`:`Приїхало ${n} з ${L.length}`}, розкласти${ARR}</button></div>`}
+  <button class="blk full" data-act="gpok" ${n?'':'disabled'} style="margin-top:16px;${n?'':'opacity:.45'}">${n===L.length?`Приїхали всі ${n}`:`Приїхало ${n} з ${L.length}`}, розкласти${ARR}</button>`}
 
 /* Підказки полиці: серія → автор → для чого полиця (нотатка) → найбільше книжок цього жанру (лише коли іншого немає) */
 const spotOf=b=>{let p=PL[b.pl];while(p&&p.kind==='row')p=PL[p.parent];return p&&(p.kind==='shelf'||p.kind==='spot')?p:null};
@@ -1041,14 +1042,14 @@ function placeView(){
   const H=shelfHints(b),h=H[ps.sel]||H[0],last=ps.hist[ps.hist.length-1],s=b.sid&&SER[b.sid];
   const lb=last&&B.find(x=>x.id===last.id);
   let o=backbar('Розкладаю книжки',`<span class="ib sm" style="white-space:nowrap">${ps.i+1} з ${ps.q.length}</span>`)+`<div class="pstep">${ps.q.map((_,i)=>`<i class="${i<ps.i?'on':i===ps.i?'cur':''}"></i>`).join('')}</div>
-  ${lb?`<div class="pund"><span>${esc(lb.t)}: ${last.to?esc(PL[last.to].name):'на потім'}</span><button data-act="pundo">Повернути</button></div>`:''}
-  <div class="pcard"><div class="row" style="gap:18px;margin:12px 4px 16px;align-items:center">${cov(b,78,117,'box-shadow:0 24px 32px -16px rgba(24,26,36,.55)')}<div class="grow"><div style="font-size:23px;font-weight:500;letter-spacing:-.03em;line-height:1.1">${esc(b.t)}</div><div class="sm" style="margin-top:6px">${esc(b.a)}</div>${s?`<span class="tag" style="margin-top:10px;max-width:100%;white-space:normal">${esc(s.name)}${b.sn?`, книга ${b.sn}`:''}</span>`:''}</div></div>`;
+  ${lb?`<div class="pund"><span>${esc(lb.t)}</span><b>${last.to?esc(PL[last.to].name):'на потім'}</b><button data-act="pundo">Повернути</button></div>`:''}
+  <div class="pcard"><div class="row" style="gap:18px;margin:12px 4px 16px;align-items:center">${cov(b,78,117,'box-shadow:0 24px 32px -16px rgba(24,26,36,.55)')}<div class="grow"><div class="pttl">${esc(b.t)}</div><div class="sm" style="margin-top:6px">${esc(b.a)}</div>${s?`<span class="tag" style="margin-top:10px;max-width:100%;white-space:normal">${esc(s.name)}${b.sn?`, книга ${b.sn}`:''}</span>`:''}</div></div>`;
   if(h)o+=`<div class="wh" style="padding:18px">
-   ${H.length>1?`<div class="popt" role="group" aria-label="Варіанти полиць">${H.map((x,i)=>`<button class="chip ${x===h?'on':''}" data-act="psel" data-v="${i}">${esc(x.p.name)} <small>${esc(spotPar(x.p))}</small></button>`).join('')}</div>`:''}
-   <div class="lbl">${h.kind==='genre'?'Може, сюди?':'Постав сюди'}</div><div class="big" style="font-size:${H.length>1?32:38}px;margin-top:${H.length>1?4:6}px;line-height:1.05">${esc(h.p.name)}</div><div class="sm" style="margin-top:4px">${esc(spotPar(h.p))}</div>
-   <div style="font-size:14px;line-height:1.35;margin:${H.length>1?'10px 0 12px':'12px 0 14px'}">${esc(h.why)}</div>
-   <div class="pshelf${H.length>1?' sm':''}"><span class="pgap">сюди</span>${h.near.slice(0,4).map(x=>H.length>1?cov(x,42,63):cov(x,50,75)).join('')}</div><div class="gl ledge"></div></div>
-   <div style="margin-top:14px"><button class="blk full" data-act="pset" data-p="${h.p.id}">Поставила сюди${ARR}</button></div>
+   ${H.length>1?`<div class="popt" role="group" aria-label="Варіанти полиць">${H.map((x,i)=>`<button class="chip ${x===h?'on':''}" data-act="psel" data-v="${i}">${esc(x.p.name)} <small>${esc(spotPar(x.p).split(' ')[0])}</small></button>`).join('')}</div>`:''}
+   <div class="lbl">${h.kind==='genre'?'Може, сюди?':'Постав сюди'}</div><div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-top:4px"><span class="big" style="font-size:36px;line-height:1.1">${esc(h.p.name)}</span><span class="sm">${esc(spotPar(h.p))}</span></div>
+   <div style="font-size:14px;line-height:1.35;margin:8px 0 14px">${esc(h.why)}</div>
+   <div class="pshelf"><span class="pgap">сюди</span>${h.near.slice(0,4).map(x=>cov(x,50,75)).join('')}</div><div class="gl ledge"></div></div>
+   <button class="blk full" style="margin-top:14px" data-act="pset" data-p="${h.p.id}">Поставила сюди${ARR}</button>
    <div class="row" style="gap:8px;margin-top:8px"><button class="ghost grow" data-act="pother">Інша полиця</button><button class="ghost grow" data-act="plater">Пізніше</button></div>`;
   else o+=`<div class="lbl" style="margin:0 4px 10px">Схожих книжок удома ще немає. Обери полицю:</div>${shelfRows()}<button class="ghost" style="width:100%;margin-top:12px" data-act="plater">Пізніше</button>`;
   return o+'</div>'}
