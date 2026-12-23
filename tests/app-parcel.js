@@ -107,6 +107,23 @@ const LAYOUT = () => {
   return bad;
 };
 
+/* Уся Головна: кнопки, у яких видимий текст чи стрілка виходить за межі кнопки (декоративне тло з overflow:hidden не рахується) */
+const HOME_ALL = () => {
+  const m = document.querySelector('#main'), bad = [];
+  for (const e of m.querySelectorAll('button')) {
+    const r = e.getBoundingClientRect(); if (!r.width) continue;
+    const clip = getComputedStyle(e).overflow !== 'visible';
+    for (const k of e.querySelectorAll('*')) {
+      const q = k.getBoundingClientRect(); if (!q.width || k.closest('.orb')) continue;
+      const own = [...k.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || k.tagName === 'svg';
+      if (!own) continue;
+      if (q.right > r.right + 0.5 || q.left < r.left - 0.5) bad.push((clip ? 'обрізано' : 'вилазить') + ': ' + (e.innerText || '').trim().split('\n')[0].slice(0, 24));
+      if (q.right > innerWidth + 0.5) bad.push('за краєм екрана: ' + (e.innerText || '').trim().split('\n')[0].slice(0, 24));
+    }
+  }
+  return [...new Set(bad)];
+};
+
 const CONFIGS = [];
 for (const theme of ['dark', 'light']) {
   CONFIGS.push({ name: '393-' + theme, w: 393, h: 852, top: 59, bottom: 34, theme });
@@ -124,6 +141,7 @@ for (const theme of ['dark', 'light']) {
     const snap = async (name) => {
       await page.waitForTimeout(250);
       const bad = await page.evaluate(LAYOUT);
+      if (/home/.test(name) && !(await page.$('.layer'))) bad.push(...(await page.evaluate(() => { const m = document.querySelector('#main'); const out = []; m.scrollTop = 0; return out; })), ...(await page.evaluate(HOME_ALL)));
       if (bad.length) fails.push(cfg.name + ' ' + name + ': ' + [...new Set(bad)].join('; '));
       if (SHOTS) {
         const p = SHOTS + '/' + cfg.name + '-' + name;
@@ -142,24 +160,43 @@ for (const theme of ['dark', 'light']) {
       // нова посилка: ціна 70 € / порожньо / текст
       await page.click('button.gl[data-act=parcel]');
       await snap('02-parcel');
-      await page.evaluate(() => { [...document.querySelectorAll('.layer .scr')].pop().scrollTop = 1e6; });
+      const bottom = () => page.evaluate(() => { [...document.querySelectorAll('.layer .scr')].pop().scrollTop = 1e6; });
+      await bottom();
+      assert.strictEqual((await page.innerText('[data-act=pksent]')).trim(), 'Посилку відправлено');
       await page.click('[data-act=pksent]');
+      assert.strictEqual(await page.inputValue('#pkcost'), '70', 'перевізник: ціна не 70');
+      assert.ok(/Посилку відправлено\?/.test(await page.innerText('.sheet')));
       await snap('03-sent-sheet');
       await page.fill('#pkcost', 'сімдесят');
       await page.click('[data-act=pksent2]');
       await page.waitForTimeout(200);
       assert.ok(!calls.some((c) => c.fn === 'lbV2Create'), 'текст замість ціни не мав створити посилку');
       assert.ok(/Не зрозуміла ціну/.test(await page.innerText('#ov')), 'немає підказки про ціну');
-      // ціна: 0 (мама везла у валізі) — справжня ціна, порожньо — без ціни, «70 €» — 70
+      // «Мама у валізі»: вибір памʼятає телефон і після перезавантаження, ціна одразу 0, у посилку — «везе мама»
+      await page.waitForFunction(() => !document.querySelector('#ov .toast'), null, { timeout: 5000 });
+      await page.click('[data-act=pkmode][data-k=suit]'); await page.waitForTimeout(150);
+      await snap('02-parcel-mom');
+      await page.click('[data-act=pkstep][data-k=suit][data-v="1"]');
+      await page.reload(); await page.waitForSelector('.tb'); await page.waitForTimeout(800);
+      await page.click('button.gl[data-act=parcel]'); await page.waitForTimeout(250);
+      assert.ok(await page.$('[data-act=pkmode][data-k=suit].on'), 'після перезавантаження вибір «Мама у валізі» загубився');
+      assert.ok(/21\s?кг/.test(await top()), 'після перезавантаження вага валізи загубилась');
+      await bottom();
+      assert.strictEqual((await page.innerText('[data-act=pksent]')).trim(), 'Мама везе книжки');
       await page.click('[data-act=pksent]');
-      await page.fill('#pkcost', '0');
+      assert.strictEqual(await page.inputValue('#pkcost'), '0', 'мама: ціна не 0');
+      assert.ok(/Мама вже везе книжки\?/.test(await page.innerText('.sheet')) && /Так, везе/.test(await page.innerText('.sheet')));
+      await snap('03-sent-sheet-mom');
       await page.click('[data-act=pksent2]');
       await page.waitForTimeout(500);
       const cr = calls.filter((c) => c.fn === 'lbV2Create');
       assert.strictEqual(cr.length, 1); assert.strictEqual(cr[0].a.row.cost, 0, 'ціна 0 стала ' + cr[0].a.row.cost);
+      assert.strictEqual(cr[0].a.row.status, 'везе мама');
       assert.deepStrictEqual(cr[0].a.books.length, 1, 'у нову посилку пішли книжки, що вже їдуть');
       await page.click('.tb [data-tab=home]'); await page.waitForTimeout(300);
       assert.ok(/0\s€/.test(await page.innerText('#main')), 'на картці посилки немає «0 €»');
+      const tags = await page.$$eval('[data-act=pgot]', (e) => e.map((x) => x.closest('.wh').querySelector('.tag').innerText));
+      assert.ok(/^їде з/.test(tags[0]) && /^везе мама з/.test(tags[1]), 'мітки посилок: ' + tags.join(' | '));
       // «＋ вписати ціну» в посилці 1: порожньо — не пише, «70 €» — пише 70
       await page.click('[data-act=parcost][data-id="1"]'); await page.fill('#parc', ''); await page.click('[data-act=parcost2]'); await page.waitForTimeout(200);
       assert.ok(!calls.some((c) => c.fn === 'lbV2Set' && c.a.table === 'parcels'), 'порожня ціна записалась');
@@ -187,6 +224,7 @@ for (const theme of ['dark', 'light']) {
       await page.click('[data-act=gpok]'); await page.waitForTimeout(500);
       const parSet = calls.find((c) => c.fn === 'lbV2Set' && c.a.table === 'parcels' && c.a.set.got_on);
       assert.ok(parSet && parSet.a.set.got_on, 'посилка не отримала got_on');
+      assert.strictEqual(parSet.a.set.status, 'отримано');
       assert.ok(calls.some((c) => c.fn === 'lbV2Set' && c.a.id === off && c.a.set.parcel_id === null), 'неприїхала не лишилась у Києві');
       done(cfg.name + ': «Що приїхало?» — усі, жодної (вимкнено), 19 з 20');
       // картки
@@ -229,6 +267,12 @@ for (const theme of ['dark', 'light']) {
       if (await page.$('[data-act=pfin]')) { await snap('14-done'); await page.click('[data-act=pfin]'); await page.waitForTimeout(800); }
       await page.click('.tb [data-tab=home]'); await page.waitForTimeout(300);
       await snap('15-home-end');
+      // посилка від мами: отримати
+      await page.click('[data-act=pgot][data-id="2"]'); await page.waitForTimeout(250);
+      await page.click('[data-act=gpok]'); await page.waitForTimeout(500);
+      const mom = calls.filter((c) => c.fn === 'lbV2Set' && c.a.table === 'parcels' && c.a.id === 2 && c.a.set.got_on);
+      assert.ok(mom.length && mom[0].a.set.status === 'отримано, привезла мама', 'статус посилки від мами: ' + (mom[0] && mom[0].a.set.status));
+      await snap('16-mom-got');
       const left = D.books.filter((b) => b.parcel_id === 1 && b.place_id === 1).length;
       done(cfg.name + ': картки (' + [...seen].join(', ') + '), інша полиця, пізніше, повернути, перезавантаження, помилка збереження; без полиці лишилось ' + left);
     } catch (e) { fails.push(cfg.name + ': ' + e.message.split('\n')[0]); }

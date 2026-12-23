@@ -455,7 +455,7 @@ function home(){
   {const pmL=inMonth(CUR);
   h+=`<div class="sec"><h2>План на ${MONN[d.getMonth()]}</h2><button data-act="plan">${pmL.length?plural(pmL.length,'книжка','книжки','книжок')+' ›':'скласти ›'}</button></div>
   <div style="display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:4px 16px 26px;scrollbar-width:none">${pmL.map(b=>`<button data-book="${b.id}" style="flex:none;${b.rs==='читаю'?'border-radius:7px;box-shadow:0 0 0 3px #4B5A8C':''}" aria-label="${esc(b.t)}">${cov(b,76,114)}</button>`).join('')}<button data-act="plan" class="bk dash" style="width:76px;height:114px;align-items:center;justify-content:center;flex:none" aria-label="Додати в план">${I('plus',22,1.6)}</button></div>
-  <div class="row" style="gap:8px;margin-top:-8px"><button class="ghost grow" data-act="plan">Весь план</button><button class="blk grow" data-act="jar">Книжкова банка${ARR}</button></div>`}
+  <div class="row" style="gap:8px;margin-top:-8px"><button class="ghost" style="flex:1 1 auto" data-act="plan">Весь план</button><button class="blk" style="flex:1 1 auto" data-act="jar">Книжкова банка${ARR}</button></div>`}
   if(way.length)h+=`<div class="sec"><h2>Посилки</h2><button data-go="shop" data-seg="way">${nWay} в дорозі ›</button></div><div style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 30px;scrollbar-width:none">${way.map(o=>parcelCard(o)).join('')}</div>`;
   {const pc=pkCalc();h+=`<button class="gl" data-act="parcel" style="width:100%;margin-top:${way.length?-14:28}px;padding:18px;display:flex;gap:16px;align-items:center;text-align:left"><div class="grow"><div class="lbl">${parWay().length?'Наступна посилка з Києва':'Посилка з Києва'}</div><div class="big" style="font-size:32px;margin-top:8px">≈${kg(pc.w)}${NB}кг</div><div class="xs" style="margin-top:4px">${plural(pc.box.length,'книжка','книжки','книжок')} поїде, у мами ще ${pc.L.length-pc.box.length}</div></div><span style="padding-right:18px">${fan(pc.box.length?pc.box:pc.L,46)}</span></button>`;}
   if(rel.length){const r=rel[0];
@@ -951,6 +951,9 @@ function repView(){const y=repS.y,py=String(+y-1),R=repData(y);
 /* ---------- PARCEL KYIV → ROTTERDAM ---------- */
 const COPIES={};const LISTED=[];
 const pk={mode:'car',suit:20,res:5,P:{},init:false};
+/* Як їде посилка (23.12.2026): вибір памʼятає телефон (lb.pk), а сама посилка — у parcels.status: «їде» або «везе мама» */
+try{const x=JSON.parse(localStorage.getItem('lb.pk')||'null');if(x){pk.mode=x.mode==='suit'?'suit':'car';if(x.suit>=5&&x.suit<=32)pk.suit=+x.suit;if(x.res>=0&&x.res<=15)pk.res=+x.res}}catch(e){}
+const pkKeep=()=>{try{localStorage.setItem('lb.pk',JSON.stringify({mode:pk.mode,suit:pk.suit,res:pk.res}))}catch(e){}};
 const wt=b=>b.p?Math.round(b.p*1.35+60):450;
 const pkNew=b=>b.st==='delivered'||(b.bo&&(TODAY-pd(b.bo))/864e5<=21);
 const pkBooks=()=>B.filter(b=>((isLib(b)&&kyiv(b))||b.st==='delivered')&&!inPar(b));
@@ -982,7 +985,7 @@ function parcelView(){const c=pkCalc(),way=B.filter(b=>['ordered','ttn'].include
   ${c.over.length?`<div class="sec"><h2>Не влазить</h2></div>${c.over.map(b=>pkRow(b,1)).join('')}`:''}
   ${c.rest.filter(([,L])=>L.length).map(([p,L])=>`<div class="sec"><h2>${p?`Пріоритет ${p}`:'Без пріоритету'}</h2><span class="sm">${L.length} · ≈${kg(L.reduce((s,b)=>s+wt(b),0))}${NB}кг</span></div>${L.map(b=>pkRow(b,1)).join('')}`).join('')}
   ${way.length?`<div class="sec"><h2>Ще їдуть до мами</h2><span class="sm">${way.length}</span></div><button class="gl" data-go="shop" data-seg="way" style="width:100%;padding:16px;display:flex;gap:16px;align-items:center;text-align:left">${fan(way,46)}<div class="grow"><div class="b" style="font-size:14px">≈${NB}${kg(ww)}${NB}кг замовлень</div><div class="xs" style="margin-top:3px">коли приїдуть, запропоную їх у пріоритет 1</div></div>${I('arr',16)}</button>`:''}
-  <div class="col" style="gap:8px;margin-top:22px"><button class="blk full" data-act="pklist">Список для мами${ARR}</button><button class="ghost" data-act="pksent">Посилку відправлено</button></div>
+  <div class="col" style="gap:8px;margin-top:22px"><button class="blk full" data-act="pklist">Список для мами${ARR}</button><button class="ghost" data-act="pksent">${pk.mode==='suit'?'Мама везе книжки':'Посилку відправлено'}</button></div>
   <div class="note">Вага приблизна: рахую за кількістю сторінок.</div>`}
 
 /* ---------- ПОСИЛКА: ОТРИМАЛА → РОЗКЛАСТИ ПО ПОЛИЦЯХ (23.12.2026, макет «Посилка → полиці») ----------
@@ -990,6 +993,7 @@ function parcelView(){const c=pkCalc(),way=B.filter(b=>['ordered','ttn'].include
    переносить усі книжки в місто «удома» (без полиці), далі картка на кожну книжку з підказкою полиці. */
 let PAR=[];
 const inPar=b=>(b.pid&&PAR.find(p=>p.id===b.pid&&!p.got_on)&&(b.st==='delivered'||(isLib(b)&&kyiv(b))))?PAR.find(p=>p.id===b.pid):null;
+const parMom=p=>/мама/.test(p.status||'');
 const parBooks=p=>B.filter(b=>{const x=inPar(b);return x&&x.id===p.id});
 const parWay=()=>PAR.map(p=>({p,L:parBooks(p)})).filter(x=>x.L.length);
 const homeName=()=>(PL[HOME()]||{}).name||'';
@@ -999,7 +1003,7 @@ const noShelf=()=>{const h=HOME();return Object.values(PL).some(p=>p.kind==='she
 /** Ціна: число, null (порожньо) або false (щось вписано, але це не число: не губимо мовчки). */
 const parCost=v=>{const t=String(v||'').trim();if(!t)return null;const m=t.replace(/\s/g,'').match(/\d+(?:[.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):false};
 function parCards(){const h=parWay().map(({p,L})=>`<div class="wh" style="padding:18px;margin-top:14px">
-   <div class="row" style="justify-content:space-between"><span class="lbl">Посилка з Києва</span><span class="tag">їде з ${dshort(p.sent_on)}</span></div>
+   <div class="row" style="justify-content:space-between"><span class="lbl">Посилка з Києва</span><span class="tag">${parMom(p)?'везе мама':'їде'} з ${dshort(p.sent_on)}</span></div>
    <div class="row" style="margin-top:14px;align-items:flex-end">${fan(L,58)}<div class="grow" style="padding-left:16px"><div class="big" style="font-size:40px">${L.length}</div><div class="sm" style="margin-top:4px">${plural(L.length,'книжка','книжки','книжок').replace(/^\d+\s/,'')}${p.cost!=null?`, ${String(p.cost).replace('.',',')}${NB}€`:''}</div>${p.cost==null?`<button class="nw" data-act="parcost" data-id="${p.id}" style="font-size:13px;min-height:36px">＋ вписати ціну</button>`:''}</div></div>
    <button class="blk full" style="margin-top:16px" data-act="pgot" data-id="${p.id}">Отримала посилку${ARR}</button></div>`).join('');
   const N=noShelf();
@@ -1540,13 +1544,13 @@ function onClick(e){const t=e.target.closest('button,[data-act],label');if(!t)re
     case 'golib':while(stack.length)pop();libSeg='books';go('lib');return;
     case 'repser':{const R=repData(repS.y),L=R[d.k];sheet(`<div class="ttl" style="font-size:24px">${{newSer:'Нові серії',fullBuy:'Зібрала повністю',startRead:'Почала читати',finRead:'Дочитала до кінця'}[d.k]}</div><div style="margin-top:14px">${L.map(x=>`<button class="gl lrow" data-series="${x.s.id}"><span style="padding-left:4px">${fan(x.bs,30)}</span><div class="grow" style="margin-left:14px"><div class="b" style="font-size:14px">${esc(x.s.name)}</div><div class="xs">${esc(x.s.author)}</div></div>${I('arr',16)}</button>`).join('')||'<div class="empty">Поки жодної</div>'}</div>`);return}
     case 'parcel':pkPrep();closeSheet();push(parcelView(),'pk');return;
-    case 'pkmode':pk.mode=d.k;refreshTop(parcelView);return;
-    case 'pkstep':{const k=d.k;pk[k]=Math.max(k==='res'?0:5,Math.min(k==='res'?15:32,pk[k]+(+d.v)));refreshTop(parcelView);return}
+    case 'pkmode':pk.mode=d.k;pkKeep();refreshTop(parcelView);return;
+    case 'pkstep':{const k=d.k;pk[k]=Math.max(k==='res'?0:5,Math.min(k==='res'?15:32,pk[k]+(+d.v)));pkKeep();refreshTop(parcelView);return}
     case 'pkover':{const c=pkCalc();c.over.forEach(b=>{pk.P[b.id]=2;b.kp=2;setB(b.id,{kyiv_prio:'2'})});refreshTop(parcelView);toast('Перенесла в пріоритет 2, поїдуть наступного разу');return}
     case 'pklist':{const c=pkCalc();sheet(`<div class="row"><div class="grow" style="font-size:24px;font-weight:600;letter-spacing:-.03em">Список для мами</div><button class="ib gl" data-act="close" aria-label="Закрити">${I('x',18)}</button></div><div class="sm" style="margin-top:4px">${plural(c.box.length,'книжка','книжки','книжок')}, ≈${kg(c.w)} кг</div><div class="gl" style="padding:16px 18px;margin-top:14px;border-radius:22px;font-size:14.5px;line-height:1.55">${c.box.map((b,i)=>`${i+1}. ${esc(b.t)}, ${esc(b.a)}${COPIES[b.id]?' (нове видання)':''}`).join('<br>')||'Поки порожньо'}</div><button class="blk full" style="margin-top:14px" data-act="pkcopy">Скопіювати${ARR}</button>`);return}
     case 'pkcopy':{const c=pkCalc();copyText(c.box.map((b,i)=>`${i+1}. ${b.t}, ${b.a}`).join('\n'));closeSheet();toast('Список скопійовано, можна переслати мамі');return}
-    case 'pksent':{const c=pkCalc();if(!c.box.length){toast('Посилка порожня');return}sheet(`<div class="ttl" style="font-size:24px">Посилку відправлено?</div><div class="sm" style="margin-top:6px">${plural(c.box.length,'книжка','книжки','книжок')}, ≈${kg(c.w)} кг. Запишу посилку, а книжки позначу як такі, що їдуть.</div><input class="field gl" id="pkcost" inputmode="decimal" placeholder="Ціна перевезення, €" style="margin-top:14px" value="${pk.mode==='car'?70:''}"><button class="blk full" style="margin-top:14px" data-act="pksent2">Так, відправили${ARR}</button>`);return}
-    case 'pksent2':{const c=pkCalc(),cost=parCost($('#pkcost').value);if(cost===false){toast('Не зрозуміла ціну. Впиши лише число, наприклад 70');return}closeSheet();save(api('lbV2Create',{table:'parcels',row:{kind:'kyiv',cost,currency:'EUR',sent_on:ymd(TODAY),status:'їде'},books:c.box.map(b=>b.id)}),'Записала посилку: '+plural(c.box.length,'книжка','книжки','книжок')).then(reload).then(()=>{const d=stack[stack.length-1];if(d&&d.dataset.key==='pk')d.querySelector('.scr').scrollTop=0});return}
+    case 'pksent':{const c=pkCalc();if(!c.box.length){toast('Посилка порожня');return}sheet(`<div class="ttl" style="font-size:24px">${pk.mode==='suit'?'Мама вже везе книжки?':'Посилку відправлено?'}</div><div class="sm" style="margin-top:6px">${plural(c.box.length,'книжка','книжки','книжок')}, ≈${kg(c.w)} кг. Запишу посилку, а книжки позначу як такі, що їдуть.</div><input class="field gl" id="pkcost" inputmode="decimal" placeholder="Ціна перевезення, €" style="margin-top:14px" value="${pk.mode==='car'?70:0}"><button class="blk full" style="margin-top:14px" data-act="pksent2">${pk.mode==='suit'?'Так, везе':'Так, відправили'}${ARR}</button>`);return}
+    case 'pksent2':{const c=pkCalc(),cost=parCost($('#pkcost').value);if(cost===false){toast('Не зрозуміла ціну. Впиши лише число, наприклад 70');return}closeSheet();save(api('lbV2Create',{table:'parcels',row:{kind:'kyiv',cost,currency:'EUR',sent_on:ymd(TODAY),status:pk.mode==='suit'?'везе мама':'їде'},books:c.box.map(b=>b.id)}),'Записала посилку: '+plural(c.box.length,'книжка','книжки','книжок')).then(reload).then(()=>{const d=stack[stack.length-1];if(d&&d.dataset.key==='pk')d.querySelector('.scr').scrollTop=0});return}
     case 'sell':closeSheet();push(sellView(),'sell');return;
     case 'vinted':vintedSheet(+d.id,+d.ser||0,+d.copy||0);return;
     case 'vcopy':copyText(($('#vdesc')||{}).textContent||'');toast('Опис скопійовано, встав його в оголошення на Vinted');return;
@@ -1932,7 +1936,7 @@ const XA={
     if(lib.length)wq('lbV2Move',{ids:lib.map(b=>b.id),place_id:h});
     dlv.forEach(b=>wq('lbV2Set',{table:'books',id:b.id,set:{stage:'library',bought_on:b.bo||day,place_id:h}}));
     no.forEach(b=>wq('lbV2Set',{table:'books',id:b.id,set:{parcel_id:null}}));
-    wq('lbV2Set',{table:'parcels',id:p.id,set:{got_on:day,status:'отримано'}});
+    wq('lbV2Set',{table:'parcels',id:p.id,set:{got_on:day,status:parMom(p)?'отримано, привезла мама':'отримано'}});
     yes.forEach(b=>{if(!isLib(b)){b.st='library';b.bo=b.bo||day}b.pl=h});no.forEach(b=>{b.pid=null;pk.P[b.id]=pk.P[b.id]||b.kp||1});p.got_on=day;
     pop();refreshAll();placeStart(yes.map(b=>b.id));if(Object.values(PL).some(x=>x.kind==='shelf'))push(placeView(),'place');else toast('Отримала: '+plural(yes.length,'книжка','книжки','книжок'))},
   pplace:()=>{placeStart(noShelf().map(b=>b.id));push(placeView(),'place')},
